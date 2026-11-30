@@ -7,6 +7,8 @@ export const workspaceGroups=[
  {label:'Tools',items:[['Medication calculator','Dose calculator','Order and preparation math'],['Patient weight','Medication library','Weight-based reference'],['Interventions','Resuscitation','Original emergency controls'],['Finish details','Pending entries','Review quick events'],['H’s & T’s','Arrest causes','Reversible causes'],['Post-ROSC','Post-ROSC','Post-arrest assessment'],['Reference','Protocol references','Original clinical references']]}
 ];
 export const workspaceNames=workspaceGroups.flatMap(g=>g.items.map(i=>i[0]));
+const nestedWorkspaces={'Narrative':'Encounter record','Handoff':'Encounter record','Finish details':'Encounter record','H’s & T’s':'Interventions','Post-ROSC':'Interventions','Reference':'Interventions'};
+
 export const generalWorkspaces=['Overview','History','Primary survey','Investigations','Clinical problems','Management','Reassessment','Encounter record'];
 export function isResuscitationWorkspace(tab,cpr={}){return ['Interventions','H’s & T’s','Post-ROSC'].includes(tab)||!!cpr.active||!!cpr.paused;}
 export function normalizeWorkspace(state,legacy=false){
@@ -83,7 +85,7 @@ function primarySummary(events,clock){
 function problemSummary(events,clock){
  const probs=clinicalProblems(events);
  if(!probs.length)return blank('No clinician-entered problems. Reference browsing never creates a diagnosis.');
- return '<div class="cw-problems">'+probs.map(p=>'<article><div><strong>'+esc(p.name)+'</strong><small>'+esc(fmtTime(p.event.t,clock))+'</small></div><span class="cw-state">'+esc(p.status)+'</span></article>').join('')+'</div>';
+ return '<div class="cw-problems">'+probs.map(p=>'<article><div><strong>'+esc(p.name)+'</strong><small>'+esc(fmtTime(p.event.t,clock))+'</small></div><div class="cw-problem-actions"><span class="cw-state">'+esc(p.status)+'</span>'+button('Update','data-action="update-problem" data-kind="'+esc(p.event.id)+'"','cw-quiet')+'</div></article>').join('')+'</div>';
 }
 export function vitalStripHTML(events,clock){
  const s=vitalSnapshot(events),bp=s.metrics.find(m=>m.label==='SBP'),dbp=s.metrics.find(m=>m.label==='DBP');
@@ -97,7 +99,7 @@ export function serialVitalsHTML(events,clock){
  return '<p class="cw-muted">Most recent 16 vital sets, newest first. Blank measurements are not carried forward; compare units, source, oxygen support and times before interpreting change.</p><div class="cw-table-scroll"><table class="cw-trends"><thead><tr><th>Time</th>'+cols.map(([label])=>'<th>'+esc(label)+'</th>').join('')+'<th>Support / source</th></tr></thead><tbody>'+rows.map(e=>'<tr><th scope="row">'+esc(fmtTime(e.t,clock))+'</th>'+cols.map(([label,key])=>'<td>'+esc(value(e.data,key)||'—')+(label==='Glucose'&&value(e.data,key)&&value(e.data,'Glucose units')?' '+esc(e.data['Glucose units']):'')+'</td>').join('')+'<td>'+esc([value(e.data,'Oxygen device'),value(e.data,'Measurement source')].filter(Boolean).join(' · ')||'—')+'</td></tr>').join('')+'</tbody></table></div>';
 }
 export function navigationHTML(tabId){
- return workspaceGroups.map(g=>'<div class="cw-nav-group"><span>'+esc(g.label)+'</span>'+g.items.map(([id,label,sub])=>'<button type="button" class="'+(id===tabId?'active':'')+'" data-tab="'+esc(id)+'" aria-current="'+(id===tabId?'page':'false')+'" title="'+esc(sub)+'">'+esc(label)+'</button>').join('')+'</div>').join('');
+ return workspaceGroups.map(g=>'<div class="cw-nav-group"><span>'+esc(g.label)+'</span>'+g.items.filter(([id])=>!nestedWorkspaces[id]).map(([id,label,sub])=>'<button type="button" class="'+(id===(nestedWorkspaces[tabId]||tabId)?'active':'')+'" data-tab="'+esc(id)+'" aria-current="'+(id===(nestedWorkspaces[tabId]||tabId)?'page':'false')+'" title="'+esc(sub)+'">'+esc(label)+'</button>').join('')+'</div>').join('');
 }
 export function overviewHTML(state,events,clock){
  const closed=!!state.end,h=recordedHistory(events),chief=value(h?.data,'Presenting concern');
