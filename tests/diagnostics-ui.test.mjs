@@ -116,13 +116,14 @@ function mount(ui = {}, mode = 'Adult') {
   const host = new Element('div', {}, document);
   host.parentElement = document.body;
   document.body.children = [host];
-  const state = {ui, documentCalls:[], navigationCalls:[], changes:[]};
+  const state = {ui, documentCalls:[], assessmentCalls:[], navigationCalls:[], changes:[]};
   const render = () => {
     host.innerHTML = diagnosticsHTML({ui:state.ui, mode});
     wireDiagnostics(host, {
       ui:state.ui, mode,
       onStateChange(patch) { state.ui = {...state.ui, ...patch}; state.changes.push(patch); },
       onDocument(value) { state.documentCalls.push(value); },
+      onAssessmentDocument(value) { state.assessmentCalls.push(value); },
       onNavigate(value) { state.navigationCalls.push(value); }
     });
   };
@@ -248,4 +249,22 @@ test('disclosures, jump controls and pediatric context survive a parent render',
     assert.equal(section('modifiers').open, true);
     assert.deepEqual(app.state.documentCalls, []);
   } finally { app.cleanup(); }
+});
+
+test('integrated assessment preserves multiple findings and only explicitly hands off draft', async () => {
+ const app=mount({view:'assessment'});
+ try{
+  await Promise.resolve();await Promise.resolve();
+  app.host.querySelector('[data-ass-gate="lower"]').emit('click');
+  app.host.querySelector('[data-ass-gate="chest"]').emit('click');
+  const finding=app.host.querySelector('[data-ass-finding="Bilateral crackles"]');finding.value='present';finding.emit('change');
+  const absent=app.host.querySelector('[data-ass-finding="Marked hypertension"]');absent.value='absent';absent.emit('change');
+  assert.deepEqual(app.state.ui.assessment.gates,['lower','chest']);assert.equal(app.state.ui.assessment.findings['Bilateral crackles'],'present');
+  app.host.querySelector('[data-ass-chapter="026"]').emit('click');
+  assert.equal(app.state.assessmentCalls.length,0);assert.equal(app.state.documentCalls.length,0);
+  app.render();assert.equal(app.host.querySelector('[data-ass-finding="Bilateral crackles"]').value,'present');
+  app.host.querySelector('[data-ass-document]').emit('click');
+  assert.equal(app.state.assessmentCalls.length,1);assert.equal(app.state.assessmentCalls[0]['Supporting findings'],'Bilateral crackles');assert.equal(app.state.assessmentCalls[0]['Assessment status'],'Not assessed');
+  assert.equal(app.state.documentCalls.length,0);
+ } finally{app.cleanup();}
 });

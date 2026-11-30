@@ -3,10 +3,12 @@ import {
   diagnosticsUpdated, findDiagnosticPathways, getDiagnosticPathway
 } from './diagnostics-data.mjs';
 
+import {assessmentHTML,wireAssessment} from './assessment-ui.mjs';
+
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const asArray = value => Array.isArray(value) ? value : [];
 const own = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
-const views = ['pathways', 'first-pass', 'tools'];
+const views = ['pathways', 'first-pass', 'tools', 'assessment'];
 const tiers = ['No equipment', 'Basic bedside', 'Advanced / definitive'];
 const allowedSections = ['Vitals', 'Physical assessment', 'Patient weight', 'Interventions', 'H’s & T’s'];
 const sectionDefinitions = [
@@ -34,6 +36,7 @@ function normalizeUI(ui = {}) {
     presentation: presentations.includes(ui.presentation) ? ui.presentation : 'All',
     selectedId,
     view: views.includes(ui.view) ? ui.view : 'pathways',
+    assessment: ui.assessment,
     openSections: ui.openSections && typeof ui.openSections === 'object' && !Array.isArray(ui.openSections)
       ? {...ui.openSections} : {}
   };
@@ -65,12 +68,12 @@ function navigationHTML() {
 
 function tabsHTML(ui) {
   return `<div class="diag-tabs" role="group" aria-label="Diagnostic reference views">${[
-    ['pathways', 'Pathways'], ['first-pass', 'First pass'], ['tools', 'Tools']
+    ['assessment', 'Assessment'], ['pathways', 'Pathways'], ['first-pass', 'First pass'], ['tools', 'Tools']
   ].map(([id, label]) => `<button type="button" data-diag-view="${id}" data-diag-focus="view-${id}" aria-pressed="${ui.view === id}">${label}</button>`).join('')}</div>`;
 }
 
 function searchHTML(ui) {
-  if (ui.view === 'first-pass' || (ui.view === 'pathways' && ui.selectedId)) return '';
+  if (ui.view === 'assessment' || ui.view === 'first-pass' || (ui.view === 'pathways' && ui.selectedId)) return '';
   const pathwayView = ui.view === 'pathways';
   const options = [...new Set(['All', ...asArray(presentationFilters)])];
   return `<div class="diag-filters ${pathwayView ? '' : 'diag-filters-tools'}"><label class="diag-search-label"><span>${pathwayView ? 'Search the full clinical reference' : 'Find a tool or examination'}</span><div class="diag-search-field"><input type="search" data-diag-search data-diag-focus="search" value="${esc(ui.query)}" placeholder="${pathwayView ? 'Finding, condition, test or treatment…' : 'Name, use or limitation…'}" autocomplete="off" spellcheck="false" aria-controls="diag-results"><button type="button" class="diag-clear" data-diag-clear aria-label="Clear search" ${ui.query ? '' : 'hidden'}>Clear</button></div></label>${pathwayView ? `<label class="diag-presentation-label"><span>Presenting problem</span><select data-diag-presentation data-diag-focus="presentation" aria-controls="diag-results">${options.map(label => `<option value="${esc(label)}" ${ui.presentation === label ? 'selected' : ''}>${esc(label === 'All' ? 'All presentations' : label)}</option>`).join('')}</select></label>` : ''}</div>`;
@@ -118,10 +121,11 @@ function pathwayDetailHTML(pathway, ui, mode) {
     reassessment: listHTML(pathway.reassessment),
     sources: sourcesHTML(pathway.sources)
   };
-  return `<article class="diag-detail" data-diag-current-pathway="${esc(pathway.id)}"><div class="diag-detail-top"><button type="button" class="diag-back" data-diag-back data-diag-focus="back"><span aria-hidden="true">←</span> All pathways</button><span class="diag-path-category">${esc(pathway.category)}</span></div><h3 class="diag-detail-title" data-diag-focus="detail-title" tabindex="-1">${esc(pathway.title)}</h3><p class="diag-physiology"><strong>Mechanism</strong>${esc(pathway.physiology)}</p>${pediatric && asArray(pathway.modifiers?.pediatric).length ? `<div class="diag-mode-note"><strong>Pediatric run:</strong> age-specific considerations are included below.<button type="button" data-diag-jump="modifiers">Read considerations</button></div>` : ''}${asArray(pathway.redFlags).length ? `<section class="diag-red-flags"><h4>Act before testing</h4>${listHTML(pathway.redFlags)}</section>` : ''}<div class="diag-detail-controls"><label><span class="diag-visually-hidden">Jump to a pathway section</span><select data-diag-jump-select data-diag-focus="jump"><option value="">Jump to section…</option>${sectionDefinitions.map(([key, title]) => `<option value="${key}">${esc(title)}</option>`).join('')}</select></label><button type="button" data-diag-expand>Expand all</button><button type="button" data-diag-collapse>Condense</button></div>${sectionDefinitions.map(([key, title, hint, defaultOpen]) => detailSectionHTML(pathway, key, title, hint, body[key], ui, key === 'modifiers' && pediatric ? true : defaultOpen, key === 'bedside' ? 'diag-bedside-section' : key === 'immediate' ? 'diag-treatment-section' : '')).join('')}<div class="diag-document-bar"><div><strong>Document your assessment</strong><small>Enter findings, uncertainty and response to care.</small></div><button type="button" class="diag-document" data-diag-document="${esc(pathway.id)}">Document assessment</button></div></article>`;
+  return `<article class="diag-detail" data-diag-current-pathway="${esc(pathway.id)}"><div class="diag-detail-top"><button type="button" class="diag-back" data-diag-back data-diag-focus="back"><span aria-hidden="true">←</span> All pathways</button><span class="diag-path-category">${esc(pathway.category)}</span></div><h3 class="diag-detail-title" data-diag-focus="detail-title" tabindex="-1">${esc(pathway.title)}</h3><p class="diag-physiology"><strong>Mechanism</strong>${esc(pathway.physiology)}</p>${pediatric && asArray(pathway.modifiers?.pediatric).length ? `<div class="diag-mode-note"><strong>Pediatric run:</strong> age-specific considerations are included below.<button type="button" data-diag-jump="modifiers">Read considerations</button></div>` : ''}${asArray(pathway.redFlags).length ? `<section class="diag-red-flags"><h4>Act before testing</h4>${listHTML(pathway.redFlags)}</section>` : ''}<div class="diag-detail-controls"><button type="button" data-diag-view="assessment">Interactive assessment &amp; clinical chapters</button><label><span class="diag-visually-hidden">Jump to a pathway section</span><select data-diag-jump-select data-diag-focus="jump"><option value="">Jump to section…</option>${sectionDefinitions.map(([key, title]) => `<option value="${key}">${esc(title)}</option>`).join('')}</select></label><button type="button" data-diag-expand>Expand all</button><button type="button" data-diag-collapse>Condense</button></div>${sectionDefinitions.map(([key, title, hint, defaultOpen]) => detailSectionHTML(pathway, key, title, hint, body[key], ui, key === 'modifiers' && pediatric ? true : defaultOpen, key === 'bedside' ? 'diag-bedside-section' : key === 'immediate' ? 'diag-treatment-section' : '')).join('')}<div class="diag-document-bar"><div><strong>Document your assessment</strong><small>Enter findings, uncertainty and response to care.</small></div><button type="button" class="diag-document" data-diag-document="${esc(pathway.id)}">Document assessment</button></div></article>`;
 }
 
-function contentHTML(ui, mode) {
+function contentHTML(ui, mode, vitals) {
+  if (ui.view === 'assessment') return assessmentHTML(ui.assessment,{mode,vitals,pathway:ui.selectedId?getDiagnosticPathway(ui.selectedId):null});
   if (ui.view === 'first-pass') return firstPassHTML();
   if (ui.view === 'tools') return `<p class="diag-view-intro">Use the simplest available tool that answers the question. Advanced and definitive capabilities remain included.</p><div id="diag-results" data-diag-results>${toolResultsHTML(ui)}</div>`;
   const pathway = ui.selectedId ? getDiagnosticPathway(ui.selectedId) : null;
@@ -144,15 +148,15 @@ function captureView(root) {
 }
 
 /** Returns reference markup only; rendering does not record findings or select a diagnosis. */
-export function diagnosticsHTML({ui = {}, mode = 'Adult'} = {}) {
+export function diagnosticsHTML({ui = {}, mode = 'Adult', vitals = null} = {}) {
   if (liveRoot?.isConnected) pendingRestore = captureView(liveRoot);
   const current = normalizeUI(ui);
   const normalizedMode = mode === 'Pediatric' ? 'Pediatric' : 'Adult';
-  return `<section class="diagnostics" data-diagnostics-root data-diag-signature="${esc(`${current.view}:${current.selectedId}`)}" aria-label="Diagnostic reference"><div class="diag-heading"><div><h2>Diagnostics</h2><p>Bedside examination → targeted testing → treatment</p></div><span class="diag-mode">${normalizedMode}</span></div>${tabsHTML(current)}${searchHTML(current)}<div class="diag-content" data-diag-content>${contentHTML(current, normalizedMode)}</div>${navigationHTML()}<p class="diag-reference-note">Clinical reference · Findings stay unknown until assessed and documented.<span>Updated ${esc(diagnosticsUpdated)} · ${diagnosticPathways.length} pathways</span></p></section>`;
+  return `<section class="diagnostics" data-diagnostics-root data-diag-signature="${esc(`${current.view}:${current.selectedId}`)}" aria-label="Diagnostic reference"><div class="diag-heading"><div><h2>Diagnostics</h2><p>Bedside examination → targeted testing → treatment</p></div><span class="diag-mode">${normalizedMode}</span></div>${tabsHTML(current)}${searchHTML(current)}<div class="diag-content" data-diag-content>${contentHTML(current, normalizedMode, vitals)}</div>${navigationHTML()}<p class="diag-reference-note">Clinical reference · Findings stay unknown until assessed and documented.<span>Updated ${esc(diagnosticsUpdated)} · ${diagnosticPathways.length} pathways</span></p></section>`;
 }
 
 /** Mount after diagnosticsHTML. onStateChange persists state without calling a parent render. */
-export function wireDiagnostics(container, {ui = {}, mode = 'Adult', onStateChange = () => {}, onDocument = () => {}, onNavigate = () => {}} = {}) {
+export function wireDiagnostics(container, {ui = {}, mode = 'Adult', onStateChange = () => {}, onDocument = () => {}, onNavigate = () => {}, onAssessmentDocument = () => {}, vitals = null} = {}) {
   if (!container?.querySelector) return;
   let root = container.matches?.('[data-diagnostics-root]') ? container : container.querySelector('[data-diagnostics-root]');
   if (!root) return;
@@ -194,7 +198,7 @@ export function wireDiagnostics(container, {ui = {}, mode = 'Adult', onStateChan
     const oldSnapshot = captureView(root);
     const oldRoot = root;
     // Preserve the host and parent event handlers; only replace this reference's own subtree.
-    oldRoot.outerHTML = diagnosticsHTML({ui: current, mode: normalizedMode});
+    oldRoot.outerHTML = diagnosticsHTML({ui: current, mode: normalizedMode, vitals});
     root = host?.querySelector('[data-diagnostics-root]');
     if (!root) return;
     liveRoot = root;
@@ -290,6 +294,7 @@ export function wireDiagnostics(container, {ui = {}, mode = 'Adult', onStateChan
       }
     };
     wireSectionToggles();
+    if(current.view === 'assessment') wireAssessment(root,{state:current.assessment,mode:normalizedMode,pathway:current.selectedId?getDiagnosticPathway(current.selectedId):null,vitals,onChange:assessment=>persist({assessment}),onDocument:onAssessmentDocument});
   }
 
   bind();
