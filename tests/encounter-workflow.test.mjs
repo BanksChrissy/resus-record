@@ -43,6 +43,33 @@ test('blank medication form defaults do not create an unfinished clinical task',
  state.medEntryDraft.Drug='Example';assert.equal(unfinishedItems(state)[0].id,'draft:medication');
 });
 
+test('assessment drafts resume their own tool and partial records remain unfinished without creating findings',()=>{
+ const state=base();
+ state.flowDrafts={
+  'NIHSS assessment':{'Assessment tool':'NIHSS','Assessment tool ID':'nihss','Assessment completion':'In progress','Assessment time status':'Not recorded'},
+  'RACE assessment':{'Assessment context':'Unsubmitted stroke assessment'},
+  'GCS assessment':{'GCS eye':'1e'},
+  'Mental status examination':{'Speech':'Unsubmitted speech observation','MSE documentation status':'In progress'}
+ };
+ state.events=[
+  event('rass-partial','RASS assessment',{RASS:'NT · Not assessable','Assessment completion':'In progress'}),
+  event('gcs-complete','GCS assessment',{'GCS eye':'4 · Spontaneous','GCS verbal':'5 · Oriented','GCS motor':'6 · Obeys commands','GCS total':'15','Assessment completion':'Complete'}),
+  event('mse-complete','Mental status examination',{'Speech':'Explicit speech observation','MSE documentation status':'Complete','Assessment completion':'Complete'})
+ ];
+ const before=structuredClone(state),items=unfinishedItems(state);
+ assert.deepEqual(items.filter(item=>item.kind==='draft').map(item=>item.toolId).sort(),['gcs','mse','race']);
+ for(const item of items.filter(item=>item.kind==='draft')){
+  assert.equal(item.action,'open-assessment-draft');assert.equal(item.tab,'Vitals');
+  assert.equal(item.section,'sheet-assessment-'+item.toolId);
+ }
+ assert.ok(items.some(item=>item.eventId==='rass-partial'&&item.action==='edit-event'));
+ assert.ok(!items.some(item=>item.eventId==='gcs-complete'||item.eventId==='mse-complete'));
+ state.unfinishedAcknowledgements=acknowledgeUnfinished(state,'event:rass-partial','Not assessable during this observation',4000);
+ assert.equal(unfinishedItems(state).find(item=>item.eventId==='rass-partial').blocking,false);
+ assert.equal(state.events[0].data['RASS score'],undefined);
+ assert.deepEqual(state.events,before.events);assert.deepEqual(state.flowDrafts,before.flowDrafts);
+});
+
 test('durable clinical dialog drafts stay unfinished until explicitly recorded',()=>{
  const state=base();state.modalDrafts={'Electrical therapy':{Therapy:'Pacing','Rate (beats/min)':'80','Time certainty':'Actual'},'Diagnostic assessment':{'Time certainty':'Actual','Missing values':'Unknown'}};
  const items=unfinishedItems(state);assert.equal(items.length,1);assert.equal(items[0].id,'modal:Electrical therapy');assert.equal(items[0].action,'open-modal-draft');assert.equal(items[0].formType,'Electrical therapy');
@@ -105,6 +132,48 @@ test('clinical values retain explicit uncertainty while internal fields and nest
  const clean=Object.fromEntries(clinicalDataEntries(data));assert.equal(clean['Care status'],'Not recorded');assert.equal(clean['Quick entry'],undefined);assert.equal(clean['Documenter ID'],undefined);
  const rows=formatRecordValue(data.Attempts);assert.match(rows,/1\. Attempt number: 1/);assert.match(rows,/2\. Attempt number: 2/);assert.ok(!rows.includes('[object Object]'));
  assert.equal(formatRecordValue(data['Linked records'],{eventLabels:new Map([['lab','Recorded test [E2]']])}),'Recorded test [E2]');
+});
+
+test('handoff keeps each assessment source time separate and late entries cannot replace a newer timed examination',()=>{
+ const state=base(),start=Date.parse('2026-11-30T12:00:00Z'),at=minutes=>new Date(start+minutes*60000).toISOString();
+ state.events=[
+  event('legacy-neuro','Vitals',{'GCS total':'15','NIHSS total':'4'},start),
+  event('latest-vitals','Vitals',{'Heart rate (beats/min)':'90'},start+60000),
+  event('nihss-latest-exam','NIHSS assessment',{'NIHSS total':'2','Assessment time':at(3),'Assessment time status':'Recorded'},start+240000),
+  event('nihss-late-older-exam','NIHSS assessment',{'NIHSS total':'7','Assessment time':at(1),'Assessment time status':'Recorded'},start+300000),
+  event('nihss-untimed-old','NIHSS assessment',{'Assessment limitations':'Earlier untimed documentation','Assessment time status':'Not recorded'},start+360000),
+  event('nihss-untimed-new','NIHSS assessment',{'Assessment limitations':'Latest untimed documentation','Assessment time status':'Not recorded'},start+420000),
+  event('race','RACE assessment',{'RACE total':'0','Assessment time':at(2)},start+480000),
+  event('mse','Mental status examination',{'Speech':'Recorded speech observation','Assessment time':at(4),'MSE documentation status':'Complete'},start+540000)
+ ];
+ state.flowDrafts={'RASS assessment':{RASS:'-1 · Drowsy','Assessment context':'UNRECORDED ASSESSMENT'}};
+ const before=structuredClone(state),summary=buildHandoffSummary(state),items=summary.sections.find(section=>section.id==='assessment-tools').items;
+ assert.deepEqual(items.map(item=>item.sourceId),['nihss-latest-exam','nihss-untimed-new','race','mse']);
+ const timed=items[0],untimed=items[1];
+ assert.equal(timed.time,start+240000);assert.equal(timed.assessmentTime,start+180000);assert.equal(timed.timeLabel,'Recorded');
+ assert.equal(timed.fields.find(field=>field.label==='Assessment time').value,at(3));
+ assert.equal(untimed.assessmentTime,null);assert.match(untimed.label,/assessment time not recorded/);
+ assert.ok(!JSON.stringify(summary.sections).includes('UNRECORDED ASSESSMENT'));
+ const vitals=summary.sections.find(section=>section.id==='vitals').items[0];
+ assert.equal(vitals.sourceId,'latest-vitals');assert.deepEqual(vitals.fields,[{label:'Heart rate (beats/min)',value:'90'}]);
+ for(const id of ['latest-vitals','nihss-latest-exam','nihss-untimed-new','race','mse'])assert.ok(summary.sourceIds.includes(id));
+ assert.ok(!summary.sourceIds.includes('nihss-late-older-exam'));assert.deepEqual(state,before);
+});
+
+test('assessment backups preserve raw drafts, legacy embedded scores, linked sources and audited independent edits',()=>{
+ const state=base();state.assessmentPage='nihss';
+ const vitals=event('legacy','Vitals',{'GCS total':'13','NIHSS total':'8','Stroke findings / limitations':'Original legacy detail'});
+ const original=event('gcs','GCS assessment',{'GCS eye':'NT · Not testable','Assessment time status':'Not recorded','Linked records':['legacy']},2000);
+ const replacement={...original.data,'GCS verbal':'NT · Not testable','Assessment limitations':'Recorded limitation'};
+ state.events=[vitals,original,{...event('gcs-correction','Correction',{Reason:'Documented limitation'},3000),target:'gcs',correctedTime:2000,replacement,voided:false}];
+ state.flowDrafts={'NIHSS assessment':{'Assessment time':'2026-11-30T12:','Assessment context':'RAW DRAFT'},'RACE assessment':{'RACE total':'1e'}};
+ state.eventDrafts.gcs={'GCS motor':'raw partial selection'};
+ state.vitalsDraft={'Heart rate (beats/min)':'-','GCS eye':'3 · To sound','Stroke findings / limitations':'Legacy unsaved detail'};
+ state.vitalsAmendment={eventId:'legacy',draft:{'NIHSS total':'1e','Orientation (A&O)':'x2'}};
+ const restored=validateEncounterBackup(createEncounterBackup(state,{now:4000}));
+ assert.deepEqual(restored,state);assert.equal(effectiveEvents(restored.events).find(entry=>entry.id==='gcs').data['Assessment limitations'],'Recorded limitation');
+ assert.deepEqual(restored.events[1],original);assert.equal(restored.events[0].data['NIHSS total'],'8');
+ assert.equal(restored.vitalsDraft['Heart rate (beats/min)'],'-');assert.equal(restored.vitalsAmendment.draft['NIHSS total'],'1e');
 });
 
 test('versioned backup round-trips every audit record, draft, preference and repeated-row value',()=>{

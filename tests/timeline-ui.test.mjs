@@ -46,6 +46,20 @@ test('row labels and summaries expose actual clinical content without implying p
  assert.match(timelineEventSummary(event('v','Vitals',{'Heart rate (beats/min)':'0','SpO2 (%)':'0'})),/HR 0 · SpO₂ 0%/);
 });
 
+test('assessment summaries categorize MSE and never derive a displayed total from component fields',()=>{
+ const components={'GCS eye':'4 · Spontaneous','GCS verbal':'5 · Oriented','GCS motor':'6 · Obeys commands','Assessment completion':'Complete'};
+ const unscored=event('components','GCS assessment',components),scored=event('total','GCS assessment',{...components,'GCS total':'15'});
+ assert.match(timelineEventSummary(unscored),/Total not recorded/);assert.ok(!timelineEventSummary(unscored).includes('15/15'));
+ assert.match(timelineEventSummary(scored),/GCS 15\/15/);
+ assert.match(timelineEventSummary(event('zero','RACE assessment',{'RACE total':'0'})),/RACE 0\/9/);
+ const partial=event('partial','Mental status examination',{'Speech':'Explicit speech observation'}),complete=event('complete','Mental status examination',{'Assessment tool ID':'mse','Assessment context':'Clinical context','Assessment limitations':'Recorded limitation','Speech':'Explicit speech observation','Mood (reported)':'Reported mood','Affect (observed)':'Observed affect','MSE documentation status':'Complete'});
+ assert.equal(timelineCategory(partial),'assessments');assert.equal(eventUnfinished(partial),true);assert.equal(eventUnfinished(complete),false);
+ assert.match(timelineEventSummary(partial),/Speech: Explicit speech observation/);
+ assert.match(timelineEventSummary(complete),/^Speech: Explicit speech observation/);assert.ok(!timelineEventSummary(complete).includes('Assessment tool ID'));
+ assert.ok(!timelineEventSummary(complete).includes('Total'));assert.ok(!timelineEventSummary(complete).includes('/'));
+ assert.deepEqual(filterTimelineEvents([partial,scored,event('note','Note',{})],{filter:'assessments'}).map(e=>e.id),['partial','total']);
+});
+
 test('clinical details hide bookkeeping in collapsed history and render linked and repeated records safely',()=>{
  const record=event('procedure','Treatment worksheet',{Worksheet:'Procedure',Procedure:'<script>alert(1)</script>','Site / side':'Left','Team member ID':'private-id','Team color':'red','Quick entry':true,Attempts:[{id:'attempt-secret',Time:'2026-01-01T12:00',Result:'Unsuccessful'}],'Linked records':['med','absent']});
  const correction={...event('c','Correction',{Reason:'Recorder correction'},2000),target:'procedure'};
@@ -79,6 +93,52 @@ test('new untimed vital measurements remain unplotted and legacy events retain t
  const html=vitalTrendsHTML({events,clock:String});
  assert.ok(!html.includes('data-measured-value="150"'));assert.match(html,/Record created 2000/);assert.match(html,/no recorded measurement time/);
  assert.match(html,/150 beats\/min/);
+});
+
+test('assessment trends preserve legacy scores and use only each separate record explicit assessment time',()=>{
+ const start=Date.parse('2026-11-30T12:00:00Z'),at=minutes=>new Date(start+minutes*60000).toISOString();
+ const events=[
+  event('legacy','Vitals',{'GCS total':'14'},start),
+  event('ordinary-vitals','Vitals',{'Heart rate (beats/min)':'90'},start+30000),
+  event('legacy-nt','Vitals',{'GCS eye':'NT · Not testable'},start+60000),
+  event('newer-exam','GCS assessment',{'GCS total':'13','Assessment time':at(3),'Assessment time status':'Recorded'},start+240000),
+  event('late-older-exam','GCS assessment',{'GCS total':'12','Assessment time':at(2),'Assessment time status':'Recorded'},start+300000),
+  event('untimed','GCS assessment',{'GCS total':'11','Assessment time status':'Not recorded'},start+360000),
+  event('invalid-time','GCS assessment',{'GCS total':'10','Assessment time':'invalid'},start+420000),
+  event('components-only','GCS assessment',{'GCS eye':'4 · Spontaneous','GCS verbal':'5 · Oriented','GCS motor':'6 · Obeys commands','Assessment time':at(4)},start+480000)
+ ];
+ const before=structuredClone(events),model=vitalTrendModel(events,{variable:'gcs'});
+ assert.deepEqual(model.points.map(point=>[point.id,point.value,point.t]),[['legacy',14,start],['late-older-exam',12,start+120000],['newer-exam',13,start+180000]]);
+ assert.deepEqual(model.gaps.map(point=>point.id),['legacy-nt','components-only']);
+ assert.deepEqual(model.untimedMeasurements.map(point=>point.id),['untimed','invalid-time']);
+ assert.ok(!model.measurements.some(point=>point.id==='ordinary-vitals'));assert.deepEqual(model.domain,[start,start+240000]);
+ const html=vitalTrendsHTML({events,variable:'gcs',clock:String});
+ assert.match(html,/Assessment time/);assert.match(html,/Measurement time/);assert.match(html,/data-kind="untimed"/);
+ assert.match(html,/11 points/);assert.ok(!html.includes('data-measured-value="11"'));assert.ok(!html.includes('data-measured-value="15"'));
+ assert.equal((html.match(/class="trend-point"/g)||[]).length,3);assert.deepEqual(events,before);
+});
+
+test('RASS, NIHSS and RACE trends keep recorded zero and negative scores and never convert unknown values to zero',()=>{
+ const start=Date.parse('2026-11-30T12:00:00Z'),time='2026-11-30T12:01:00Z';
+ const events=[
+  event('legacy-rass','Vitals',{RASS:'-2 · Light sedation'},start),
+  event('legacy-rass-nt','Vitals',{RASS:'NT · Not assessable'},start+1000),
+  event('rass-zero','RASS assessment',{RASS:'0 · Alert / calm','RASS score':'0','Assessment time':time},start+2000),
+  event('rass-no-score','RASS assessment',{RASS:'-1 · Drowsy','Assessment time':time},start+3000),
+  event('nihss-zero','NIHSS assessment',{'NIHSS total':'0','Assessment time':time},start+4000),
+  event('nihss-partial','NIHSS assessment',{'Assessment limitations':'Not fully testable','Assessment time':time},start+5000),
+  event('legacy-race','Vitals',{'RACE total':'3'},start),
+  event('race-zero','RACE assessment',{'RACE total':'0','Assessment time':time},start+6000),
+  event('race-invalid','RACE assessment',{'RACE total':'1e','Assessment time':time},start+7000),
+  event('mse','Mental status examination',{'Speech':'Observed speech','Assessment time':time},start+8000)
+ ];
+ const rass=vitalTrendModel(events,{variable:'rass'});
+ assert.deepEqual(rass.points.map(point=>[point.id,point.value]),[['legacy-rass',-2],['rass-zero',0]]);
+ assert.equal(rass.points[0].raw,'-2 · Light sedation');assert.deepEqual(rass.gaps.map(point=>point.id),['legacy-rass-nt','rass-no-score']);
+ assert.deepEqual(vitalTrendModel(events,{variable:'nihss'}).points.map(point=>[point.id,point.value]),[['nihss-zero',0]]);
+ assert.deepEqual(vitalTrendModel(events,{variable:'race'}).points.map(point=>[point.id,point.value]),[['legacy-race',3],['race-zero',0]]);
+ assert.equal(vitalTrendModel(events,{variable:'race'}).gaps[0].raw,'1e');
+ for(const variable of ['rass','nihss','race'])assert.ok(!vitalTrendModel(events,{variable}).measurements.some(point=>point.id==='mse'));
 });
 
 test('intervention markers require explicit administration or performed care and use care time rather than worksheet start',()=>{

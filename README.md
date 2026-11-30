@@ -4,7 +4,7 @@ Tablet-first clinical encounter assessment, reasoning, management, reassessment 
 
 ## Current touch workflow (November 30, 2026)
 
-The right rail contains seven direct tools: **Timeline, Workup, Assessment, Meds, Treatment, Record, and Resus**. Section shortcuts live at the top of the relevant sheet. Assessment includes **Vitals, Reassessment, and Trends**; there is no separate Recheck tool. Workup contains history, examination, tests, and clinical problems. Record has top shortcuts for overview, encounter details, narrative, disposition, handoff, unfinished work, debrief, and export.
+The right rail contains seven direct tools: **Timeline, Workup, Assessment, Meds, Treatment, Record, and Resus**. Section shortcuts live at the top of the relevant sheet. Assessment has separate pages for **Vitals, NIHSS, RACE, MSE, GCS, RASS, Reassessment, and Trends**; there is no separate Recheck tool. Workup contains history, examination, tests, and clinical problems. Record has top shortcuts for overview, encounter details, narrative, disposition, handoff, unfinished work, debrief, and export.
 
 **Meds** opens the shared weight setup and compact medication library, with the dose calculator available at the top. Selecting a medication card creates its pending timeline event; selecting that event opens its continuous medication sheet. Pins keep selected cards at the top in a stable user-chosen order. The existing weight snapshot, explicit administration status, and audit behavior are retained.
 
@@ -14,7 +14,7 @@ Treatment fields save as they are edited. Raw drafts persist immediately; valida
 
 Unfinished treatment worksheets appear with other pending entries. Saved treatment drafts from the previous layout remain available in a recovery section until recorded. Clinical PDF export includes the latest validated fields and unresolved documentation. Full audit export additionally includes original records, corrections, and clearly labelled unrecorded drafts. Both distinguish record creation from actual care time.
 
-The rail's **Night mode / Light mode** switch changes appearance without rebuilding the open form. Initial appearance follows the device preference; an explicit selection persists across reloads and new encounters. Distinct tool colors, selected-state markers, visible labels, touch-sized controls, safe-area spacing, and horizontally scrollable section shortcuts support tablet use. The save indicator stays in its saving state until the latest queued snapshot is written. Offline shell v43 includes all workflow modules. Subsequent releases offer **Save drafts & update**; the current form is saved before activation and reload.
+The rail's **Night mode / Light mode** switch changes appearance without rebuilding the open form. Initial appearance follows the device preference; an explicit selection persists across reloads and new encounters. Distinct tool colors, selected-state markers, visible labels, touch-sized controls, safe-area spacing, and horizontally scrollable section shortcuts support tablet use. The save indicator stays in its saving state until the latest queued snapshot is written. Offline shell v44 includes all workflow modules. Subsequent releases offer **Save drafts & update**; the current form is saved before activation and reload.
 
 ## Continuous record and recovery update (November 30, 2026)
 
@@ -27,6 +27,18 @@ Timeline filters and search preserve state when returning from an editor. The fi
 Record offers a factual handoff with source links, editable wording and explicit review before recording. Clinical, handoff and full-audit PDFs serve separate review needs. Dictation requires explicit Start/Stop, appends final words to drafts only, and never records a clinical event; browser speech support and connectivity vary. Unsupported browsers show native keyboard-dictation guidance.
 
 Effective events are projected with a single correction lookup pass. Pending IndexedDB writes coalesce to the newest snapshot, and link pickers render selected records plus 40 recent or matching sources. Full audit data is retained. Active CPR uses a compact status outside the dedicated Resus tool.
+
+## Dedicated Assessment pages (November 30, 2026)
+
+The top Assessment navigation opens separate pages for NIHSS, RACE, mental status examination (MSE), GCS, and RASS. Each has an independent saved draft, explicit Record action, assessment time, limitations, source links, performer and linked records. Selecting a page does not create an event. Selecting a recorded assessment in the timeline reopens its own page; edits create audit corrections while preserving the original record time and snapshots. New assessments start blank without carrying previous findings forward.
+
+NIHSS records its 15 component scores; only a complete numeric examination produces a total. Permitted untestable entries require a reason and do not become zero. RACE records facial, arm, leg and head/gaze findings and exactly one cortical branch selected by motor laterality. Contradictory no-motor-impairment entries do not produce a complete score. GCS retains eye, verbal and motor components; NT prevents a summed total. RASS retains its explicit observed value. MSE is descriptive, separates reported mood from observed affect, and has no numeric total or MMSE substitution. Completion labels describe the entered documentation, not independently verified performance of care.
+
+Fresh vital sets now focus on physiological measurements. Existing neurological and stroke fields remain editable under **Earlier neurological / stroke entries** on their original vital sets; older raw drafts and total-only records are preserved. No legacy score is moved to a new assessment time.
+
+Structured assessment events appear in the Assessments timeline filter and relevant unfinished review. Handoff retains the latest explicitly timed examination of each type and labels untimed records separately. Score trends use each assessment’s explicit time and never place an untimed assessment at its record-creation time. Existing Vitals data and units retain their prior meaning. Clinical, handoff and full-audit exports include the source records, and editable backups retain drafts and amendments.
+
+Scoring descriptions link to the original NINDS NIHSS materials, RACE creators and NJ EMS instructions, Glasgow Coma Scale guidance, and VCU RASS table. MSE domains link to APA and Royal Children’s Hospital guidance. NIHSS stimulus cards remain available through the official source link; they are not substituted with generated content. The tools remain subject to the clinical scope and validation limits below.
 
 ## Clinical scope
 

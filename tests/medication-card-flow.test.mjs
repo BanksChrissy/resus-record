@@ -8,6 +8,7 @@ import {medicationWeightValid,medicationName,medicationIdentity,medicationPendin
 import {effectiveEvents,unfinishedItems} from '../encounter-workflow.mjs';
 import {timelineEventLabel,timelineEventSummary,filterTimelineEvents,eventDetailHTML} from '../timeline-ui.mjs';
 import {recordEditorHTML,validateRecordNumbers,localDateTime} from '../record-editor.mjs';
+import {assessmentToolForType,normalizeAssessmentTool} from '../assessment-tools.mjs';
 
 const source=readFileSync(new URL('../app.mjs',import.meta.url),'utf8');
 const editorSource=readFileSync(new URL('../record-editor.mjs',import.meta.url),'utf8');
@@ -67,7 +68,7 @@ function mount({weight='80',basis='Measured',events=[],doseDrafts={},eventDrafts
  class FixedDate extends Date{static now(){return now;}}
  const context={
   state,drugs,fmt,validWeight,medicationCatalog,medicationOptions,medicationWeightValid,medicationName,medicationIdentity,medicationPending,prepareMedicationRecord,amendMedicationRecord,medicationBolusEligible,medicationUnits,medicationRoutes,
-  effectiveEvents,unfinishedItems,timelineEventLabel,timelineEventSummary,filterTimelineEvents,eventDetailHTML,recordEditorHTML,validateRecordNumbers,
+  effectiveEvents,unfinishedItems,timelineEventLabel,timelineEventSummary,filterTimelineEvents,eventDetailHTML,recordEditorHTML,validateRecordNumbers,assessmentToolForType,normalizeAssessmentTool,
   medicationReferences:(...args)=>{referenceCalls.push(args);return medicationReferences(...args);},
   storageReady:true,storageConflict:false,sessionStore:{},encounterBusy:false,savePending:0,saveMessage:'Saved on this device',recordSaveTimer:null,recordErrors:new Map(),
   effectiveCache:{source:null,length:-1,value:[]},quickTaps:new Map(),expandedLogEvents:new Set(),renderedTab:tab,viewPositions:new Map(),fields:{},
