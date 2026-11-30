@@ -155,3 +155,16 @@ main.cw-main.log-collapsed>.cw-timeline{display:none}
  .cw-resus-head{flex-wrap:wrap}
 }
 @media(max-width:365px){.cw-workspace .ass-state-buttons{display:none}.cw-workspace .ass-compact-status{display:block;width:100%;min-height:46px}}
+
+.cw-problem-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:65%}.cw-problem-actions .cw-state{max-width:100%}
+.cw-resus-nav{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 9px}.cw-resus-nav button{min-height:40px;font-size:12px;background:#fff}
+@media(min-width:760px) and (max-width:1180px){
+ main.cw-main,main.cw-main.log-collapsed{grid-template-columns:158px minmax(0,1fr)}
+ .cw-sidebar.section-sidebar{grid-column:1;grid-row:1/span 2;position:sticky;top:0;flex-direction:column;align-items:stretch;gap:14px;max-height:100dvh;min-height:calc(100dvh - 214px);overflow-x:hidden;overflow-y:auto;padding:12px 8px;width:100%}
+ .cw-nav-group{display:grid;gap:3px;width:100%}.cw-nav-group>span{font-size:10px;padding:5px 7px;color:#abc1cc}
+ .cw-sidebar.section-sidebar .cw-nav-group button{display:block;width:100%;max-width:none;min-width:0;text-align:left;min-height:43px;padding:9px 8px;font-size:12px}
+ .cw-sidebar.section-sidebar .cw-nav-group button.active{box-shadow:inset 3px 0 #48a797}
+ .cw-workspace.workspace{grid-column:2;grid-row:1;padding:17px 16px 25px}
+ .cw-timeline{grid-column:2;grid-row:2}
+}
+@media(max-width:759px){.cw-sidebar.section-sidebar .cw-nav-group>span{display:none}.cw-sidebar.section-sidebar .cw-nav-group{gap:4px}.cw-sidebar.section-sidebar{gap:8px}}
