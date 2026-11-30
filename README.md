@@ -135,3 +135,11 @@ All 219 chapter titles are bundled. Import the supplied `Resus_Record_Clinical_R
 
 ## Nested worksheet rail
 The More menu is replaced by expandable Assessment, Vitals, Meds, Treatment, Reassessment, Record and Resus groups. Subsections jump to the relevant area of a continuous worksheet without rebuilding the active sheet. Encounter overview, setup, narrative, disposition, pending records, debrief and export are gathered in Record. Medication library and calculator remain dedicated tools within Meds. Existing storage and explicit event submission are unchanged.
+
+
+## Medication cards and timeline editing (November 30, 2026)
+- **Meds** now opens the shared **Weight / library** setup. Enter weight and its Measured/Estimated basis once. Search the compact medication cards; dose references expand within each card.
+- **Add event** immediately records one pending medication event at the tap time, with the named medication, performer, mode and weight snapshot. It keeps the library open and preserves the search so several medications can be logged quickly. The action does not assume administration status, dose, route, delivery or indication. An unnamed medication/fluid card supports documentation when the name is not yet entered. A short same-card double-tap guard prevents accidental duplicate entries.
+- Select a medication row in **Timeline** to open its full details form. Saving updates that same event through an audit correction, preserving its original event time, mode and weight snapshot. Opening or canceling the form records nothing. Legacy dose/route drafts are restored in this form, and existing unrecorded full medication drafts remain accessible from the library until finished.
+- Pending medication events remain visible in the record and PDF but do not contribute to administered dose totals. Explicitly completed arrest medications retain the existing timer behavior across known catalog/preset naming aliases. Calculator snapshots are detached when their order/preparation inputs change.
+- The optional dose calculator and dedicated resuscitation preset tools remain available. The application and service-worker shell are version 37; upgrading does not clear the saved encounter.

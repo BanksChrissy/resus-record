@@ -6,7 +6,7 @@ import {drugs,doseReference,sources,fmt,volumeFor} from '../clinical.mjs';
 import {formatMedicationNumber} from '../medication-calculator.mjs';
 import {medicationCalculatorSeed,matchingCalculatorSnapshot} from '../medication-calculator-record.mjs';
 import {medicationOptions} from '../med-catalog.mjs';
-import {medicationWeightValid,medicationName,medicationPending,normalizeMedicationRecord,prepareMedicationRecord,medicationBolusEligible,medicationUnits,medicationRoutes} from '../medication-entry.mjs';
+import {medicationWeightValid,medicationName,medicationIdentity,medicationPending,normalizeMedicationRecord,prepareMedicationRecord,medicationBolusEligible,medicationUnits,medicationRoutes} from '../medication-entry.mjs';
 
 const appSource=readFileSync(new URL('../app.mjs',import.meta.url),'utf8');
 const modalSource=appSource.slice(appSource.indexOf('function openMedication('),appSource.indexOf('function openCause('));
@@ -24,7 +24,7 @@ function mount(seed,initialPatient=patient,inline=false,priorDraft={}){
   const state={run:{Mode:initialPatient.mode,'Weight (kg)':initialPatient.weightKg,'Weight basis':initialPatient.weightBasis},weightDraft:null,medEntryDraft:priorDraft,medEntryStartedAt:0};
   const errorNode={set textContent(value){errors.push(value);}};
   const query=selector=>selector==='#use-dose'?(nodes['#dose-reference'].innerHTML.includes('Copy to ordered dose')?copyButton:null):nodes[selector];
-  const context={seed,state,inline,drugs,doseReference,sources,fmt,volumeFor,formatMedicationNumber,matchingCalculatorSnapshot,medicationOptions,medicationWeightValid,medicationName,medicationPending,normalizeMedicationRecord,prepareMedicationRecord,medicationBolusEligible,medicationUnits,medicationRoutes,Number,Object,String,
+  const context={seed,state,inline,drugs,doseReference,sources,fmt,volumeFor,formatMedicationNumber,matchingCalculatorSnapshot,medicationOptions,medicationWeightValid,medicationName,medicationIdentity,medicationPending,normalizeMedicationRecord,prepareMedicationRecord,medicationBolusEligible,medicationUnits,medicationRoutes,Number,Object,String,
     $:selector=>selector==='#entry-form'?(inline?null:form):selector==='#med-entry-form'?(inline?form:null):selector==='#med-sheet-error'?errorNode:selector==='#med-sheet-mount'?{querySelector:q=>query(q.replace('#med-inline-','#'))}:query(selector),
     esc:value=>String(value??'').replace(/&/g,'&amp;').replace(/</g,'&lt;'),
     f,sel:(label,options)=>f(label,'select',options),num:(label,extra={})=>f(label,'number',null,false,extra),area:label=>f(label,'textarea'),
@@ -125,5 +125,5 @@ test('inline medication sheet retains a partial draft across navigation and retu
  assert.equal(restored.saved.length,1);assert.equal(restored.saved[0].data['Details status'],'Pending');
  assert.equal(restored.saved[0].data['Weight basis (snapshot)'],'80 kg; Measured');
  assert.equal(medicationBolusEligible(restored.saved[0].data),false);
- assert.deepEqual(restored.state.medEntryDraft,{});assert.equal(restored.state.medEntryStartedAt,0);assert.deepEqual(restored.routes,['Timeline']);
+ assert.deepEqual(Object.keys(restored.state.medEntryDraft),[]);assert.equal(restored.state.medEntryStartedAt,0);assert.deepEqual(restored.routes,['Timeline']);
 });

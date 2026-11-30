@@ -29,9 +29,12 @@ test('right rail opens eight direct clinical destinations without permanent vita
  const nav=touchDockHTML('Timeline');
  assert.equal((nav.match(/data-rail-parent=/g)||[]).length,8);assert.ok(!nav.includes('data-action="flow-more"'));
  assert.match(nav,/flow-dock flow-rail/);
- for(const route of ['Timeline','Diagnostics','Vitals','Medication entry','Management','Reassessment','Interventions']){
+ for(const route of ['Timeline','Diagnostics','Vitals','Patient weight','Management','Reassessment','Encounter record','Interventions']){
   assert.ok(workspaceNames.includes(route));assert.ok(nav.includes('data-tab="'+route+'"'));
  }
+ assert.match(nav,/data-tab="Patient weight" data-rail-parent="Meds"/);
+ assert.ok(!nav.includes('data-tab="Medication entry"'));
+ assert.ok(!nav.includes('Record med'));
  assert.equal(dockGroup('Medication entry'),'Meds');
  assert.match(css,/nav\.flow-dock\.flow-rail\{[^}]*right:0;top:0;bottom:0;[^}]*flex-direction:column/);
  assert.ok(!app.includes('id="flow-vitals"'));
@@ -51,7 +54,7 @@ test('a partial vital set appends one event and returns to timeline',()=>{
  assert.equal(x.writes.length,1);assert.equal(x.writes[0].type,'Vitals');
  assert.equal(x.writes[0].data['Heart rate (beats/min)'],'87');assert.equal(x.writes[0].data['SpO2 (%)'],undefined);
  assert.equal(x.writes[0].t,new Date('2020-01-01T00:00').getTime());
- assert.deepEqual(x.state.vitalsDraft,{});assert.deepEqual(x.routes,['Timeline']);
+ assert.deepEqual(Object.keys(x.state.vitalsDraft),[]);assert.deepEqual(x.routes,['Timeline']);
 });
 test('opening a saved set and amending retains original time and unsubmitted new-set draft',()=>{
  const old=event('old',123,{'Heart rate (beats/min)':'80','SpO2 (%)':'96','Performed by':'Clinician','Time certainty':'Actual'});
@@ -82,6 +85,11 @@ test('nested rail exposes all former More destinations and existing worksheet an
  assert.match(nav,/data-sheet-section="sheet-narrative"[^>]*aria-current="location"/);
  assert.equal(dockGroup('Medication calculator'),'Meds');
  assert.equal(dockGroup('Patient weight'),'Meds');
+ const meds=touchDockHTML('Patient weight','Meds');
+ assert.match(meds,/data-rail-parent="Meds"[^>]*aria-current="page"[^>]*aria-expanded="true"/);
+ assert.match(meds,/data-tab="Patient weight" data-sheet-section="" data-rail-child="Meds" aria-current="location"/);
+ assert.ok(meds.includes('Weight / library'));assert.ok(meds.includes('Dose calculator'));
+ assert.ok(!meds.includes('data-tab="Medication entry"'));
  for(const route of ['Overview','History','Primary survey','Physical assessment','Investigations','Clinical problems','Narrative','Handoff','Finish details']){
   const dest=sheetDestination(route);assert.ok(workspaceNames.includes(dest.tab));assert.ok(dest.section);
  }

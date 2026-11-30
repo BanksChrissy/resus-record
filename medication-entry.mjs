@@ -10,6 +10,19 @@ export function medicationName(d={}){
  const drug=str(d.Drug);
  return unknown.has(drug)?'':drug==='Other'?(unknown.has(str(d['Other drug / fluid']))?'':str(d['Other drug / fluid'])):drug;
 }
+const medicationAliases=new Map([
+ ['Epinephrine 1 mg/mL','Epinephrine'],
+ ['Epinephrine 0.1 mg/mL','Epinephrine'],
+ ['Epinephrine 10 mcg/mL (push-dose)','Epinephrine'],
+ ['Amiodarone (Cordarone)','Amiodarone'],
+ ['Lidocaine, IO analgesia','Lidocaine']
+]);
+// Comparison only: retain the selected drug/formulation in the clinical record.
+// Topical lidocaine and unrecognized names are not treated as injectable aliases.
+export function medicationIdentity(d={}){
+ const name=medicationName(d);
+ return medicationAliases.get(name)??name;
+}
 function known(value){return !unknown.has(str(value));}
 function positive(value){return known(value)&&Number.isFinite(Number(value))&&Number(value)>0;}
 export function medicationPending(d={}){
@@ -52,6 +65,28 @@ export function prepareMedicationRecord(input,weight,basis){
  const d=normalizeMedicationRecord(input);
  d['Weight basis (snapshot)']=Number(weight)+' kg; '+basis;
  if(d['Details status']==='Pending')d['Quick entry']='Yes';
+ return d;
+}
+// Amend recorded details without applying the encounter's current weight or
+// replacing the original event. The caller appends an audit correction.
+export function amendMedicationRecord(originalData={},patch={}){
+ const d=normalizeMedicationRecord({...originalData,...patch,'Details reviewed':'Yes'});
+ const snapshot='Weight basis (snapshot)';
+ if(Object.prototype.hasOwnProperty.call(originalData,snapshot))d[snapshot]=originalData[snapshot];
+ else delete d[snapshot];
+ const same=(key)=>{
+  const before=known(originalData[key])?str(originalData[key]):'';
+  const after=known(d[key])?str(d[key]):'';
+  if(key==='Concentration'&&before!==''&&after!=='')return Number(before)===Number(after);
+  return before===after;
+ };
+ const identityChanged=['Drug','Other drug / fluid','Context'].some(key=>!same(key));
+ const calculationChanged=identityChanged||['Delivery','Ordered dose / rate','Concentration','Concentration units'].some(key=>!same(key));
+ if(calculationChanged){
+  const preparationFields=new Set(['Preparation drug amount','Preparation final total volume (mL)','Ordered infusion duration (min)','_calculator']);
+  for(const key of Object.keys(d))if(key.startsWith('Calculation ')||key.startsWith('Calculated ')||preparationFields.has(key))delete d[key];
+ }
+ if(identityChanged)for(const key of Object.keys(d))if(key.startsWith('Reference ')||key==='_catalog')delete d[key];
  return d;
 }
 // Only named, explicitly administered boluses with a documented dose and route

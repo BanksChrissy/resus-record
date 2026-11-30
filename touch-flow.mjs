@@ -61,13 +61,8 @@ export const railGroups=[
   },
   {
     "id": "Meds",
-    "tab": "Medication entry",
+    "tab": "Patient weight",
     "children": [
-      [
-        "Record med",
-        "Medication entry",
-        "sheet-med"
-      ],
       [
         "Weight / library",
         "Patient weight",
@@ -231,7 +226,7 @@ const sheetAliases={
 export function sheetDestination(tab,section=''){
  const alias=sheetAliases[tab];return alias?{tab:alias[0],section:section||alias[1]}:{tab,section};
 }
-export function dockGroup(tab){const route=sheetDestination(tab).tab;return railGroups.find(g=>g.tab===route||g.children.some(c=>c[1]===route))?.id||'Timeline';}
+export function dockGroup(tab){const route=sheetDestination(tab).tab;if(route==='Medication entry')return 'Meds';return railGroups.find(g=>g.tab===route||g.children.some(c=>c[1]===route))?.id||'Timeline';}
 const icons={
  Timeline:'<path d="M6 3v18M10 5h11M10 12h11M10 19h11"/><circle cx="6" cy="5" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="6" cy="19" r="2"/>',
  Meds:'<path d="M5 19a5 5 0 0 1 0-7l7-7a5 5 0 0 1 7 7l-7 7a5 5 0 0 1-7 0zM8.5 8.5l7 7"/>',
