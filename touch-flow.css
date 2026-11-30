@@ -231,3 +231,10 @@ dialog.flow-sheet::backdrop{background:#17394566;backdrop-filter:none}
 @media(pointer:coarse){
  .flow-context button,.flow-exam-actions button,.ass-save-actions button,.flow-primary-options button,.flow-workspace .ass-state-buttons button,.flow-sheet button{touch-action:manipulation}
 }
+
+/* The save bar wrapper is sticky, rather than a child bounded by its wrapper. */
+[data-ass-save-bar]{position:sticky;bottom:calc(var(--flow-dock-height) + var(--flow-safe-bottom) + 5px);z-index:8}
+.ass-save-bar{position:static;margin:0 0 9px}
+.ass-card-heading{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ass-card-heading h4{margin:0;font-size:15px;color:#244b55;line-height:1.3}
+.ass-card-heading button{min-height:44px;flex:none;padding:7px 10px;font-size:12px;background:#f8fbfb;border-color:#d1dfe2;color:#576e76}
