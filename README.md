@@ -14,7 +14,7 @@ Treatment fields save as they are edited. Raw drafts persist immediately; valida
 
 Unfinished treatment worksheets appear with other pending entries. Saved treatment drafts from the previous layout remain available in a recovery section until recorded. PDF export includes the latest validated worksheet fields, documentation status, and audit history, and distinguishes worksheet start time from actual care time.
 
-The rail's **Night mode / Light mode** switch changes appearance without rebuilding the open form. Initial appearance follows the device preference; an explicit selection persists across reloads and new encounters. Distinct tool colors, selected-state markers, visible labels, touch-sized controls, safe-area spacing, and horizontally scrollable section shortcuts support tablet use. The save indicator stays in its saving state until the latest queued snapshot is written. Offline shell v38 includes the new appearance and worksheet files.
+The rail's **Night mode / Light mode** switch changes appearance without rebuilding the open form. Initial appearance follows the device preference; an explicit selection persists across reloads and new encounters. Distinct tool colors, selected-state markers, visible labels, touch-sized controls, safe-area spacing, and horizontally scrollable section shortcuts support tablet use. The save indicator stays in its saving state until the latest queued snapshot is written. Offline shell v39 includes the new appearance and worksheet files.
 
 ## Clinical scope
 
