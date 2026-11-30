@@ -87,6 +87,12 @@ function problemSummary(events,clock){
  if(!probs.length)return blank('No clinician-entered problems. Reference browsing never creates a diagnosis.');
  return '<div class="cw-problems">'+probs.map(p=>'<article><div><strong>'+esc(p.name)+'</strong><small>'+esc(fmtTime(p.event.t,clock))+'</small></div><div class="cw-problem-actions"><span class="cw-state">'+esc(p.status)+'</span>'+button('Update','data-action="update-problem" data-kind="'+esc(p.event.id)+'"','cw-quiet')+'</div></article>').join('')+'</div>';
 }
+export function encounterOverviewHTML(state,events,clock){
+ const closed=!!state.end;
+ return '<div class="cw-status-line"><span>'+esc(state.start?(closed?'Encounter closed':'Encounter in progress'):'No encounter opened')+'</span><span>'+events.length+' logged events</span><span>'+esc(state.run?.['Clinical scope']||'Context not selected')+'</span></div>'+
+ '<div class="cw-two">'+panel('Patient story',historySummary(events,clock),tab('History','History','cw-quiet'))+panel('Primary assessment',primarySummary(events,clock),tab('ABCDE','Primary survey','cw-quiet'))+'</div>'+
+ panel('Clinical problem list',problemSummary(events,clock),tab('Problems','Clinical problems','cw-quiet'));
+}
 export function vitalStripHTML(events,clock){
  const s=vitalSnapshot(events),bp=s.metrics.find(m=>m.label==='SBP'),dbp=s.metrics.find(m=>m.label==='DBP');
  const metrics=[s.metrics[0],{label:'BP',value:bp.value||dbp.value?(bp.value||'—')+'/'+(dbp.value||'—'):'',unit:'mmHg'},...s.metrics.slice(3)];

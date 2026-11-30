@@ -1,13 +1,237 @@
 import {vitalSnapshot,workspaceNames} from './workstation.mjs';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Clinical workspace routing only; no inferred patient state.
-const mainGroups={
- 'Timeline':'Timeline','Medication entry':'Meds','Overview':'Assess','History':'Assess','Primary survey':'Assess','Diagnostics':'Assess','Physical assessment':'Assess',
- 'Vitals':'Vitals','Investigations':'Assess','Clinical problems':'Assess','Management':'Treat','Medication calculator':'Treat','Patient weight':'Treat',
- 'Reassessment':'Recheck','Encounter record':'Record','Narrative':'Record','Handoff':'Record','Finish details':'Record',
- 'Interventions':'Resus','H’s & T’s':'Resus','Post-ROSC':'Resus','Reference':'Resus'
+export const railGroups=[
+  {
+    "id": "Timeline",
+    "tab": "Timeline",
+    "children": []
+  },
+  {
+    "id": "Assess",
+    "tab": "Diagnostics",
+    "children": [
+      [
+        "ABCDE",
+        "Diagnostics",
+        "sheet-primary"
+      ],
+      [
+        "History",
+        "Diagnostics",
+        "sheet-history"
+      ],
+      [
+        "Focused exam",
+        "Diagnostics",
+        "sheet-exam"
+      ],
+      [
+        "Body exam",
+        "Diagnostics",
+        "sheet-body"
+      ],
+      [
+        "Tests / results",
+        "Diagnostics",
+        "sheet-test"
+      ],
+      [
+        "Problems",
+        "Diagnostics",
+        "sheet-problem"
+      ]
+    ]
+  },
+  {
+    "id": "Vitals",
+    "tab": "Vitals",
+    "children": [
+      [
+        "Record set",
+        "Vitals",
+        "sheet-vitals"
+      ],
+      [
+        "Trends",
+        "Vitals",
+        "sheet-vital-trends"
+      ]
+    ]
+  },
+  {
+    "id": "Meds",
+    "tab": "Medication entry",
+    "children": [
+      [
+        "Record med",
+        "Medication entry",
+        "sheet-med"
+      ],
+      [
+        "Weight / library",
+        "Patient weight",
+        ""
+      ],
+      [
+        "Dose calculator",
+        "Medication calculator",
+        ""
+      ]
+    ]
+  },
+  {
+    "id": "Treat",
+    "tab": "Management",
+    "children": [
+      [
+        "Airway",
+        "Management",
+        "sheet-airway"
+      ],
+      [
+        "Procedures",
+        "Management",
+        "sheet-procedure"
+      ],
+      [
+        "Plan",
+        "Management",
+        "sheet-plan"
+      ],
+      [
+        "Note",
+        "Management",
+        "sheet-note"
+      ]
+    ]
+  },
+  {
+    "id": "Recheck",
+    "tab": "Reassessment",
+    "children": [
+      [
+        "Reassessment",
+        "Reassessment",
+        "sheet-reassessment"
+      ],
+      [
+        "Vital trends",
+        "Reassessment",
+        "sheet-recheck-trends"
+      ]
+    ]
+  },
+  {
+    "id": "Record",
+    "tab": "Encounter record",
+    "children": [
+      [
+        "Overview",
+        "Encounter record",
+        "sheet-overview"
+      ],
+      [
+        "Encounter details",
+        "Encounter record",
+        "sheet-details"
+      ],
+      [
+        "Narrative",
+        "Encounter record",
+        "sheet-narrative"
+      ],
+      [
+        "Disposition",
+        "Encounter record",
+        "sheet-disposition"
+      ],
+      [
+        "Pending entries",
+        "Encounter record",
+        "sheet-pending"
+      ],
+      [
+        "Debrief",
+        "Encounter record",
+        "sheet-debrief"
+      ],
+      [
+        "Export / new",
+        "Encounter record",
+        "sheet-export"
+      ]
+    ]
+  },
+  {
+    "id": "Resus",
+    "tab": "Interventions",
+    "children": [
+      [
+        "Arrest log",
+        "Interventions",
+        ""
+      ],
+      [
+        "Arrest causes",
+        "H’s & T’s",
+        ""
+      ],
+      [
+        "Post-ROSC",
+        "Post-ROSC",
+        ""
+      ],
+      [
+        "Protocols",
+        "Reference",
+        ""
+      ]
+    ]
+  }
+];
+const sheetAliases={
+  "Overview": [
+    "Encounter record",
+    "sheet-overview"
+  ],
+  "History": [
+    "Diagnostics",
+    "sheet-history"
+  ],
+  "Primary survey": [
+    "Diagnostics",
+    "sheet-primary"
+  ],
+  "Physical assessment": [
+    "Diagnostics",
+    "sheet-body"
+  ],
+  "Investigations": [
+    "Diagnostics",
+    "sheet-test"
+  ],
+  "Clinical problems": [
+    "Diagnostics",
+    "sheet-problem"
+  ],
+  "Narrative": [
+    "Encounter record",
+    "sheet-narrative"
+  ],
+  "Handoff": [
+    "Encounter record",
+    "sheet-disposition"
+  ],
+  "Finish details": [
+    "Encounter record",
+    "sheet-pending"
+  ]
 };
-export function dockGroup(tab){return mainGroups[tab]||'Assess';}
+export function sheetDestination(tab,section=''){
+ const alias=sheetAliases[tab];return alias?{tab:alias[0],section:section||alias[1]}:{tab,section};
+}
+export function dockGroup(tab){const route=sheetDestination(tab).tab;return railGroups.find(g=>g.tab===route||g.children.some(c=>c[1]===route))?.id||'Timeline';}
 const icons={
  Timeline:'<path d="M6 3v18M10 5h11M10 12h11M10 19h11"/><circle cx="6" cy="5" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="6" cy="19" r="2"/>',
  Meds:'<path d="M5 19a5 5 0 0 1 0-7l7-7a5 5 0 0 1 7 7l-7 7a5 5 0 0 1-7 0zM8.5 8.5l7 7"/>',
@@ -20,10 +244,15 @@ const icons={
  More:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>'
 };
 function icon(name){return '<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[name]+'</svg>';}
-export function touchDockHTML(tab){
- const active=dockGroup(tab);
- const items=[['Timeline','data-tab="Timeline"'],['Assess','data-tab="Diagnostics"'],['Vitals','data-tab="Vitals"'],['Meds','data-tab="Medication entry"'],['Treat','data-tab="Management"'],['Recheck','data-tab="Reassessment"'],['Resus','data-tab="Interventions"'],['More','data-action="flow-more" aria-haspopup="dialog"']];
- return '<nav class="flow-dock flow-rail" aria-label="Open clinical sheet">'+items.map(([name,attrs])=>'<button type="button" '+attrs+' class="'+(name===active?'flow-active':'')+'" '+(name===active?'aria-current="page"':'')+'>'+icon(name)+'<span>'+name+'</span></button>').join('')+'</nav>';
+export function touchDockHTML(tab,expanded='',section=''){
+ const route=sheetDestination(tab,section),active=dockGroup(route.tab);
+ return '<nav class="flow-dock flow-rail nested-rail" aria-label="Clinical worksheets">'+railGroups.map(g=>{
+  const open=g.id===expanded&&g.children.length>0,selected=g.id===active,childId='rail-children-'+g.id.toLowerCase();
+  return '<div class="rail-group" data-rail-group="'+g.id+'"><button type="button" data-tab="'+esc(g.tab)+'" data-rail-parent="'+g.id+'" class="rail-parent '+(selected?'flow-active':'')+'" '+(selected?'aria-current="page" ':'')+(g.children.length?'aria-expanded="'+open+'" aria-controls="'+childId+'"':'')+'>'+icon(g.id)+'<span>'+esc(g.id)+'</span>'+(g.children.length?'<small class="rail-chevron" aria-hidden="true">'+(open?'⌃':'⌄')+'</small>':'')+'</button>'+(g.children.length?'<div id="'+childId+'" class="rail-children" '+(open?'':'hidden')+'>'+g.children.map(([label,target,anchor])=>{
+   const here=route.tab===target&&route.section===anchor;
+   return '<button type="button" class="rail-child '+(here?'rail-child-current':'')+'" data-tab="'+esc(target)+'" data-sheet-section="'+esc(anchor)+'" data-rail-child="'+g.id+'" '+(here?'aria-current="location"':'')+'>'+esc(label)+'</button>';
+  }).join('')+'</div>':'')+'</div>';
+ }).join('')+'</nav>';
 }
 export function compactVitalsHTML(events,clock){
  const s=vitalSnapshot(events),find=key=>s.metrics.find(m=>m.label===key)||{value:'',unit:''},bp=[find('SBP').value,find('DBP').value];
