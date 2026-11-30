@@ -11,6 +11,8 @@
  --tool-timeline:#52717d;--tool-workup:#426f9b;--tool-assessment:#287c68;--tool-meds:#7956a1;
  --tool-treatment:#9b6929;--tool-record:#5d6b9b;--tool-resus:#b34d52;
  --ink:var(--ui-text);--muted:var(--ui-muted);--line:var(--ui-line);
+ --cw-bg:var(--ui-canvas);--cw-card:var(--ui-surface);--cw-accent:var(--ui-accent);
+ --flow-bg:var(--ui-canvas);--flow-active:var(--ui-selected);
  --flow-text:var(--ui-text);--flow-muted:var(--ui-muted);--flow-line:var(--ui-line);--flow-accent:var(--ui-accent);
 }
 html[data-theme="dark"]{
@@ -25,6 +27,7 @@ html[data-theme="dark"]{
  --tool-treatment:#dfbc84;--tool-record:#adb8e4;--tool-resus:#ed9fa3;
 }
 html,body,main,.cw-main,.flow-main,.sheet-main{background:var(--ui-canvas);color:var(--ui-text)}
+main.cw-main.flow-main.sheet-main{background:var(--ui-canvas);color:var(--ui-text)}
 body{padding-top:env(safe-area-inset-top,0px);padding-left:env(safe-area-inset-left,0px);-webkit-text-size-adjust:100%}
 button,input,select,textarea,summary,a{touch-action:manipulation}
 button,input,select,textarea{box-shadow:none}
@@ -44,7 +47,7 @@ button.primary:hover,.worksheet-complete:hover{filter:brightness(1.08)}
 .muted,.cw-muted,.flow-caption,.timeline-summary{color:var(--ui-muted)}
 .flow-context,.flow-footer{background:var(--ui-raised);border-color:var(--ui-line);color:var(--ui-muted)}
 .flow-context{gap:8px;flex-wrap:wrap}
-.flow-context .flow-encounter,.flow-context .flow-actor,.mode-chip{background:var(--ui-surface);color:var(--ui-text);border-color:var(--ui-line)}
+.flow-context .flow-encounter,.flow-context .flow-actor,.flow-context .mode-chip,.cw-runbar .mode-chip,.mode-chip,.cw-context-chip,.cw-state{background:var(--ui-surface);color:var(--ui-text);border-color:var(--ui-line)}
 .flow-save,.flow-context .flow-save span,.flow-footer span{color:var(--ui-muted)}
 .mode-chip{border-radius:5px}
 :is(.timer-control,.log-item summary,.quick-receipt .small,#tab-content>.section-heading .small,aside>.section-heading .small,.preset-weight summary,.lifepak-guide summary,.last-vitals summary,.vitals-workspace>.timers .run-toggle,.diag-search-field .diag-clear,.diag-mode-note button,.diag-record-links button,.integrated-assessment summary,.mc-navigation button,.team-strip .team-chip,.team-strip>.small,.cw-resus-head button,.cw-resus-nav button,.cw-workspace .ass-gates button,.cw-workspace .ass-state-buttons button,.cw-workspace .ass-ref>button,.flow-vitals-head button,.flow-workspace .diagnostics .diag-tabs button,.flow-workspace .ass-group>summary,.ass-reader-head button,.flow-workspace .ass-chapter summary,.flow-workspace .ass-source>summary){min-height:44px}
@@ -88,6 +91,7 @@ nav.direct-rail button.rail-theme{margin-top:auto;min-height:64px;border-top:1px
 .treatment-worksheet{--tool-accent:var(--tool-treatment)}
 .worksheet-head,.worksheet-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 12px}
 .worksheet-header{min-height:0;padding:0;background:transparent;color:var(--ui-text);border:0}
+.worksheet-header::after{content:none;display:none;height:0;background:none}
 .worksheet-header-actions,.worksheet-action-buttons{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .worksheet-heading{flex:1;min-width:0}
 .worksheet-heading h1,.worksheet-head h1,.worksheet-header h1{margin:0 0 6px;font-size:24px;line-height:1.2;overflow-wrap:anywhere}
@@ -198,6 +202,7 @@ dialog::backdrop,dialog.flow-sheet::backdrop{background:#08172099;backdrop-filte
 /* Existing reference modules contain fixed colors; override their night palette. */
 html[data-theme="dark"] :is(.cw-panel,.cw-action,.cw-record,.cw-metric,.cw-survey,.cw-trends,.cw-data,.cw-problem-actions,.cw-resus-panel,.cw-quiet,.cw-blank,.flow-entry,.flow-inline-form,.flow-tool-grid>section,.flow-sheet-actions button,.flow-primary-row,.flow-intake,.diag-path-card,.diag-empty,.diag-section,.diag-bedside-section,.diag-tool,.ass-group,.ass-finding,.ass-ref,.ass-related,.ass-reader,.ass-reference-pane,.ass-library,.ass-source,.ass-chapter,.mc-block,.mc-reference,.mc-reference-row,.mc-result-empty,.mc-result-success,.mc-result-facts,.mc-result-metrics,.mc-calculation-steps,.optimized-vitals,.vitals-tool,.vital-block,.reference-box,.drug-ref,.cause,.timer,.quick-cpr,.color-picker,.pending-row){background:var(--ui-surface);border-color:var(--ui-line);color:var(--ui-text)}
 html[data-theme="dark"] :is(.cw-panel-head,.cw-resus-head,.cw-resus-nav,.diag-tabs,.diag-filters,.diag-physiology,.diag-mode,.diag-mode-note,.diag-reference-note,.diag-first-intro,.diag-tool-tier,.ass-gates,.ass-entry-head,.ass-reader-head,.ass-reference-head,.ass-save-bar,.ass-save-actions,.ass-guidance,.mc-mode,.mc-scope,.mc-weight,.mc-preparation,.mc-weight-status,.mc-per-kg,.mc-review,.mc-result-heading,.mc-reference-context,.mc-calculation-warnings,.vitals-toolbar,.vitals-tabs,.vitals-draft-status,.vitals-gcs,.team-strip,.actor-badge,.flow-extra,.flow-primary-options){background:var(--ui-raised);border-color:var(--ui-line);color:var(--ui-muted)}
+html[data-theme="dark"] :is(.cw-workspace .ass-head,.cw-survey>div,.diag-section>summary,.flow-workspace .ass-group>summary,.flow-workspace .ass-chapter pre,.cw-panel .cw-state,.cw-context-chip){background:var(--ui-raised);border-color:var(--ui-line);color:var(--ui-text)}
 html[data-theme="dark"] :is(.cw-panel,.cw-page-head,.cw-record,.cw-metric,.cw-problems,.cw-survey,.cw-resus-head,.diagnostics,.integrated-assessment,.medication-calculator,.flow-entry,.vitals-tool,.reference-box,.cause,.timer) :is(h1,h2,h3,h4,h5,strong,dt){color:var(--ui-text)}
 html[data-theme="dark"] :is(.cw-panel,.cw-page-head,.cw-record,.cw-metric,.cw-problems,.cw-survey,.cw-resus-head,.diagnostics,.integrated-assessment,.medication-calculator,.flow-entry,.vitals-tool,.reference-box,.cause,.timer) :is(p,small,dd,.diag-path-title,.diag-path-physiology,.diag-path-category,.diag-results-meta,.diag-view-intro,.ass-finding-name,.mc-field>span){color:var(--ui-muted)}
 html[data-theme="dark"] :is(.flow-workspace,.diagnostics,.integrated-assessment,.medication-calculator,.flow-sheet,.modal-body) button:where(:not(.primary):not(.med-card-add):not(.worksheet-complete):not(.stop-cpr)){background:var(--ui-raised);border-color:var(--ui-line);color:var(--ui-text)}
