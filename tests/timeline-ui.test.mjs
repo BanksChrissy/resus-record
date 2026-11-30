@@ -46,6 +46,49 @@ test('row labels and summaries expose actual clinical content without implying p
  assert.match(timelineEventSummary(event('v','Vitals',{'Heart rate (beats/min)':'0','SpO2 (%)':'0'})),/HR 0 · SpO₂ 0%/);
 });
 
+test('electrical worksheet summaries distinguish documented rows, delivered shocks and separate capture findings',()=>{
+ const blank=event('blank','Treatment worksheet',{Worksheet:'Defibrillation','Worksheet status':'Completed','Care status':'Not recorded',Deliveries:[{id:'empty'}]});
+ assert.equal(timelineEventSummary(blank),'Documentation complete');
+ const unknown=event('unknown','Treatment worksheet',{Worksheet:'Defibrillation',Deliveries:[{id:'energy-only','Energy actually delivered (J)':'200'}]});
+ assert.match(timelineEventSummary(unknown),/1 delivery entry/);assert.match(timelineEventSummary(unknown),/Delivery status not recorded/);assert.ok(!timelineEventSummary(unknown).includes('shock'));
+ const cardioversion=event('cardioversion','Treatment worksheet',{Worksheet:'Synchronized cardioversion',Deliveries:[
+  {id:'blank'},{id:'confirmed','Delivery status':'Delivered','Energy actually delivered (J)':'100',Synchronization:'Confirmed before delivery'},
+  {id:'not-delivered','Delivery status':'Attempted; not delivered','Energy actually delivered (J)':'150',Synchronization:'Not confirmed'}
+ ]});
+ const summary=timelineEventSummary(cardioversion);assert.match(summary,/1 shock recorded as delivered/);assert.match(summary,/2 delivery entries/);assert.match(summary,/Attempted; not delivered/);assert.match(summary,/Synchronization: Not confirmed/);
+ const pacing=timelineEventSummary(event('pacing','Treatment worksheet',{Worksheet:'Transcutaneous pacing','Pacing observations':[
+  {id:'empty'},{id:'p1','Observation type':'Reassessment','Rate (beats/min)':'70','Output (mA)':'80','Electrical capture':'Present','Mechanical capture':'Absent'}
+ ]}));
+ for(const phrase of ['1 pacing observation','Latest entry: Reassessment','Rate: 70 beats/min','Output: 80 mA','Electrical capture: Present','Mechanical capture: Absent'])assert.ok(pacing.includes(phrase),phrase);
+ assert.match(timelineEventSummary(event('legacy','Electrical therapy',{'Energy actually delivered (J)':'200',Therapy:'Defibrillation'})),/200 J delivered/);
+});
+
+test('ECG documentation stays an assessment and separates acquisition, machine interpretation and clinical review',()=>{
+ const ecg=event('ecg','Treatment worksheet',{Worksheet:'12-lead ECG','Worksheet status':'Completed','Care status':'Performed','ECG recordings':[
+  {id:'empty'},{id:'trace','Acquisition status':'Acquired','Lead configuration':'12-lead','Tracing quality':'Limited','Machine interpretation':'Machine statement','Clinician interpretation':'Clinical review uncertain','Transmission status':'Not sent'}
+ ]});
+ assert.equal(timelineCategory(ecg),'assessments');assert.deepEqual(filterTimelineEvents([ecg],{filter:'treatments'}),[]);
+ const summary=timelineEventSummary(ecg);for(const phrase of ['1 recording entry','Acquisition: Acquired','Machine interpretation: Machine statement','Clinician interpretation: Clinical review uncertain','Transmission: Not sent','Documentation complete'])assert.ok(summary.includes(phrase),phrase);
+ assert.ok(!summary.includes('Care: Performed'));
+ const blank=event('blank-ecg','Treatment worksheet',{Worksheet:'12-lead ECG','Worksheet status':'Completed','ECG recordings':[{id:'blank'}]});
+ assert.equal(timelineEventSummary(blank),'Documentation complete');
+ const details=eventDetailHTML(event('rows','Treatment worksheet',{Worksheet:'Procedure',Deliveries:[{id:'empty'}],'Pacing observations':[{id:'p','Mechanical capture':'Absent'}],'ECG recordings':[{id:'e','Acquisition status':'Not acquired'}]}));
+ for(const label of ['Delivery entry 1','Pacing observation 1','ECG recording entry 1','Not acquired','Absent'])assert.ok(details.includes(label),label);
+ assert.ok(!details.includes('Shock 1'));assert.ok(!details.includes('id: empty'));
+});
+
+test('procedure-specific summaries expose recorded site, device and response without claiming success',()=>{
+ const needle=timelineEventSummary(event('needle','Treatment worksheet',{Worksheet:'Needle decompression',Attempts:[{id:'a1',Side:'Left',Site:'Explicitly documented site','Device / technique':'Recorded catheter',Result:'Uncertain','Air release':'Not observed','Observed response':'Unchanged'}]}));
+ for(const phrase of ['Side: Left','Site: Explicitly documented site','Air release: Not observed','Observed response: Unchanged','Last result: Uncertain'])assert.ok(needle.includes(phrase),phrase);
+ const sga=timelineEventSummary(event('sga','Treatment worksheet',{Worksheet:'Supraglottic airway',Attempts:[{id:'a1','Device / technique':'Recorded device','Device size':'4',Result:'Position uncertain'}],'Position / ventilation status':'Uncertain','Waveform capnography':'Absent'}));
+ for(const phrase of ['Device: Recorded device','Size: 4','Uncertain','Capnography: Absent','Position uncertain'])assert.ok(sga.includes(phrase),phrase);
+ const hemorrhage=timelineEventSummary(event('bleeding','Treatment worksheet',{Worksheet:'Hemorrhage control','Hemorrhage applications':[{id:'blank'},{id:'application',Method:'Tourniquet',Side:'Right',Site:'Recorded site','Hemostasis observation':'Bleeding continuing'}]}));
+ for(const phrase of ['1 application entry','Method: Tourniquet','Hemostasis: Bleeding continuing'])assert.ok(hemorrhage.includes(phrase),phrase);
+ const splint=timelineEventSummary(event('splint','Treatment worksheet',{Worksheet:'Splinting / stabilization','Site / side':'Left arm','Splint / stabilization type':'Recorded splint','Distal pulse / perfusion after':'Uncertain','Sensation after':'Reduced','Motor findings after':'Not assessed'}));
+ for(const phrase of ['Left arm','Recorded splint','Distal perfusion after: Uncertain','Sensation after: Reduced','Motor findings after: Not assessed'])assert.ok(splint.includes(phrase),phrase);
+ for(const summary of [needle,sga,hemorrhage,splint])assert.ok(!summary.includes('Care: Performed'));
+});
+
 test('assessment summaries categorize MSE and never derive a displayed total from component fields',()=>{
  const components={'GCS eye':'4 · Spontaneous','GCS verbal':'5 · Oriented','GCS motor':'6 · Obeys commands','Assessment completion':'Complete'};
  const unscored=event('components','GCS assessment',components),scored=event('total','GCS assessment',{...components,'GCS total':'15'});
@@ -154,6 +197,42 @@ test('intervention markers require explicit administration or performed care and
  assert.ok(!html.includes('<polyline'));assert.ok(!html.includes('<path'));
  assert.match(html,/No connecting line or interpolation/);assert.match(html,/without an actual time/);
  assert.match(html,/data-action="open-linked-record" data-kind="done"/);
+});
+
+test('new electrical markers use explicit delivery or pacing action times without duplicate parent markers or ECG treatment effects',()=>{
+ const start=Date.parse('2026-11-30T12:00:00Z'),at=minutes=>new Date(start+minutes*60000).toISOString();
+ const events=[
+  event('v1','Vitals',{'Heart rate (beats/min)':'100'},start),event('v2','Vitals',{'Heart rate (beats/min)':'80'},start+600000),
+  event('legacy-shock','Electrical therapy',{Therapy:'Defibrillation','Energy actually delivered (J)':'200'},start+60000),
+  event('cardioversion','Treatment worksheet',{Worksheet:'Synchronized cardioversion','Care status':'Performed','Procedure time':at(0.1),Deliveries:[
+   {id:'blank'},{id:'not-given','Delivery status':'Not delivered',Time:at(2),'Energy actually delivered (J)':'100'},
+   {id:'given','Delivery status':'Delivered',Time:at(3),'Energy actually delivered (J)':'100',Synchronization:'Confirmed before delivery'},
+   {id:'untimed','Delivery status':'Delivered','Energy actually delivered (J)':'150'},
+   {id:'attempted','Delivery status':'Attempted; not delivered',Time:at(4),'Energy actually delivered (J)':'200'},
+   {id:'uncertain','Delivery status':'Uncertain',Time:at(4.5)}
+  ]},start+1000),
+  event('parent-only-shock','Treatment worksheet',{Worksheet:'Defibrillation','Care status':'Performed','Procedure time':at(5),Deliveries:[]},start+2000),
+  event('pacing','Treatment worksheet',{Worksheet:'Transcutaneous pacing','Care status':'Performed','Procedure time':at(0.2),'Pacing observations':[
+   {id:'start','Observation type':'Pacing started',Time:at(2),'Rate (beats/min)':'70','Output (mA)':'80'},
+   {id:'adjust','Observation type':'Settings adjusted',Time:at(6),'Output (mA)':'90'},
+   {id:'recheck','Observation type':'Reassessment',Time:at(7),'Electrical capture':'Present','Mechanical capture':'Absent'},
+   {id:'stop','Observation type':'Pacing stopped'},
+   {id:'capture-only',Time:at(8),'Electrical capture':'Present'}
+  ]},start+3000),
+  event('ecg','Treatment worksheet',{Worksheet:'12-lead ECG','Care status':'Performed','Procedure time':at(4),'ECG recordings':[{id:'trace','Acquisition status':'Acquired','Acquisition time':at(4)}]},start+4000),
+  event('needle','Treatment worksheet',{Worksheet:'Needle decompression','Care status':'Performed','Procedure time':at(8),Attempts:[{id:'a1',Result:'Documented result'}]},start+5000),
+  event('blank-completed','Treatment worksheet',{Worksheet:'Defibrillation','Worksheet status':'Completed','Care status':'Not recorded',Deliveries:[{id:'only-id'}]},start+6000)
+ ];
+ const before=structuredClone(events),model=vitalTrendModel(events);
+ assert.deepEqual(model.interventions.map(marker=>[marker.id,marker.rowId||null,marker.t]),[
+  ['legacy-shock',null,start+60000],['pacing','start',start+120000],['cardioversion','given',start+180000],['pacing','adjust',start+360000],['needle',null,start+480000]
+ ]);
+ assert.deepEqual(model.unplacedInterventions.map(marker=>[marker.id,marker.rowId,marker.t]),[['cardioversion','untimed',null],['pacing','stop',null]]);
+ assert.equal(model.unplacedInterventions[0].timeBasis,'Delivery time not recorded');assert.equal(model.unplacedInterventions[1].timeBasis,'Pacing action time not recorded');
+ assert.ok(!model.interventions.some(marker=>marker.id==='ecg'||marker.id==='parent-only-shock'||marker.rowId==='recheck'||marker.rowId==='capture-only'));
+ const html=vitalTrendsHTML({events,clock:String});assert.equal((html.match(/class="trend-intervention"/g)||[]).length,5);
+ assert.match(html,/data-action="open-linked-record" data-kind="cardioversion"/);assert.match(html,/Delivery time not recorded/);assert.match(html,/Pacing action time not recorded/);
+ assert.deepEqual(events,before);
 });
 
 test('new medication records use explicit administration time and never card selection time for markers',()=>{

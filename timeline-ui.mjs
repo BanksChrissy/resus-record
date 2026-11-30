@@ -20,7 +20,10 @@ const filterID=value=>timelineFilters.some(f=>f.id===value)?value:'all';
 const internalKeys=new Set(['Team member ID','Team color','Assessment tool ID','Quick entry','Details status','Details reviewed','Entry method','Entry timing','Recorder initials','Worksheet','Worksheet status','Worksheet created by','Worksheet started','Worksheet completed at','Worksheet reopened at']);
 const bookkeeping=key=>internalKeys.has(key)||/^(?:internal |audit |record id$|event id$|source id$|target id$)/i.test(key);
 const rows=value=>Array.isArray(value)?value.filter(row=>row&&typeof row==='object'&&!Array.isArray(row)):[];
+const populatedRows=value=>rows(value).filter(row=>Object.entries(row).some(([key,value])=>key!=='id'&&known(value)));
 const clinicalEntries=data=>Object.entries(data||{}).filter(([key,value])=>value!==''&&value!==null&&value!==undefined&&!bookkeeping(key)&&key!=='Linked records');
+const rowSummary=(row,fields)=>fields.filter(([key])=>known(row?.[key])).map(([key,label=key,unit=''])=>label+': '+short(row[key],70)+unit).join(' · ');
+const deliverySummary=row=>[known(row?.['Delivery status'])?row['Delivery status']:'Delivery status not recorded',rowSummary(row,[['Energy actually delivered (J)','Actual energy',' J'],['Synchronization'],['Post-delivery rhythm','Post-rhythm'],['Pulse / response']])].filter(Boolean).join(' · ');
 const assessmentScores={
  nihss:{field:'NIHSS total',label:'NIHSS',min:0,max:42},
  race:{field:'RACE total',label:'RACE',min:0,max:9},
@@ -41,6 +44,7 @@ function recordedAssessmentScore(toolId,data,legacy=false){
 export function timelineCategory(event={}){
  const type=text(event.type),kind=text(event.data?.Worksheet);
  if(assessmentToolForType(type))return 'assessments';
+ if(type==='Treatment worksheet'&&kind==='12-lead ECG')return 'assessments';
  if(type==='Medication')return 'meds';
  if(type==='Narrative'||type==='Note'||kind==='Note'||/Handoff|Debrief|Communication|Run details|Encounter/.test(type))return 'notes';
  if(type==='Treatment worksheet'||/Airway|Vascular|Procedure|Management|Electrical|CPR|Compressor|ROSC|Rearrest/.test(type))return 'treatments';
@@ -109,17 +113,42 @@ export function timelineEventSummary(event={}){
    add('Site / side');add('Device / size');add('Access result');
   }else if(kind==='Procedure'){
    add('Site / side');add('Procedure result');add('Findings');
+  }else if(kind==='Needle decompression'){
+   const latest=populatedRows(d.Attempts).at(-1),detail=rowSummary(latest,[['Side'],['Site'],['Device / technique','Device'],['Catheter size / length'],['Air release'],['Observed response']]);if(detail)parts.push(detail);
+   add('Recurrence of concerning findings');
+  }else if(kind==='Supraglottic airway'){
+   const latest=populatedRows(d.Attempts).at(-1),detail=rowSummary(latest,[['Device / technique','Device'],['Device size','Size']]);if(detail)parts.push(detail);
+   add('Position / ventilation status');add('Waveform capnography','Capnography');if(known(d['ETCO2 (mm Hg)']))parts.push('ETCO₂ '+d['ETCO2 (mm Hg)']+' mm Hg');add('Seal / leak');
+  }else if(kind==='Hemorrhage control'){
+   const applications=populatedRows(d['Hemorrhage applications']);
+   if(applications.length)parts.push(`${applications.length} application entr${applications.length===1?'y':'ies'}`,rowSummary(applications.at(-1),[['Method'],['Side'],['Site'],['Hemostasis observation','Hemostasis'],['Bleeding after']]));
+   add('Continued / recurrent bleeding');
+  }else if(kind==='Splinting / stabilization'){
+   add('Site / side');add('Splint / stabilization type');add('Distal pulse / perfusion after','Distal perfusion after');add('Sensation after','Sensation after');add('Motor findings after','Motor findings after');
+  }else if(kind==='Defibrillation'||kind==='Synchronized cardioversion'){
+   const deliveries=populatedRows(d.Deliveries),delivered=deliveries.filter(row=>row['Delivery status']==='Delivered');
+   if(delivered.length)parts.push(`${delivered.length} shock${delivered.length===1?'':'s'} recorded as delivered`);
+   if(deliveries.length)parts.push(`${deliveries.length} delivery entr${deliveries.length===1?'y':'ies'}`,'Latest: '+deliverySummary(deliveries.at(-1)));
+  }else if(kind==='Transcutaneous pacing'){
+   const observations=populatedRows(d['Pacing observations']);
+   if(observations.length)parts.push(`${observations.length} pacing observation${observations.length===1?'':'s'}`,rowSummary(observations.at(-1),[['Observation type','Latest entry'],['Rate (beats/min)','Rate',' beats/min'],['Output (mA)','Output',' mA'],['Electrical capture'],['Mechanical capture']]));
+  }else if(kind==='12-lead ECG'){
+   const recordings=populatedRows(d['ECG recordings']);
+   if(recordings.length){
+    const latest=recordings.at(-1);parts.push(`${recordings.length} recording entr${recordings.length===1?'y':'ies'}`,'Acquisition: '+(known(latest['Acquisition status'])?latest['Acquisition status']:'Not recorded'));
+    const detail=rowSummary(latest,[['Lead configuration'],['Tracing quality','Quality'],['Machine interpretation'],['Clinician interpretation'],['Transmission status','Transmission']]);if(detail)parts.push(detail);
+   }
   }else if(kind==='Note'){
    add('Note category');add('Clinical note');
   }else{
    add('Clinical problem / goal');add('Plan status');add('Planned care / investigations');
   }
-  const attempts=rows(d.Attempts).filter(row=>Object.entries(row).some(([key,value])=>key!=='id'&&known(value))),reassessments=rows(d.Reassessments).filter(row=>Object.entries(row).some(([key,value])=>key!=='id'&&known(value)));
+  const attempts=populatedRows(d.Attempts),reassessments=populatedRows(d.Reassessments);
   if(attempts.length)parts.push(`${attempts.length} attempt entr${attempts.length===1?'y':'ies'}`+(known(attempts.at(-1).Result)?' · Last result: '+short(attempts.at(-1).Result,70):''));
   if(reassessments.length){const last=reassessments.at(-1);if(known(last['Observed response']))parts.push('Reassessment: '+short(last['Observed response'],70));}
-  if(known(d['Care status']))parts.push('Care: '+d['Care status']);
+  if(kind!=='12-lead ECG'&&known(d['Care status']))parts.push('Care: '+d['Care status']);
   parts.push(d['Worksheet status']==='Completed'?'Documentation complete':'Documentation in progress');
-  return parts.join(' · ');
+  return parts.filter(Boolean).join(' · ');
  }
  if(event.type==='Vitals'){
   for(const [key,label,unit] of [['Heart rate (beats/min)','HR',''],['Systolic BP (mm Hg)','SBP',''],['Diastolic BP (mm Hg)','DBP',''],['SpO2 (%)','SpO₂','%'],['Respiratory rate (breaths/min)','RR',''],['EtCO2 (mm Hg)','ETCO₂',' mm Hg'],['Temperature (°C)','Temp',' °C'],['Blood glucose','Glucose',known(d['Glucose units'])?' '+d['Glucose units']:'']]){
@@ -179,7 +208,8 @@ export function eventDetailHTML(event={}, {events=[],clock=defaultClock}={}){
   const id=typeof link==='string'?link:link?.id,found=events.find(e=>e.id===id&&e.type!=='Correction'&&!e.voided);
   return found?`<button type="button" class="worksheet-linked-row" data-action="open-linked-record" data-kind="${esc(id)}"><strong>${esc(timelineEventLabel(found))}</strong><small>${esc(clock(found.t))} · ${esc(timelineEventSummary(found))}</small></button>`:'<p class="muted">Linked record unavailable in this encounter.</p>';
  }).join('')}</section>`:'';
- const repeated=collections.map(([name,value])=>`<section class="event-collection"><h4>${esc(name)}</h4>${value.map((row,index)=>row&&typeof row==='object'?`<div class="event-collection-row"><strong>${esc(name==='Attempts'?'Attempt':name==='Reassessments'?'Reassessment':'Entry')} ${index+1}</strong>${dataList(Object.entries(row).filter(([key,v])=>key!=='id'&&!bookkeeping(key)&&v!==''))}</div>`:`<p>${esc(row)}</p>`).join('')}</section>`).join('');
+ const rowLabels={Attempts:'Attempt',Reassessments:'Reassessment',Deliveries:'Delivery entry','Pacing observations':'Pacing observation','ECG recordings':'ECG recording entry','Hemorrhage applications':'Application entry'};
+ const repeated=collections.map(([name,value])=>`<section class="event-collection"><h4>${esc(name)}</h4>${value.map((row,index)=>row&&typeof row==='object'?`<div class="event-collection-row"><strong>${esc(rowLabels[name]||'Entry')} ${index+1}</strong>${dataList(Object.entries(row).filter(([key,v])=>key!=='id'&&!bookkeeping(key)&&v!==''))}</div>`:`<p>${esc(row)}</p>`).join('')}</section>`).join('');
  const corrections=events.filter(e=>e.type==='Correction'&&e.target===event.id);
  const history=[event.entered!==undefined?`<p>Entered ${esc(clock(event.entered))}</p>`:'',event.mode?`<p>Encounter mode: ${esc(event.mode)}</p>`:'',event.weight?`<p>Weight at entry: ${esc(event.weight)} kg</p>`:'',metadata.length?dataList(metadata):'',corrections.length?`<ol>${corrections.map(c=>`<li>${esc(clock(c.entered??c.t))} · ${esc(c.voided?'Voided':c.data?.Reason||'Amended')}${c.data?.['Recorder initials']?' · '+esc(c.data['Recorder initials']):''}</li>`).join('')}</ol>`:event.correction?'<p>Amended. Original retained in the audit record.</p>':''].filter(Boolean).join('');
  return `<div class="event-clinical-details">${clinical.length?dataList(clinical):'<p class="muted">No additional clinical details recorded.</p>'}${repeated}${linked}</div>${history?`<details class="record-history"><summary>Record history${corrections.length?' · '+corrections.length+' amendment'+(corrections.length===1?'':'s'):''}</summary>${history}</details>`:''}`;
@@ -212,6 +242,19 @@ function intervention(event){
   if('Administration time status' in d)return {...base,t:null,timeBasis:'Administration time not recorded'};
   return {...base,t:finiteTime(event.t),timeBasis:'Medication event time (legacy record)'};
  }
+ if(event.type==='Treatment worksheet'){
+  if(d.Worksheet==='12-lead ECG')return [];
+  if(['Defibrillation','Synchronized cardioversion'].includes(d.Worksheet))return rows(d.Deliveries).flatMap((row,index)=>{
+   if(row['Delivery status']!=='Delivered')return [];
+   const t=finiteTime(row.Time);return [{...base,rowId:text(row.id),rowKind:'Deliveries',label:base.label+' · delivery '+(index+1),summary:deliverySummary(row),t,timeBasis:t===null?'Delivery time not recorded':'Recorded delivery time'}];
+  });
+  if(d.Worksheet==='Transcutaneous pacing'){
+   const actions=rows(d['Pacing observations']).filter(row=>['Pacing started','Settings adjusted','Pacing stopped'].includes(row['Observation type']));
+   if(actions.length)return actions.map(row=>{
+    const t=finiteTime(row.Time);return {...base,rowId:text(row.id),rowKind:'Pacing observations',label:base.label+' · '+row['Observation type'],summary:rowSummary(row,[['Rate (beats/min)','Rate',' beats/min'],['Output (mA)','Output',' mA'],['Electrical capture'],['Mechanical capture'],['Observed response']]),t,timeBasis:t===null?'Pacing action time not recorded':'Recorded pacing action time'};
+   });
+  }
+ }
  if(event.type==='Treatment worksheet'&&d['Care status']==='Performed'&&d.Worksheet!=='Note'&&d.Worksheet!=='Management plan'){
   const raw=d['Procedure time']||d['Care time'];return {...base,t:raw?finiteTime(raw):null,timeBasis:raw?'Recorded care time':'Care time not recorded'};
  }
@@ -241,7 +284,7 @@ export function vitalTrendModel(events=[],{variable='heart-rate',unit}={}){
  }).sort((a,b)=>(a.t??a.recordedAt)-(b.t??b.recordedAt));
  const points=measurements.filter(m=>m.measured),gaps=measurements.filter(m=>m.timeRecorded&&!m.measured),untimedMeasurements=measurements.filter(m=>!m.timeRecorded);
  const times=measurements.filter(m=>m.timeRecorded).map(m=>m.t),domain=times.length?[Math.min(...times),Math.max(...times)]:null;
- const interventions=events.filter(e=>!e.voided).map(intervention).filter(Boolean);
+ const interventions=events.filter(e=>!e.voided).flatMap(intervention).filter(Boolean);
  return {variable:definition.id,label:definition.label,field:definition.field,assessment:!!definition.assessmentId,unit:selectedUnit,units:[...definition.units],measurements,points,gaps,untimedMeasurements,domain,
   interventions:domain?interventions.filter(e=>e.t!==null&&e.t>=domain[0]&&e.t<=domain[1]).sort((a,b)=>a.t-b.t):[],
   unplacedInterventions:interventions.filter(e=>e.t===null)};

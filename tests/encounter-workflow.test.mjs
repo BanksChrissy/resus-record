@@ -176,6 +176,22 @@ test('assessment backups preserve raw drafts, legacy embedded scores, linked sou
  assert.equal(restored.vitalsDraft['Heart rate (beats/min)'],'-');assert.equal(restored.vitalsAmendment.draft['NIHSS total'],'1e');
 });
 
+test('new treatment rows retain source identity and uncertainty in handoff while ECG stays an investigation',()=>{
+ const state=base(),defib=event('defib','Treatment worksheet',{Worksheet:'Defibrillation','Worksheet status':'Completed','Care status':'Not recorded',Deliveries:[{id:'blank'},{id:'delivered','Delivery status':'Delivered','Energy actually delivered (J)':'200'}]}),ecg=event('ecg','Treatment worksheet',{Worksheet:'12-lead ECG','Worksheet status':'Completed','Care status':'Not recorded','ECG recordings':[{id:'trace','Acquisition status':'Uncertain','Machine interpretation':'Device statement','Clinician interpretation':'Clinical interpretation deferred','Transmission status':'Not sent'}],'Linked records':['defib']},2000);
+ state.events=[defib,ecg,event('pacing','Treatment worksheet',{Worksheet:'Transcutaneous pacing','Worksheet status':'In progress','Care status':'Not recorded','Pacing observations':[{id:'p1','Observation type':'Reassessment','Electrical capture':'Present','Mechanical capture':'Absent'}]},3000)];
+ const before=structuredClone(state),handoff=buildHandoffSummary(state),treatment=handoff.sections.find(section=>section.id==='treatment'),investigations=handoff.sections.find(section=>section.id==='investigations');
+ assert.deepEqual(treatment.items.map(item=>item.sourceId),['defib','pacing']);assert.deepEqual(investigations.items.map(item=>item.sourceId),['ecg']);
+ const delivery=treatment.items[0].fields.find(field=>field.label==='Deliveries').value;
+ assert.deepEqual(delivery,defib.data.Deliveries);assert.equal(delivery[1].Time,undefined);
+ assert.equal(treatment.items[0].fields.find(field=>field.label==='Care status').value,'Not recorded');
+ assert.deepEqual(investigations.items[0].fields.find(field=>field.label==='ECG recordings').value,ecg.data['ECG recordings']);
+ assert.deepEqual(investigations.items[0].fields.find(field=>field.label==='Linked records').value,['defib']);
+ assert.deepEqual(handoff.unfinished.map(item=>item.eventId),['pacing']);assert.equal(new Set(handoff.sourceIds).size,3);assert.deepEqual(state,before);
+ state.worksheetDrafts={pacing:{'Pacing observations':[{id:'p1','Output (mA)':'1e','Time':'not a time'}]},ecg:{'ECG recordings':[{id:'trace','Acquisition time':'2026-11-30T12:','Transmission time':'raw incomplete'}]}};
+ const restored=validateEncounterBackup(createEncounterBackup(state,{now:4000}));assert.deepEqual(restored,state);
+ assert.equal(restored.worksheetDrafts.pacing['Pacing observations'][0]['Output (mA)'],'1e');assert.equal(restored.worksheetDrafts.ecg['ECG recordings'][0]['Acquisition time'],'2026-11-30T12:');
+});
+
 test('versioned backup round-trips every audit record, draft, preference and repeated-row value',()=>{
  const state=base();state.events=[event('sheet','Treatment worksheet',{Worksheet:'Procedure','Worksheet status':'In progress','Care status':'Not recorded',Attempts:[{Outcome:'Uncertain'}]}),{...event('correction','Correction',{Reason:'Explicit edit'},2000),target:'sheet',correctedTime:1000,replacement:{Worksheet:'Procedure','Worksheet status':'In progress','Care status':'Not recorded',Attempts:[{Outcome:'Recorded response'}]},voided:false}];
  state.worksheetDrafts.sheet={'Procedure time':'incomplete input'};state.eventDrafts.sheet={Details:'Unsubmitted'};state.handoffDraft='Unreviewed wording';

@@ -94,6 +94,32 @@ export function clock(ms){return new Date(ms).toLocaleTimeString('en-GB',{hour12
 
 // Decision support uses one current assessment, never a pulse from an older event.
 // Two minutes is an app freshness limit, not a treatment interval.
+// Worksheet actions are signals for reassessment only. They are not converted
+// into extra clinical events, and their documentation time is never care time.
+function electricalWorksheetSignals(events,now){
+ const signals=[];
+ const actualTime=value=>{
+  const raw=String(value??'').trim(),match=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})?$/.exec(raw);
+  if(!match)return null;
+  const [year,month,day,hour,minute,second]=match.slice(1).map(value=>Number(value||0));
+  if(month<1||month>12||day<1||day>new Date(Date.UTC(year,month,0)).getUTCDate()||hour>23||minute>59||second>59)return null;
+  const time=Date.parse(raw);return Number.isFinite(time)&&time<=now?time:null;
+ };
+ for(const event of events){
+  if(event.voided||event.type!=='Treatment worksheet')continue;
+  const data=event.data||{},kind=data.Worksheet;
+  if(['Defibrillation','Synchronized cardioversion'].includes(kind)){
+   for(const row of Array.isArray(data.Deliveries)?data.Deliveries:[]){
+    if(row?.['Delivery status']==='Delivered')signals.push({kind,time:actualTime(row.Time)});
+   }
+  }else if(kind==='Transcutaneous pacing'){
+   const actions=(Array.isArray(data['Pacing observations'])?data['Pacing observations']:[]).filter(row=>['Pacing started','Settings adjusted','Pacing stopped'].includes(row?.['Observation type']));
+   for(const row of actions)signals.push({kind,time:actualTime(row.Time)});
+   if(!actions.length&&['Performed','In progress','Stopped'].includes(data['Care status']))signals.push({kind,time:actualTime(data['Procedure time']||data['Care time'])});
+  }
+ }
+ return signals;
+}
 export function rhythmPrompt(mode,events,ended,now=Date.now()){
  if(ended)return null;
  const types=['Rhythm & pulse','Electrical therapy','ROSC','Rearrest','CPR started','CPR stopped','CPR resumed','Medication'];
@@ -103,6 +129,9 @@ export function rhythmPrompt(mode,events,ended,now=Date.now()){
  if(e.mode&&e.mode!==mode)return out('Reassess in the current patient mode','The last finding was recorded in a different patient mode. Record a current rhythm and pulse.');
  if(e.type!=='Rhythm & pulse')return out(e.type==='ROSC'?'ROSC recorded · reassess':'Condition or treatment changed · reassess',e.type==='ROSC'?'Assess oxygenation, ventilation, blood pressure and the underlying cause using post-arrest care. Record a new rhythm and pulse.':'Record the current rhythm and pulse before using a rhythm-specific prompt.',e.type==='ROSC'?7:0);
  if(!Number.isFinite(e.t)||now-e.t>120000||now<e.t)return out('Reassess current findings','This assessment is outside the app’s 2-minute freshness window or has a future timestamp. Record a new rhythm, pulse and stability assessment.');
+ const worksheetSignals=electricalWorksheetSignals(events,now);
+ if(worksheetSignals.some(signal=>signal.time===null))return out('Review recorded electrical therapy time','Electrical therapy is recorded without a reliable treatment time. Review that delivery or pacing action and record the current rhythm and pulse before using a rhythm-specific prompt.');
+ if(worksheetSignals.some(signal=>signal.time>=e.t))return out('Electrical therapy recorded · reassess','A shock or pacing action is recorded at or after this assessment. Record the current rhythm, pulse and stability before using a rhythm-specific prompt.');
  const d=e.data,r=d.Rhythm,p=d.Pulse,h=d['Hemodynamic condition'];
  const absent=['VF','Pulseless VT','PEA','Asystole'];
  if(p==='Present'&&absent.includes(r))return out('Conflicting rhythm and pulse','The selected arrest rhythm conflicts with a present pulse. Recheck and document the current findings.');
@@ -118,7 +147,7 @@ export function rhythmPrompt(mode,events,ended,now=Date.now()){
  if(h==='Compromise from another cause'||h==='Uncertain cause')return out('Compromise: establish the cause','Support airway, breathing and perfusion. Determine whether the rhythm is driving the instability; no automatic cardioversion energy is selected.',4,{assess:true});
  if(r==='Bradycardia')return h==='Stable'?out('Stable bradycardia → observe and investigate','Monitor, obtain a 12-lead ECG, and identify reversible causes. Reassess if perfusion changes.',2):out('Bradycardia with compromise → atropine / pacing pathway','Atropine 1 mg IV; repeat every 3–5 minutes to a 3 mg total. If ineffective, transcutaneous pacing and/or dopamine or epinephrine infusion; seek expert help and consider transvenous pacing. Treat reversible causes.',2,{deviceTherapy:'Pacing'});
  if(h==='Stable')return out(`${r} → stable tachycardia pathway`,r.startsWith('Atrial')?'Monitor and obtain a 12-lead ECG. Assess preexcitation, heart failure and thromboembolic risk before choosing rate/rhythm control; use expert consultation and the applicable protocol. Avoid AV-nodal blockers in preexcited AF.':r==='Monomorphic VT with pulse'?'Obtain a 12-lead ECG and expert consultation; consider an antiarrhythmic infusion. Adenosine is only considered for a regular, monomorphic rhythm.':'Monitor and obtain a 12-lead ECG. If confirmed regular and narrow-complex, consider vagal maneuvers and adenosine per protocol; reassess stability.',r.startsWith('Atrial')?12:4);
- const priorCardioversion=events.some(x=>x.type==='Electrical therapy'&&x.t<=e.t&&x.data.Therapy==='Synchronized cardioversion');
+ const priorCardioversion=events.some(x=>x.type==='Electrical therapy'&&x.t<=e.t&&x.data.Therapy==='Synchronized cardioversion')||worksheetSignals.some(signal=>signal.kind==='Synchronized cardioversion'&&signal.time<e.t);
  if(priorCardioversion)return out('Persistent / recurrent tachyarrhythmia → reassess energy','Prior cardioversion is recorded. Reassess the rhythm, perfusion, pad contact and response; consider increasing energy, antiarrhythmic therapy and expert consultation. LIFEPAK 15 maximum is 360 J. Do not automatically repeat an initial-energy setting.',4,{therapy:'Synchronized cardioversion',repeat:true});
  const energy=r.startsWith('Atrial')?200:100;
  return out(`${r} → unstable → initial ${energy} J synchronized`,`${energy} J initial cardioversion reference${energy===200?' (biphasic)':''}. Confirm SYNC markers before the shock and recheck synchronization for each attempt. Sedate when feasible without delaying urgent treatment. If synchronization is delayed and the patient is critical, use an unsynchronized shock. Follow device guidance; reassess before repeat energy selection.`,6,{therapy:'Synchronized cardioversion',energy});

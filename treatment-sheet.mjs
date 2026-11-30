@@ -1,5 +1,7 @@
 // Documentation worksheets only. Opening or completing a worksheet does not
 // record performed care, an order, a medication administration or a finding.
+import {assessmentToolForType} from './assessment-tools.mjs';
+
 const textField=(label,extra={})=>({label,type:'text',...extra});
 const area=(label,extra={})=>({label,type:'textarea',wide:true,...extra});
 const numberField=(label,extra={})=>({label,type:'number',min:0,...extra});
@@ -13,6 +15,10 @@ const careFields=(timeLabel='Procedure time')=>[
 const responseFields=()=>[
  timeField('Reassessment time'),
  select('Observed response',['Improved','Unchanged','Worsened','Mixed / uncertain','Not assessed']),
+ select('Complication status',['None observed','Complication observed','Uncertain','Not assessed']),
+ area('Complications / action'),area('Ongoing concerns / next step')
+];
+const followupFields=()=>[
  select('Complication status',['None observed','Complication observed','Uncertain','Not assessed']),
  area('Complications / action'),area('Ongoing concerns / next step')
 ];
@@ -126,9 +132,129 @@ export const treatmentSheetDefinitions={
     timeField('Care time'),area('Clinical note',{rows:8}),area('Follow-up / related events')
    ])
   ]
+ },
+ 'Needle decompression':{
+  alias:'Chest dart',
+  description:'Needle chest decompression, side, attempts and response.',
+  sections:[
+   section('setup','Needle decompression',[
+    ...careFields(),area('Assessment / indication findings'),area('Preparation / checks')
+   ]),
+   section('attempts','Needle attempts',[]),
+   section('reassessment','Response & reassessment',[
+    select('Recurrence of concerning findings',['Observed','Not observed','Uncertain','Not assessed']),
+    area('Catheter reassessment'),...followupFields()
+   ])
+  ]
+ },
+ 'Defibrillation':{
+  description:'Each delivery, actual energy, rhythm and response.',
+  sections:[
+   section('setup','Context & preparation',[
+    ...careFields(),area('Rhythm / clinical context'),area('Preparation / safety checks')
+   ]),
+   section('deliveries','Deliveries',[]),
+   section('reassessment','Response & reassessment',followupFields())
+  ]
+ },
+ 'Synchronized cardioversion':{
+  description:'Each synchronized delivery, energy and response.',
+  sections:[
+   section('setup','Context & preparation',[
+    ...careFields(),area('Rhythm / clinical context'),area('Preparation / safety checks'),
+    area('Medication event references',{hint:'Link separately recorded medications below.'})
+   ]),
+   section('deliveries','Deliveries',[]),
+   section('reassessment','Response & reassessment',followupFields())
+  ]
+ },
+ 'Transcutaneous pacing':{
+  description:'Settings, electrical capture and perfusion evidence.',
+  sections:[
+   section('setup','Pacing context',[
+    ...careFields('Care time'),textField('Device / pads'),
+    area('Preparation / checks'),area('Medication event references',{hint:'Link separately recorded medications below.'})
+   ]),
+   section('observations','Pacing observations',[]),
+   section('reassessment','Response & reassessment',followupFields())
+  ]
+ },
+ '12-lead ECG':{
+  description:'Acquisition, interpretation, review and transmission.',
+  sections:[
+   section('setup','ECG context',[
+    ...careFields(),area('Symptoms / acquisition context'),textField('Device / service')
+   ]),
+   section('recordings','ECG recordings',[]),
+   section('followup','Communication & follow-up',[
+    area('Communication / action'),area('Ongoing concerns / next step')
+   ])
+  ]
+ },
+ 'Supraglottic airway':{
+  description:'Device, insertion attempts and ventilation findings.',
+  sections:[
+   section('setup','Airway preparation',[
+    ...careFields(),area('Airway assessment / concerns'),textField('Patient position'),
+    textField('Preoxygenation method'),area('Preparation / checks'),area('Medication event references')
+   ]),
+   section('attempts','Insertion attempts',[]),
+   section('confirmation','Position & ventilation',[
+    select('Position / ventilation status',['Confirmed by recorded findings','Uncertain','Incorrect position identified','Not assessed'],{quick:false}),
+    textField('Confirmation methods'),select('Waveform capnography',['Present','Absent','Uncertain','Not available']),
+    numberField('ETCO2 (mm Hg)'),textField('Seal / leak'),textField('Securement'),
+    numberField('Cuff volume (mL)',{hint:'Actual volume only, when applicable to the recorded device.'}),
+    area('Confirmation findings / limitations')
+   ]),
+   section('reassessment','Ventilation & reassessment',[
+    textField('Ventilation mode / device'),numberField('SpO2 (%)',{max:100}),
+    select('Tolerance',['Tolerated','Poorly tolerated','Uncertain','Not assessed']),
+    area('Displacement / device reassessment'),...followupFields()
+   ])
+  ]
+ },
+ 'Hemorrhage control':{
+  description:'Methods, application times and observed bleeding.',
+  sections:[
+   section('setup','Bleeding context',[
+    ...careFields('Care time'),area('Injury / bleeding findings'),area('Preparation / checks')
+   ]),
+   section('applications','Methods & applications',[]),
+   section('reassessment','Bleeding & reassessment',[
+    area('Continued / recurrent bleeding'),...followupFields()
+   ])
+  ]
+ },
+ 'Splinting / stabilization':{
+  description:'Site, device and neurovascular findings before / after.',
+  sections:[
+   section('setup','Injury & device',[
+    ...careFields(),textField('Site / side'),textField('Splint / stabilization type'),textField('Device / material'),
+    area('Injury / alignment / skin findings'),area('Preparation / approach')
+   ]),
+   section('before','Before application',[
+    timeField('Pre-application assessment time'),area('Distal pulse / perfusion before'),
+    area('Sensation before'),area('Motor findings before'),area('Pain / tolerance before')
+   ]),
+   section('application','Application & adjustment',[
+    timeField('Application time'),area('Placement / technique'),textField('Securement'),
+    timeField('Adjustment time'),area('Adjustment details'),timeField('Removal time'),area('Removal reason / findings')
+   ]),
+   section('after','After application & reassessment',[
+    timeField('Post-application assessment time'),area('Distal pulse / perfusion after'),
+    area('Sensation after'),area('Motor findings after'),area('Pain / tolerance after'),...followupFields()
+   ])
+  ]
  }
 };
 export const treatmentSheetTypes=Object.freeze(Object.keys(treatmentSheetDefinitions));
+export const treatmentSheetCategories=Object.freeze([
+ {id:'cardiac',label:'Cardiac',types:['Defibrillation','Synchronized cardioversion','Transcutaneous pacing','12-lead ECG']},
+ {id:'airway',label:'Airway',types:['Intubation','Oxygen/ventilation','Supraglottic airway']},
+ {id:'trauma',label:'Trauma',types:['Needle decompression','Hemorrhage control','Splinting / stabilization']},
+ {id:'access',label:'Access',types:['Vascular access']},
+ {id:'other',label:'Other',types:['Procedure','Management plan','Note']}
+]);
 const worksheetStatuses=['In progress','Completed'];
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const string=value=>String(value??'').trim();
@@ -150,19 +276,119 @@ function enteredTime(value,label,now){
 }
 
 const has=(object,key)=>Object.prototype.hasOwnProperty.call(object||{},key);
-const rowKinds=['Attempts','Reassessments'];
-const interventionKinds=['Intubation','Oxygen/ventilation','Vascular access','Procedure'];
-const attemptKinds=['Intubation','Vascular access','Procedure'];
+const rowKinds=['Attempts','Reassessments','Deliveries','Pacing observations','ECG recordings','Hemorrhage applications'];
+const interventionKinds=['Intubation','Oxygen/ventilation','Vascular access','Procedure','Needle decompression','Defibrillation','Synchronized cardioversion','Transcutaneous pacing','Supraglottic airway','Hemorrhage control','Splinting / stabilization'];
 const rowFieldName=(rowKind,id,label)=>`${rowKind}[${id}][${label}]`;
 const rowIdValid=id=>typeof id==='string'&&/^[A-Za-z0-9][A-Za-z0-9_.:-]*$/.test(id);
-const rowSupported=(kind,rowKind)=>rowKind==='Attempts'?attemptKinds.includes(kind):rowKind==='Reassessments'&&interventionKinds.includes(kind);
-const rowFields=rowKind=>rowKind==='Attempts'?[
+const genericAttemptFields=()=>[
  timeField('Time'),textField('Operator'),textField('Device / technique'),textField('Result'),area('Details')
-]:[
+];
+const reassessmentFields=()=>[
  timeField('Time'),textField('Operator',{displayLabel:'Assessed by'}),textField('Device / technique',{displayLabel:'Support / device'}),
  select('Observed response',['Improved','Unchanged','Worsened','Mixed / uncertain','Not assessed']),
  area('Findings / measurements'),area('Next step')
 ];
+const attemptSections={Intubation:'attempt','Vascular access':'placement',Procedure:'details','Needle decompression':'attempts','Supraglottic airway':'attempts'};
+const reassessmentSections={Intubation:'ventilation','Oxygen/ventilation':'response','Vascular access':'reassessment',Procedure:'reassessment','Needle decompression':'reassessment',Defibrillation:'reassessment','Synchronized cardioversion':'reassessment','Transcutaneous pacing':'reassessment','Supraglottic airway':'reassessment','Hemorrhage control':'reassessment','Splinting / stabilization':'after'};
+const sideField=()=>select('Side',['Left','Right','Midline','Other']);
+const responseChoice=()=>select('Observed response',['Improved','Unchanged','Worsened','Mixed / uncertain','Not assessed']);
+const captureField=label=>select(label,['Present','Absent','Intermittent','Uncertain','Not assessed']);
+function attemptFields(kind){
+ if(kind==='Needle decompression')return [
+  timeField('Time'),sideField(),textField('Site',{hint:'Actual needle insertion site; no site is assumed.'}),
+  textField('Device / technique',{displayLabel:'Needle / catheter device'}),textField('Catheter size / length',{hint:'Include gauge and length units for the device used.'}),
+  textField('Result'),select('Air release',['Observed','Not observed','Uncertain','Not assessed']),responseChoice(),
+  textField('Catheter securement'),textField('Operator'),area('Details')
+ ];
+ if(kind==='Supraglottic airway')return [
+  timeField('Time'),textField('Device / technique',{displayLabel:'Supraglottic device / technique'}),textField('Device size'),
+  textField('Result'),area('Position / ventilation findings'),select('Waveform capnography',['Present','Absent','Uncertain','Not available']),
+  numberField('ETCO2 (mm Hg)'),textField('Seal / leak'),textField('Securement'),textField('Operator'),area('Details')
+ ];
+ return genericAttemptFields();
+}
+function deliveryFields(kind){
+ return [
+  select('Delivery status',['Delivered','Attempted; not delivered','Not delivered','Uncertain']),timeField('Time',{displayLabel:'Actual delivery time'}),
+  numberField('Energy actually delivered (J)',{positive:true,hint:'Actual delivered energy only; leave blank if unknown.'}),
+  ...(kind==='Synchronized cardioversion'?[select('Synchronization',['Confirmed before delivery','Not confirmed','Uncertain','Not assessed'],{hint:'Record confirmation for this delivery.'})]:[]),
+  textField('Pre-delivery rhythm'),textField('Post-delivery rhythm'),area('Pulse / response'),
+  textField('Operator'),textField('Device / pads'),select('Waveform',['Monophasic','Biphasic','Other','Uncertain']),textField('Pad position'),area('Details')
+ ];
+}
+const pacingFields=()=>[
+ select('Observation type',['Pacing started','Settings adjusted','Reassessment','Pacing stopped','Uncertain']),timeField('Time'),
+ numberField('Rate (beats/min)'),numberField('Output (mA)'),captureField('Electrical capture'),captureField('Mechanical capture'),
+ area('Mechanical capture / perfusion evidence',{hint:'Observed pulse, perfusion or other supporting findings.'}),responseChoice(),
+ select('Tolerance',['Tolerated','Poorly tolerated','Uncertain','Not assessed']),textField('Operator'),textField('Device / pads'),area('Details')
+];
+const ecgFields=()=>[
+ select('Acquisition status',['Acquired','Attempted; not acquired','Not acquired','Uncertain']),timeField('Acquisition time'),
+ select('Lead configuration',['12-lead','Right-sided','Posterior','Other']),textField('Lead configuration details'),
+ select('Tracing quality',['Adequate','Limited','Uninterpretable','Not assessed']),area('Quality limitations'),
+ area('Machine interpretation',{hint:'Record machine wording separately from clinician interpretation.'}),area('Clinician interpretation'),
+ select('Review status',['Reviewed','Pending review','Not reviewed','Uncertain']),textField('Reviewed by'),timeField('Review time'),
+ select('Transmission status',['Transmitted','Pending transmission','Transmission failed','Not transmitted','Uncertain']),
+ timeField('Transmission time'),textField('Recipient'),area('Receipt / acknowledgement'),
+ timeField('Notification time'),textField('Notified clinician / service'),area('Notification details'),
+ textField('Tracing / device reference'),textField('Operator')
+];
+const hemorrhageFields=()=>[
+ timeField('Time',{displayLabel:'Application time'}),select('Method',['Direct pressure','Wound packing','Hemostatic dressing','Tourniquet','Other']),
+ sideField(),textField('Site'),textField('Device / material'),
+ timeField('Tourniquet application time',{hint:'Actual application time for this tourniquet, if used.'}),
+ area('Bleeding before'),area('Bleeding after'),
+ select('Hemostasis observation',['Bleeding controlled','Bleeding reduced; continuing','Bleeding continuing','Uncertain','Not assessed']),
+ area('Distal findings',{hint:'Record observed findings; no complication is inferred.'}),textField('Operator'),area('Details')
+];
+
+// Row metadata is shared by rendering, form serialization and validation. A row
+// never supplies implicit clinical facts; its identity alone is not an attempt.
+export function treatmentWorksheetRows(kind){
+ definition(kind);const rows=[];
+ if(attemptSections[kind])rows.push({
+  key:'Attempts',label:'Attempts',singular:'Attempt',section:attemptSections[kind],fields:attemptFields(kind),
+  core:kind==='Needle decompression'?['Time','Side','Site','Device / technique','Result','Air release','Observed response']:kind==='Supraglottic airway'?['Time','Device / technique','Device size','Result']:['Time','Result'],
+  detailsLabel:'Operator, device & details',statusKeys:['Result']
+ });
+ if(['Defibrillation','Synchronized cardioversion'].includes(kind))rows.push({
+  key:'Deliveries',label:'Deliveries',singular:'Delivery',section:'deliveries',fields:deliveryFields(kind),
+  core:['Delivery status','Time','Energy actually delivered (J)',...(kind==='Synchronized cardioversion'?['Synchronization']:[]),'Pre-delivery rhythm','Post-delivery rhythm','Pulse / response'],
+  detailsLabel:'Operator, device & details',statusKeys:['Delivery status']
+ });
+ if(kind==='Transcutaneous pacing')rows.push({
+  key:'Pacing observations',label:'Pacing observations',singular:'Pacing observation',section:'observations',fields:pacingFields(),
+  core:['Observation type','Time','Rate (beats/min)','Output (mA)','Electrical capture','Mechanical capture','Mechanical capture / perfusion evidence'],
+  detailsLabel:'Response, tolerance & device',statusKeys:['Observation type']
+ });
+ if(kind==='12-lead ECG')rows.push({
+  key:'ECG recordings',label:'ECG recordings',singular:'ECG recording',section:'recordings',fields:ecgFields(),
+  core:['Acquisition status','Acquisition time','Lead configuration','Tracing quality','Clinician interpretation','Review status','Transmission status'],
+  detailsLabel:'Interpretation, communication & tracing details',statusKeys:['Acquisition status']
+ });
+ if(kind==='Hemorrhage control')rows.push({
+  key:'Hemorrhage applications',label:'Applications',singular:'Application',section:'applications',fields:hemorrhageFields(),
+  core:['Time','Method','Side','Site','Device / material','Tourniquet application time','Bleeding after','Hemostasis observation'],
+  detailsLabel:'Earlier findings, operator & details',statusKeys:['Method','Hemostasis observation']
+ });
+ if(reassessmentSections[kind]){
+  const fields=reassessmentFields(),core=['Time','Observed response','Findings / measurements'];
+  if(kind==='Splinting / stabilization'){
+   fields.push(area('Distal pulse / perfusion'),area('Sensation'),area('Motor findings'),area('Alignment / skin findings'),area('Pain / tolerance'));
+   core.push('Distal pulse / perfusion','Sensation','Motor findings');
+  }
+  rows.push({key:'Reassessments',label:'Reassessments',singular:'Reassessment',section:reassessmentSections[kind],fields,core,detailsLabel:'Assessor, support & next step',statusKeys:['Observed response']});
+ }
+ return rows;
+}
+const rowSupported=(kind,rowKind)=>treatmentWorksheetRows(kind).some(row=>row.key===rowKind);
+function rowFields(rowKind,kind){
+ if(kind)return treatmentWorksheetRows(kind).find(row=>row.key===rowKind)?.fields||[];
+ // Adapters that serialize only a row may omit Worksheet. Use the union of
+ // known fields; normalization will still apply the actual worksheet schema.
+ const fields=treatmentSheetTypes.flatMap(type=>treatmentWorksheetRows(type).filter(row=>row.key===rowKind).flatMap(row=>row.fields));
+ return [...new Map(fields.map(field=>[field.label,field])).values()];
+}
 
 export class TreatmentWorksheetValidationError extends Error{
  constructor(issues){
@@ -184,7 +410,7 @@ function normalizedField(field,raw,now){
   const [whole='',fraction='']=value.split('.');
   const canonical=(whole.replace(/^0+(?=\d)/,'')||'0')+(fraction.replace(/0+$/,'')?'.'+fraction.replace(/0+$/,''):'');
   const n=Number(value);
-  if(!Number.isFinite(n)||(field.min!==undefined&&n<field.min)||(field.max!==undefined&&n>field.max)||(field.integer&&canonical.includes('.')))throw Error('Enter a valid '+field.label.toLowerCase()+' or leave it blank.');
+  if(!Number.isFinite(n)||(field.min!==undefined&&n<field.min)||(field.max!==undefined&&n>field.max)||(field.positive&&n<=0)||(field.integer&&canonical.includes('.')))throw Error('Enter a valid '+field.label.toLowerCase()+' or leave it blank.');
   value=canonical;
  }
  return field.type==='datetime-local'?enteredTime(value,field.label,Number(now)):value;
@@ -205,8 +431,8 @@ export function normalizeTreatmentWorksheet(kind,patch={},originalData={}, {now=
   try{const value=normalizedField(field,data[field.label],now);if(value===undefined)delete data[field.label];else data[field.label]=value;}
   catch(error){issues[field.label]=error.message;}
  }
- for(const rowKind of rowKinds){
-  if(!rowSupported(kind,rowKind))continue;
+ for(const schema of treatmentWorksheetRows(kind)){
+  const rowKind=schema.key;
   const incoming=has(patch,rowKind)?patch[rowKind]:originalData[rowKind];
   if(incoming===undefined)continue;
   if(!Array.isArray(incoming)){issues[rowKind]='Review the '+rowKind.toLowerCase()+' rows.';continue;}
@@ -214,11 +440,11 @@ export function normalizeTreatmentWorksheet(kind,patch={},originalData={}, {now=
   data[rowKind]=incoming.map((row,index)=>{
    const id=row?.id,key=rowFieldName(rowKind,id||index,'id');
    if(!row||typeof row!=='object'||Array.isArray(row)||!rowIdValid(id)||seen.has(id)){
-    issues[key]='Each '+(rowKind==='Attempts'?'attempt':'reassessment')+' needs a unique row identifier.';return row;
+    issues[key]='Each '+schema.singular.toLowerCase()+' needs a unique row identifier.';return row;
    }
    seen.add(id);
    const prior=previous.find(old=>old?.id===id)||{},result={...prior,id};
-   for(const field of rowFields(rowKind)){
+   for(const field of schema.fields){
     const raw=has(row,field.label)?row[field.label]:prior[field.label];
     try{const value=normalizedField(field,raw,now);if(value===undefined)delete result[field.label];else result[field.label]=value;}
     catch(error){issues[rowFieldName(rowKind,id,field.label)]=error.message;}
@@ -238,7 +464,7 @@ export function treatmentWorksheetHasDetails(kind,data={}){
  return treatmentWorksheetFields(kind).some(field=>{
   const value=string(data[field.label]);
   return value!==''&&!(field.type==='select'&&value==='Not recorded');
- })||rowKinds.some(rowKind=>Array.isArray(data[rowKind])&&data[rowKind].some(row=>rowFields(rowKind).some(field=>string(row?.[field.label])&&!['Not recorded'].includes(string(row?.[field.label])))))||
+ })||treatmentWorksheetRows(kind).some(schema=>Array.isArray(data[schema.key])&&data[schema.key].some(row=>schema.fields.some(field=>string(row?.[field.label])&&!['Not recorded'].includes(string(row?.[field.label])))))||
   (Array.isArray(data['Linked records'])&&data['Linked records'].length>0)||
   (['Note','Management plan'].includes(kind)&&['Performed by','Indication / goal'].some(key=>string(data[key])));
 }
@@ -262,17 +488,20 @@ export function removeTreatmentWorksheetRow(kind,data={},rowKind,rowId){
 // Also accepts FormData/entry iterables for deterministic tests and adapters.
 export function readTreatmentWorksheetForm(form){
  const entries=Array.isArray(form)?form:typeof form?.entries==='function'?[...form.entries()]:[...new FormData(form).entries()];
- const data={},rows={Attempts:new Map(),Reassessments:new Map()},present=new Set();let linksPresent=false;
+ const kind=entries.find(([name])=>name==='Worksheet')?.[1];
+ const knownKind=treatmentSheetTypes.includes(kind)?kind:undefined;
+ const fieldsByRow=new Map(rowKinds.map(key=>[key,new Set(rowFields(key,knownKind).map(field=>field.label))]));
+ const data={},rows=Object.fromEntries(rowKinds.map(key=>[key,new Map()])),present=new Set();let linksPresent=false;
  for(const [name,raw] of entries){
   const value=typeof raw==='string'?raw:String(raw??'');
   if(name==='__linked-records'){linksPresent=true;continue;}
   if(name==='linked-record'){linksPresent=true;(data['Linked records']||=[]).push(value);continue;}
   if(name.startsWith('__rows:')&&rowKinds.includes(name.slice(7))){present.add(name.slice(7));continue;}
-  const match=/^(Attempts|Reassessments)\[([^\]]+)\]\[([^\]]+)\]$/.exec(name);
-  if(match){
+  const match=/^([^\[\]]+)\[([^\]]+)\]\[([^\]]+)\]$/.exec(name);
+  if(match&&rowKinds.includes(match[1])){
    const [,rowKind,id,key]=match;present.add(rowKind);
    if(!rows[rowKind].has(id))rows[rowKind].set(id,{id});
-   if(key!=='id'&&rowFields(rowKind).some(field=>field.label===key))rows[rowKind].get(id)[key]=value;
+   if(key!=='id'&&fieldsByRow.get(rowKind).has(key))rows[rowKind].get(id)[key]=value;
    continue;
   }
   if(!['__proto__','constructor','prototype'].includes(name))data[name]=value;
@@ -307,11 +536,15 @@ function worksheetRow(event,clock){
 export function treatmentHubHTML({worksheets=[],clock,closed=false}={}){
  const events=worksheets.filter(e=>!e.voided&&treatmentSheetTypes.includes(e.data?.Worksheet)).slice().sort((a,b)=>Number(b.t)-Number(a.t));
  const active=events.filter(e=>documentationStatus(e.data)!=='Completed'),completed=events.filter(e=>documentationStatus(e.data)==='Completed');
- const cards=treatmentSheetTypes.map(kind=>{
-  const current=active.some(e=>e.data.Worksheet===kind);
-  return `<article class="treatment-quick-card" data-tool="treatment"><button type="button" class="treatment-quick-main" data-action="${current?'new-treatment-sheet':'start-treatment-sheet'}" data-kind="${esc(kind)}" aria-label="Start a new ${esc(kind)} worksheet" ${closed?'disabled':''}><strong>${esc(kind)}</strong><span>New worksheet</span></button></article>`;
+ const categories=treatmentSheetCategories.map(category=>{
+  const cards=category.types.map(kind=>{
+   const current=active.some(e=>e.data.Worksheet===kind),sheet=definition(kind);
+   return `<article class="treatment-quick-card" data-tool="treatment" data-category="${category.id}"><button type="button" class="treatment-quick-main" data-action="${current?'new-treatment-sheet':'start-treatment-sheet'}" data-kind="${esc(kind)}" aria-label="Start a new ${esc(kind)} worksheet" ${closed?'disabled':''}><strong>${esc(kind)}</strong><span>${sheet.alias?esc(sheet.alias)+' · ':''}${esc(sheet.description)}</span></button></article>`;
+  }).join('');
+  return `<section class="treatment-category" id="treatment-category-${category.id}" data-category="${category.id}"><h3>${esc(category.label)}</h3><div class="treatment-quick-grid">${cards}</div></section>`;
  }).join('');
- return `<section class="treatment-hub" data-tool="treatment"><div class="sheet-heading"><div><h1>Treatment</h1><p>Continue a worksheet or start one for a new intervention.</p></div><button type="button" data-action="worksheet-timeline">Timeline</button></div>${closed?'<div class="notice"><p>Encounter closed. Existing worksheets remain available for review.</p><button type="button" data-action="reopen">Reopen encounter</button></div>':''}<section class="treatment-sheet-list treatment-active-list"><h2>In progress</h2>${active.length?active.map(e=>worksheetRow(e,clock)).join(''):'<p class="muted">No active worksheets.</p>'}</section><section class="treatment-start"><h2>New worksheet</h2><div class="treatment-quick-grid">${cards}</div></section>${completed.length?`<details class="worksheet-more treatment-sheet-list treatment-completed-list"><summary>Completed documentation <span class="worksheet-populated-count">${completed.length}</span></summary>${completed.map(e=>worksheetRow(e,clock)).join('')}</details>`:''}</section>`;
+ const jumps=`<nav class="treatment-category-jumps" aria-label="Treatment categories"><a href="#treatment-in-progress">In progress</a>${treatmentSheetCategories.map(category=>`<a href="#treatment-category-${category.id}">${esc(category.label)}</a>`).join('')}</nav>`;
+ return `<section class="treatment-hub" data-tool="treatment"><div class="sheet-heading"><div><h1>Treatment</h1><p>Continue a worksheet or start one for a new intervention.</p></div><button type="button" data-action="worksheet-timeline">Timeline</button></div>${jumps}${closed?'<div class="notice"><p>Encounter closed. Existing worksheets remain available for review.</p><button type="button" data-action="reopen">Reopen encounter</button></div>':''}<section class="treatment-sheet-list treatment-active-list" id="treatment-in-progress"><h2>In progress</h2>${active.length?active.map(e=>worksheetRow(e,clock)).join(''):'<p class="muted">No active worksheets.</p>'}</section><section class="treatment-start"><h2>New worksheet</h2>${categories}</section>${completed.length?`<details class="worksheet-more treatment-sheet-list treatment-completed-list"><summary>Completed documentation <span class="worksheet-populated-count">${completed.length}</span></summary>${completed.map(e=>worksheetRow(e,clock)).join('')}</details>`:''}</section>`;
 }
 
 const coreFields={
@@ -335,7 +568,24 @@ const coreFields={
   plan:['Planned care / investigations','Timing / priorities','Responsible clinician / team','Next review'],
   handoff:['Escalation criteria / plan','Follow-up / unresolved items']
  },
- Note:{note:['Note title','Note category','Care time','Clinical note']}
+ Note:{note:['Note title','Note category','Care time','Clinical note']},
+ 'Needle decompression':{setup:['Care status','Procedure time','Indication / goal'],attempts:[],reassessment:['Recurrence of concerning findings','Catheter reassessment']},
+ Defibrillation:{setup:['Care status','Procedure time','Indication / goal'],deliveries:[],reassessment:[]},
+ 'Synchronized cardioversion':{setup:['Care status','Procedure time','Indication / goal'],deliveries:[],reassessment:[]},
+ 'Transcutaneous pacing':{setup:['Care status','Care time','Device / pads'],observations:[],reassessment:[]},
+ '12-lead ECG':{setup:['Care status','Procedure time','Indication / goal'],recordings:[],followup:['Communication / action','Ongoing concerns / next step']},
+ 'Supraglottic airway':{
+  setup:['Care status','Procedure time','Indication / goal'],attempts:[],
+  confirmation:['Position / ventilation status','Waveform capnography','ETCO2 (mm Hg)','Seal / leak'],
+  reassessment:['Ventilation mode / device','SpO2 (%)','Tolerance']
+ },
+ 'Hemorrhage control':{setup:['Care status','Care time','Injury / bleeding findings'],applications:[],reassessment:['Continued / recurrent bleeding']},
+ 'Splinting / stabilization':{
+  setup:['Care status','Procedure time','Site / side','Splint / stabilization type','Device / material'],
+  before:['Pre-application assessment time','Distal pulse / perfusion before','Sensation before','Motor findings before'],
+  application:['Application time','Placement / technique'],
+  after:['Post-application assessment time','Distal pulse / perfusion after','Sensation after','Motor findings after']
+ }
 };
 const legacyFields={
  Intubation:['Attempt count','Attempt result','Attempt details','Reassessment time','Observed response','Ongoing concerns / next step'],
@@ -381,22 +631,24 @@ function moreFieldsHTML(fields,{kind,data,sectionId,completed,issues,label='Addi
  return `<details class="worksheet-more${legacy?' worksheet-legacy-details':''}" ${errors?'open':''}${!fields.length?' hidden':''}><summary>${esc(label)} <span class="worksheet-populated-count" data-populated-count>${populatedLabel(count)}</span></summary>${legacy?'<p class="muted">Earlier single-entry fields are retained. Add new attempts or reassessments below.</p>':''}<div class="worksheet-field-grid" ${adaptive?'data-additional-fields':''}>${fields.map(field=>fieldHTML(field,data[field.label],sectionId+'-'+slug(field.label),completed,{issues,adaptiveMethods:kind==='Oxygen/ventilation'?oxygenFields[field.label]:undefined})).join('')}</div></details>`;
 }
 function repeatRowsHTML(kind,rowKind,data,event,completed,issues){
- if(!rowSupported(kind,rowKind))return '';
- const rows=Array.isArray(data[rowKind])?data[rowKind]:[],attempt=rowKind==='Attempts',title=attempt?'Attempts':'Reassessments',singular=attempt?'Attempt':'Reassessment';
- const core=attempt?['Time','Result']:['Time','Observed response','Findings / measurements'];
+ const schema=treatmentWorksheetRows(kind).find(row=>row.key===rowKind);if(!schema)return '';
+ const rows=Array.isArray(data[rowKind])?data[rowKind]:[],{label:title,singular,core,fields}=schema;
  const rowHTML=rows.map((row,index)=>{
-  const id=String(row?.id||'invalid-'+index),prefix='worksheet-'+slug(kind)+'-'+rowKind.toLowerCase()+'-'+slug(id),fields=rowFields(rowKind);
+  const id=String(row?.id||'invalid-'+index),prefix='worksheet-'+slug(kind)+'-'+slug(rowKind)+'-'+slug(id);
   const renderField=field=>fieldHTML(field,row?.[field.label],prefix+'-'+slug(field.label),completed,{name:rowFieldName(rowKind,id,field.label),issues});
   const extra=fields.filter(field=>!core.includes(field.label)),count=extra.filter(field=>populated(row?.[field.label])).length;
-  return `<fieldset class="worksheet-repeat-row ${attempt?'worksheet-attempt':'worksheet-reassessment'}" data-worksheet-row data-row-kind="${rowKind}" data-row-id="${esc(id)}"><legend>${singular} ${index+1}</legend><input type="hidden" name="${esc(rowFieldName(rowKind,id,'id'))}" value="${esc(id)}"><div class="worksheet-row-head"><span>${esc(row?.Result||row?.['Observed response']||'Result not recorded')}</span><button type="button" class="worksheet-row-remove" data-action="remove-treatment-row" data-kind="${esc(event.id)}" data-row-kind="${rowKind}" data-row-id="${esc(id)}" aria-label="Remove ${singular.toLowerCase()} ${index+1}" ${completed?'disabled':''}>Remove row</button></div><div class="worksheet-field-grid">${fields.filter(field=>core.includes(field.label)).map(renderField).join('')}</div><details class="worksheet-more" ${extra.some(field=>issues[rowFieldName(rowKind,id,field.label)])?'open':''}><summary>${attempt?'Operator, device & details':'Assessor, support & next step'} <span class="worksheet-populated-count" data-populated-count>${populatedLabel(count)}</span></summary><div class="worksheet-field-grid">${extra.map(renderField).join('')}</div></details></fieldset>`;
+  const enteredStatus=(schema.statusKeys||[]).map(key=>row?.[key]).filter(populated).join(' · ');
+  return `<fieldset class="worksheet-repeat-row worksheet-${slug(singular)}" data-worksheet-row data-row-kind="${esc(rowKind)}" data-row-id="${esc(id)}"><legend>${esc(singular)} ${index+1}</legend><input type="hidden" name="${esc(rowFieldName(rowKind,id,'id'))}" value="${esc(id)}"><div class="worksheet-row-head"><span>${esc(enteredStatus||'Details not recorded')}</span><button type="button" class="worksheet-row-remove" data-action="remove-treatment-row" data-kind="${esc(event.id)}" data-row-kind="${esc(rowKind)}" data-row-id="${esc(id)}" aria-label="Remove ${esc(singular.toLowerCase())} ${index+1}" ${completed?'disabled':''}>Remove row</button></div><div class="worksheet-field-grid">${fields.filter(field=>core.includes(field.label)).map(renderField).join('')}</div>${extra.length?`<details class="worksheet-more" ${extra.some(field=>issues[rowFieldName(rowKind,id,field.label)])?'open':''}><summary>${esc(schema.detailsLabel||'Additional details')} <span class="worksheet-populated-count" data-populated-count>${populatedLabel(count)}</span></summary><div class="worksheet-field-grid">${extra.map(renderField).join('')}</div></details>`:''}</fieldset>`;
  }).join('');
- return `<div class="worksheet-repeat-list" data-row-list="${rowKind}"><div class="worksheet-section-heading"><h3>${title}</h3><button type="button" data-action="${attempt?'add-treatment-attempt':'add-treatment-reassessment'}" data-kind="${esc(event.id)}" data-row-kind="${rowKind}" ${completed?'disabled':''}>+ Add ${singular.toLowerCase()}</button></div><input type="hidden" name="__rows:${rowKind}" value="1"><p class="worksheet-field-error" data-field-error="${rowKind}" role="alert">${esc(issues[rowKind]||'')}</p>${rowHTML||`<p class="muted">No ${title.toLowerCase()} documented here.</p>`}</div>`;
+ const action=rowKind==='Attempts'?'add-treatment-attempt':rowKind==='Reassessments'?'add-treatment-reassessment':'add-treatment-row';
+ return `<div class="worksheet-repeat-list" data-row-list="${esc(rowKind)}"><div class="worksheet-section-heading"><h3>${esc(title)}</h3><button type="button" data-action="${action}" data-kind="${esc(event.id)}" data-row-kind="${esc(rowKind)}" ${completed?'disabled':''}>+ Add ${esc(singular.toLowerCase())}</button></div><input type="hidden" name="__rows:${esc(rowKind)}" value="1"><p class="worksheet-field-error" data-field-error="${esc(rowKind)}" role="alert">${esc(issues[rowKind]||'')}</p>${rowHTML||`<p class="muted">No ${esc(title.toLowerCase())} documented here.</p>`}</div>`;
 }
 function recordLabel(record){
  const data=record?.data||{};
  if(record?.type==='Medication')return data.Drug==='Other'?(data['Other drug / fluid']||'Other medication / fluid'):(data.Drug||'Medication');
  if(record?.type==='Lab / investigation')return data['Test / investigation']||'Investigation';
  if(record?.type==='Treatment worksheet')return data['Note title']||data.Procedure||data.Worksheet||'Treatment worksheet';
+ const tool=assessmentToolForType(record?.type);if(tool)return tool.label+' assessment';
  return record?.type||'Record';
 }
 function recordDetail(record){
@@ -404,8 +656,11 @@ function recordDetail(record){
  if(record?.type==='Medication')return !data.Status||data.Status==='Not entered'?'Status not recorded':data.Status;
  if(record?.type==='Vitals')return ['Heart rate (beats/min)','SpO2 (%)','Blood pressure (mm Hg)'].filter(key=>populated(data[key])).map(key=>`${key}: ${data[key]}`).join(' · ')||'Open recorded measurements';
  if(record?.type==='Lab / investigation')return data['Investigation status']||data['Test status']||(populated(data.Result)?'Result recorded':'Result not recorded');
+ if(record?.type==='Treatment worksheet')return 'Care: '+(data['Care status']||'Not recorded')+' · Documentation: '+documentationStatus(data);
+ if(assessmentToolForType(record?.type))return data['Assessment completion']||'Open recorded assessment';
  return data.Response||'';
 }
+const linkableRecord=record=>['Medication','Vitals','Lab / investigation','Clinical reassessment'].includes(record?.type)||Boolean(assessmentToolForType(record?.type))||(record?.type==='Treatment worksheet'&&treatmentSheetTypes.includes(record.data?.Worksheet));
 function recordLinkRow(record,id,checked,completed,clock,{checkbox=true}={}){
  const name=record?recordLabel(record):'Source no longer available',detail=record?recordDetail(record):'The link is retained; no values were copied.';
  return `<div class="worksheet-linked-row" data-linked-record="${esc(id)}">${checkbox?`<label><input type="checkbox" name="linked-record" value="${esc(id)}" ${checked?'checked':''} ${completed?'disabled':''}><span><strong>${esc(name)}</strong><small>${record?esc(clockText(clock,record.t))+' · ':''}${esc(detail)}</small></span></label>`:`<span><strong>${esc(name)}</strong><small>${record?esc(clockText(clock,record.t))+' · ':''}${esc(detail)}</small></span>`}${record?`<button type="button" data-action="open-linked-record" data-kind="${esc(id)}" aria-label="Open source record: ${esc(name)}">Open source</button>`:''}</div>`;
@@ -413,16 +668,16 @@ function recordLinkRow(record,id,checked,completed,clock,{checkbox=true}={}){
 export function treatmentLinkedRecordChoicesHTML({records=[],currentRecord='',selected=[],query='',completed=false,clock,limit=40}={}){
  const sources=records.filter(record=>record&&record.id!==currentRecord&&!record.voided&&record.type!=='Correction'),byId=new Map(sources.map(record=>[record.id,record]));
  const chosen=[...new Set(Array.isArray(selected)?selected:[])],needle=string(query).toLocaleLowerCase();
- const matches=sources.filter(record=>['Medication','Vitals','Lab / investigation'].includes(record.type)&&!chosen.includes(record.id)&&(!needle||[recordLabel(record),recordDetail(record),record.type,clockText(clock,record.t)].join(' ').toLocaleLowerCase().includes(needle))).sort((a,b)=>Number(b.t)-Number(a.t));
+ const matches=sources.filter(record=>linkableRecord(record)&&!chosen.includes(record.id)&&(!needle||[recordLabel(record),recordDetail(record),record.type,clockText(clock,record.t)].join(' ').toLocaleLowerCase().includes(needle))).sort((a,b)=>Number(b.t)-Number(a.t));
  const maximum=Math.max(1,Math.floor(Number(limit)||40)),recent=matches.slice(0,maximum);
  return chosen.map(id=>recordLinkRow(byId.get(id),id,true,completed,clock)).join('')+recent.map(record=>recordLinkRow(record,record.id,false,completed,clock)).join('')+(!chosen.length&&!recent.length?'<p class="muted">No matching source records.</p>':'')+(matches.length>maximum?`<p class="muted">Showing ${maximum} of ${matches.length} ${needle?'matching':'recent'} records. Search to narrow the list; linked records stay selected.</p>`:'');
 }
 function linkedRecordsHTML(kind,data,event,records,completed,clock,issues){
  const sources=records.filter(record=>record&&record.id!==event.id&&!record.voided&&record.type!=='Correction'),byId=new Map(sources.map(record=>[record.id,record]));
  const linked=Array.isArray(data['Linked records'])?[...new Set(data['Linked records'])]:[];
- const available=sources.filter(record=>['Medication','Vitals','Lab / investigation'].includes(record.type)&&!linked.includes(record.id));
+ const available=sources.filter(record=>linkableRecord(record)&&!linked.includes(record.id));
  const responses=sources.filter(record=>Array.isArray(record.data?.['Linked records'])&&record.data['Linked records'].includes(event.id)&&!linked.includes(record.id));
- return `<section class="worksheet-section worksheet-links" id="${treatmentWorksheetSectionId(kind,'links')}"><div class="worksheet-section-heading"><h2>Linked records</h2>${interventionKinds.includes(kind)?`<button type="button" data-action="reassess-treatment-sheet" data-kind="${esc(event.id)}">Reassess this intervention</button>`:''}</div><p class="muted">Source records keep their own time and values.</p><input type="hidden" name="__linked-records" value="1"><p class="worksheet-field-error" data-field-error="Linked records" role="alert">${esc(issues['Linked records']||'')}</p>${linked.map(id=>recordLinkRow(byId.get(id),id,true,completed,clock,{checkbox:false})).join('')}${!linked.length?'<p class="muted">No source records linked.</p>':''}<details class="worksheet-more worksheet-record-picker"><summary>Link medication, vitals or investigation <span class="worksheet-populated-count">${linked.length} linked · ${available.length} available</span></summary><label class="worksheet-link-search"><span>Find a source record</span><input type="search" placeholder="Medication, measurement or test" aria-label="Find a source record" data-link-search data-current-record="${esc(event.id)}" data-link-scope="treatment"></label><div data-link-choices data-current-record="${esc(event.id)}" data-link-scope="treatment">${treatmentLinkedRecordChoicesHTML({records:sources,currentRecord:event.id,selected:linked,completed,clock})}</div></details>${responses.length?`<div class="worksheet-linked-responses"><h3>Related observations & records</h3>${responses.map(record=>recordLinkRow(record,record.id,false,completed,clock,{checkbox:false})).join('')}</div>`:''}</section>`;
+ return `<section class="worksheet-section worksheet-links" id="${treatmentWorksheetSectionId(kind,'links')}"><div class="worksheet-section-heading"><h2>Linked records</h2>${interventionKinds.includes(kind)?`<button type="button" data-action="reassess-treatment-sheet" data-kind="${esc(event.id)}">Reassess this intervention</button>`:''}</div><p class="muted">Source records keep their own time and values.</p><input type="hidden" name="__linked-records" value="1"><p class="worksheet-field-error" data-field-error="Linked records" role="alert">${esc(issues['Linked records']||'')}</p>${linked.map(id=>recordLinkRow(byId.get(id),id,true,completed,clock,{checkbox:false})).join('')}${!linked.length?'<p class="muted">No source records linked.</p>':''}<details class="worksheet-more worksheet-record-picker"><summary>Link medication, assessment, ECG or care <span class="worksheet-populated-count">${linked.length} linked · ${available.length} available</span></summary><label class="worksheet-link-search"><span>Find a source record</span><input type="search" placeholder="Medication, assessment, ECG or care" aria-label="Find a source record" data-link-search data-current-record="${esc(event.id)}" data-link-scope="treatment"></label><div data-link-choices data-current-record="${esc(event.id)}" data-link-scope="treatment">${treatmentLinkedRecordChoicesHTML({records:sources,currentRecord:event.id,selected:linked,completed,clock})}</div></details>${responses.length?`<div class="worksheet-linked-responses"><h3>Related observations & records</h3>${responses.map(record=>recordLinkRow(record,record.id,false,completed,clock,{checkbox:false})).join('')}</div>`:''}</section>`;
 }
 
 // Update the active form in place: preserve focus, unsaved raw text and every
@@ -456,7 +711,7 @@ export function updateTreatmentWorksheetControls(form,{issues={}}={}){
 }
 
 export function treatmentWorksheetHTML({kind,data={},event={},saveState='',clock,records=[],issues={}}={}){
- const sheet=definition(kind),status=documentationStatus(data),completed=status==='Completed',id=event.id||'';
+ const sheet=definition(kind),rowSchemas=treatmentWorksheetRows(kind),status=documentationStatus(data),completed=status==='Completed',id=event.id||'';
  const saveLabel=typeof saveState==='string'?saveState:saveState?.message||'';
  const tabs=sheet.sections.map(s=>`<a href="#${treatmentWorksheetSectionId(kind,s.id)}">${esc(s.title)}</a>`).join('')+`<a href="#${treatmentWorksheetSectionId(kind,'links')}">Linked records</a>`;
  const sections=sheet.sections.map(s=>{
@@ -465,9 +720,7 @@ export function treatmentWorksheetHTML({kind,data={},event={},saveState='',clock
   const core=regular.filter(field=>kind==='Oxygen/ventilation'&&oxygenFields[field.label]?oxygenFields[field.label].includes(data['Support method']):(coreFields[kind]?.[s.id]||[]).includes(field.label));
   const additional=regular.filter(field=>!core.includes(field));
   const legacyPresent=legacy.some(field=>populated(data[field.label]));
-  const attemptSection=(kind==='Intubation'&&s.id==='attempt')||(kind==='Vascular access'&&s.id==='placement')||(kind==='Procedure'&&s.id==='details');
-  const reassessmentSection=(kind==='Intubation'&&s.id==='ventilation')||(kind==='Oxygen/ventilation'&&s.id==='response')||(['Vascular access','Procedure'].includes(kind)&&s.id==='reassessment');
-  return `<section class="worksheet-section" id="${sectionId}"><div class="worksheet-section-heading"><h2>${esc(s.title)}</h2></div>${adaptive&&s.id==='settings'&&!data['Support method']?'<p class="muted" data-support-hint>Choose a support method to show its settings. Other settings remain under Additional details.</p>':''}<div class="worksheet-field-grid" ${adaptive?'data-core-fields':''}>${core.map(field=>fieldHTML(field,data[field.label],sectionId+'-'+slug(field.label),completed,{issues,adaptiveMethods:adaptive?oxygenFields[field.label]:undefined})).join('')}</div>${moreFieldsHTML(additional,{kind,data,sectionId,completed,issues,adaptive})}${legacyPresent?moreFieldsHTML(legacy,{kind,data,sectionId:sectionId+'-earlier',completed,issues,label:'Earlier single-entry details',legacy:true}):''}${attemptSection?repeatRowsHTML(kind,'Attempts',data,event,completed,issues):''}${reassessmentSection?repeatRowsHTML(kind,'Reassessments',data,event,completed,issues):''}</section>`;
+  return `<section class="worksheet-section" id="${sectionId}"><div class="worksheet-section-heading"><h2>${esc(s.title)}</h2></div>${adaptive&&s.id==='settings'&&!data['Support method']?'<p class="muted" data-support-hint>Choose a support method to show its settings. Other settings remain under Additional details.</p>':''}<div class="worksheet-field-grid" ${adaptive?'data-core-fields':''}>${core.map(field=>fieldHTML(field,data[field.label],sectionId+'-'+slug(field.label),completed,{issues,adaptiveMethods:adaptive?oxygenFields[field.label]:undefined})).join('')}</div>${moreFieldsHTML(additional,{kind,data,sectionId,completed,issues,adaptive})}${legacyPresent?moreFieldsHTML(legacy,{kind,data,sectionId:sectionId+'-earlier',completed,issues,label:'Earlier single-entry details',legacy:true}):''}${rowSchemas.filter(schema=>schema.section===s.id).map(schema=>repeatRowsHTML(kind,schema.key,data,event,completed,issues)).join('')}</section>`;
  }).join('');
  return `<section class="treatment-worksheet" data-tool="treatment" data-worksheet-id="${esc(id)}" data-status="${statusSlug(status)}"><header class="worksheet-header worksheet-head"><div class="worksheet-heading"><h1>${esc(kind)}</h1><div class="worksheet-meta"><span>Worksheet started ${esc(clockText(clock,event.t))}</span><span class="worksheet-state" data-status="${statusSlug(status)}">${completed?'Documentation completed':'In progress'}</span></div><p class="worksheet-error notice danger" data-worksheet-error role="alert"></p></div><div class="worksheet-header-actions"><button type="button" data-action="worksheet-timeline" data-kind="${esc(id)}">Timeline</button><button type="button" data-action="worksheet-library" data-kind="${esc(id)}">Treatment</button></div></header><nav class="worksheet-tabs" aria-label="${esc(kind)} worksheet sections">${tabs}</nav><form id="treatment-worksheet-form" autocomplete="off" novalidate data-worksheet-id="${esc(id)}" data-worksheet-kind="${esc(kind)}"><input type="hidden" name="Worksheet" value="${esc(kind)}"><input type="hidden" name="Worksheet status" value="${status}">${sections}${linkedRecordsHTML(kind,data,event,records,completed,clock,issues)}<details class="worksheet-options"><summary>Worksheet details</summary><dl><dt>Worksheet started</dt><dd>${esc(clockText(clock,event.t))}</dd>${data['Worksheet created by']?`<dt>Created by</dt><dd>${esc(data['Worksheet created by'])}</dd>`:''}<dt>Documentation</dt><dd>${status}</dd></dl><p class="muted">${kind==='Note'?'Completing this note closes documentation only.':'Documentation status does not establish that care was performed.'}</p><button type="button" class="worksheet-remove" data-action="remove-treatment-sheet" data-kind="${esc(id)}">Remove worksheet</button></details><footer class="worksheet-actions worksheet-save-footer"><p class="worksheet-save-state" role="status" aria-live="polite">${esc(saveLabel)}</p><div class="worksheet-action-buttons">${completed?`<button type="button" class="worksheet-complete" data-action="reopen-treatment-sheet" data-kind="${esc(id)}">Reopen documentation</button>`:`<button type="button" class="worksheet-complete" data-action="finish-treatment-sheet" data-kind="${esc(id)}">Complete documentation</button>`}</div></footer></form></section>`;
 }

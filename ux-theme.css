@@ -295,7 +295,7 @@ main.sheet-main :is(nav.sheet-jumps,nav.worksheet-tabs,nav.assessment-tabs){bord
 .worksheet-time-actions button,.time-actions button{min-height:44px;padding:8px 11px;background:var(--ui-raised);color:var(--ui-muted);font-size:12px}
 .worksheet-time-actions button[aria-pressed="true"],.time-actions button[aria-pressed="true"]{background:var(--ui-selected);border-color:var(--ui-accent);color:var(--ui-text)}
 .worksheet-repeat-list{display:grid;gap:12px;margin:12px 0}
-.worksheet-attempt,.worksheet-reassessment{min-width:0;padding:13px;border:1px solid var(--ui-line);border-left:3px solid var(--tool-treatment);border-radius:7px;background:var(--ui-raised)}
+.worksheet-repeat-row{min-width:0;padding:13px;border:1px solid var(--ui-line);border-left:3px solid var(--tool-treatment);border-radius:7px;background:var(--ui-raised)}
 .worksheet-row-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:0;margin:0 0 12px;background:transparent;color:var(--ui-text);border:0}
 .worksheet-row-head :is(h3,h4,strong){margin:0;font-size:15px;color:var(--ui-text)}
 .worksheet-row-head button{font-size:12px;min-height:44px;color:var(--ui-muted)}
@@ -316,6 +316,18 @@ main.sheet-main :is(nav.sheet-jumps,nav.worksheet-tabs,nav.assessment-tabs){bord
 .treatment-hub .treatment-quick-main{padding:13px;gap:5px}
 .treatment-hub .treatment-quick-card strong{font-size:16px}
 .treatment-hub>details>summary,.treatment-hub .treatment-completed>summary{min-height:46px;padding:12px 0;color:var(--ui-muted)}
+.treatment-category-jumps{position:sticky;top:env(safe-area-inset-top,0px);z-index:16;display:flex;gap:7px;max-width:100%;margin:0 0 16px;padding:8px 0;overflow-x:auto;background:var(--ui-canvas);border-bottom:1px solid var(--ui-line);box-shadow:0 4px 8px var(--ui-shadow);scrollbar-width:thin;overscroll-behavior-x:contain}
+.treatment-category-jumps a{display:flex;align-items:center;justify-content:center;flex:0 0 auto;min-height:46px;padding:10px 14px;border:1px solid var(--ui-line);border-radius:6px;background:var(--ui-surface);color:var(--ui-text);font-size:13px;font-weight:650;line-height:1.25;text-decoration:none;white-space:nowrap}
+.treatment-category-jumps a:hover{background:var(--ui-hover)}
+.treatment-category{--treatment-category-color:var(--tool-treatment);margin:18px 0 22px;scroll-margin-top:90px}
+.treatment-category[data-category="cardiac"]{--treatment-category-color:var(--tool-resus)}
+.treatment-category[data-category="airway"]{--treatment-category-color:var(--tool-assessment)}
+.treatment-category[data-category="access"]{--treatment-category-color:var(--tool-workup)}
+.treatment-category[data-category="other"]{--treatment-category-color:var(--tool-record)}
+.treatment-category>h3{margin:0;padding:2px 0 2px 10px;border-left:4px solid var(--treatment-category-color);font-size:17px;line-height:1.4;color:var(--ui-text)}
+.treatment-category .treatment-quick-card{border-top-color:var(--treatment-category-color)}
+.treatment-category .treatment-quick-main>span{color:var(--ui-muted);font-size:12px;line-height:1.5;white-space:normal}
+.treatment-active-list{scroll-margin-top:90px}
 
 /* Timeline filters never replace the event's edit action or chronological order. */
 .timeline-controls{margin:0 0 14px;padding:12px;border:1px solid var(--ui-line);border-radius:8px;background:var(--ui-surface)}

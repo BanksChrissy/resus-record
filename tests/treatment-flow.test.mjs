@@ -34,7 +34,7 @@ function mount({events=[],drafts={},active='',end=null,start=1,tab='Timeline',sa
   flowDrafts:{},doseDrafts:{},eventDrafts:{},narrativeDraft:'',quickEvent:null,start,end,tab
  };
  const controls=new Map();
- const form={values:{},dataset:{worksheetKind:events.find(e=>e.id===active)?.data.Worksheet||'Intubation'},addEventListener(type,listener){this[type]=listener;},entries(){return Object.entries(this.values);},querySelectorAll(selector){return selector==='input[name],select[name],textarea[name]'?Object.keys(this.values).map(name=>this.elements.namedItem(name)):[];},elements:{namedItem(name){
+ const form={values:{},dataset:{worksheetKind:state.events.find(e=>e.id===state.activeTreatmentSheet)?.data.Worksheet||'Intubation'},addEventListener(type,listener){this[type]=listener;},entries(){return Object.entries(this.values);},querySelectorAll(selector){return selector==='input[name],select[name],textarea[name]'?Object.keys(this.values).map(name=>this.elements.namedItem(name)):[];},elements:{namedItem(name){
   if(!controls.has(name))controls.set(name,{name,get value(){return form.values[name]??'';},set value(value){form.values[name]=value;},setAttribute(){},dispatchEvent(event){form['on'+event.type]?.(event);},showPicker(){stats.pickers++;}});
   return controls.get(name);
  }}};
@@ -82,6 +82,7 @@ function recordedWorksheet(kind='Intubation',extra={}){
 }
 const realWorksheets=app=>app.state.events.filter(event=>event.type==='Treatment worksheet');
 const corrections=app=>app.state.events.filter(event=>event.type==='Correction');
+const addedKinds=['Needle decompression','Defibrillation','Synchronized cardioversion','Transcutaneous pacing','12-lead ECG','Supraglottic airway','Hemorrhage control','Splinting / stabilization'];
 
 test('starting a treatment sheet adds one documentation event and repeated taps resume it',()=>{
  const app=mount({start:null}),entry=app.api.start('Intubation');
@@ -97,6 +98,30 @@ test('starting a treatment sheet adds one documentation event and repeated taps 
  assert.equal(app.api.start('Intubation').id,entry.id);
  assert.equal(realWorksheets(app).length,1);assert.equal(corrections(app).length,0);
  assert.equal(app.stats.focuses,2);
+});
+
+test('new treatment choices create and resume independent documentation without recording delivery, acquisition or a procedure',()=>{
+ const app=mount({start:null}),ids=new Map();
+ for(const kind of addedKinds){
+  const entry=app.api.start(kind);assert.ok(entry,kind);ids.set(kind,entry.id);
+  assert.equal(entry.type,'Treatment worksheet');assert.equal(entry.data.Worksheet,kind);assert.equal(entry.data['Worksheet status'],'In progress');
+  assert.ok(!entry.data['Care status']||entry.data['Care status']==='Not recorded',kind);
+  assert.ok(!entry.data['Performed by']);assert.ok(!entry.data['Procedure time']);assert.ok(!entry.data['Care time']);
+  for(const key of ['Attempts','Deliveries','Pacing observations','ECG recordings'])assert.ok(!entry.data[key]?.length,kind+' '+key);
+  assert.equal(app.api.start(kind).id,entry.id);assert.equal(app.state.activeTreatmentSheet,entry.id);assert.equal(app.state.tab,'Management');
+ }
+ assert.equal(realWorksheets(app).length,8);assert.equal(corrections(app).length,0);
+ assert.equal(app.state.events.filter(event=>event.type==='Run started').length,1);
+ assert.equal(app.state.events.filter(event=>['Medication','Electrical therapy'].includes(event.type)).length,0);
+ const saved=app.snapshots.at(-1),reloaded=mount({savedState:saved});
+ for(const [kind,id]of ids){assert.equal(reloaded.api.start(kind).id,id);assert.equal(reloaded.api.current().data.Worksheet,kind);}
+ assert.equal(realWorksheets(reloaded).length,8);assert.equal(corrections(reloaded).length,0);
+ for(const kind of ['Defibrillation','12-lead ECG']){
+  reloaded.api.open(ids.get(kind));assert.equal(reloaded.api.status('Completed'),true);
+  const data=reloaded.api.current().data;assert.equal(data['Worksheet status'],'Completed');
+  assert.ok(!data['Care status']||data['Care status']==='Not recorded');assert.ok(!data['Performed by']);assert.ok(!data['Care time']);
+  assert.ok(!data.Deliveries?.length);assert.ok(!data['ECG recordings']?.length);
+ }
 });
 
 test('new treatment worksheets wait until the encounter storage transition finishes',()=>{
@@ -337,6 +362,38 @@ test('adding rows preserves an invalid live draft and records separate rows only
  assert.equal(latest.data.Reassessments.length,1);assert.deepEqual(Object.keys(latest.data.Reassessments[0]),['id']);
  assert.equal(latest.data['Care status'],'Not recorded');assert.equal(latest.data['Performed by'],undefined);
  assert.equal(latest.t,original.t);assert.equal(realWorksheets(app).length,1);
+});
+
+test('new delivery rows keep invalid nested input through resume and reload before auditing a valid amendment',()=>{
+ const original=recordedWorksheet('Defibrillation',{'Historical custom field':'Preserve original context',Deliveries:[{id:'d1','Delivery status':'Delivered','Energy actually delivered (J)':'150',Time:'1970-01-01T00:02:00','Device metadata':'Keep original row source'}]}),app=mount({events:[original],active:'original',tab:'Management'});
+ const before=structuredClone(original);
+ app.form.values={Worksheet:'Defibrillation','Worksheet status':'In progress','__rows:Deliveries':'1','Deliveries[d1][id]':'d1','Deliveries[d1][Delivery status]':'Delivered','Deliveries[d1][Energy actually delivered (J)]':'1e','Deliveries[d1][Time]':'1970-01-01T00:02:00'};
+ assert.equal(app.api.action('add-treatment-row','original',{dataset:{rowKind:'Deliveries'},closest:()=>app.form}),true);
+ const added=app.state.worksheetDrafts.original.Deliveries[1];assert.deepEqual(Object.keys(added),['id']);
+ assert.equal(app.state.worksheetDrafts.original.Deliveries[0]['Energy actually delivered (J)'],'1e');assert.equal(app.api.flush(),false);assert.equal(corrections(app).length,0);
+ assert.equal(app.context.worksheetErrors.get('original').field,'Deliveries[d1][Energy actually delivered (J)]');
+ const restored=mount({savedState:app.snapshots.at(-1)});assert.equal(restored.api.flushAll(),false);assert.equal(restored.api.start('Defibrillation').id,'original');
+ assert.equal(restored.state.worksheetDrafts.original.Deliveries[0]['Energy actually delivered (J)'],'1e');assert.equal(realWorksheets(restored).length,1);
+ restored.form.values={Worksheet:'Defibrillation','Worksheet status':'In progress','__rows:Deliveries':'1','Deliveries[d1][id]':'d1','Deliveries[d1][Delivery status]':'Delivered','Deliveries[d1][Energy actually delivered (J)]':'200','Deliveries[d1][Time]':'1970-01-01T00:02:00',[`Deliveries[${added.id}][id]`]:added.id};
+ restored.api.wire();restored.form.oninput();assert.equal(restored.api.flush(),true);
+ const latest=restored.api.current();assert.equal(latest.data.Deliveries[0]['Energy actually delivered (J)'],'200');assert.equal(latest.data.Deliveries[0]['Device metadata'],'Keep original row source');
+ assert.deepEqual(latest.data.Deliveries[1],{id:added.id});assert.equal(latest.data['Care status'],'Not recorded');assert.equal(latest.data['Performed by'],undefined);
+ assert.equal(latest.data['Worksheet created by'],'Original recorder');assert.equal(latest.data['Documenter ID'],'original-member');assert.equal(latest.data['Historical custom field'],'Preserve original context');
+ assert.equal(latest.t,original.t);assert.equal(latest.weight,'62');assert.equal(latest.weightBasis,'Measured');assert.deepEqual(restored.state.events[0],before);
+ assert.equal(corrections(restored).length,1);assert.equal(corrections(restored)[0].target,original.id);assert.equal(corrections(restored)[0].correctedTime,original.t);
+});
+
+test('pacing settings and ECG acquisition times keep separate invalid raw drafts and last valid recorded observations',()=>{
+ const pacing=recordedWorksheet('Transcutaneous pacing',{'Pacing observations':[{id:'p1','Observation type':'Reassessment','Rate (beats/min)':'70','Output (mA)':'80','Electrical capture':'Present','Mechanical capture':'Absent'}]}),ecg={...recordedWorksheet('12-lead ECG',{'ECG recordings':[{id:'e1','Acquisition status':'Acquired','Acquisition time':'1970-01-01T00:03:00','Clinician interpretation':'Original interpretation'}]}),id:'ecg',t:2000};
+ const app=mount({events:[pacing,ecg],active:'original',tab:'Management'});
+ app.api.capture('original',{'Pacing observations':[{...pacing.data['Pacing observations'][0],'Output (mA)':'-'}]});assert.equal(app.api.flush('original'),false);
+ app.api.open('ecg');app.api.capture('ecg',{'ECG recordings':[{...ecg.data['ECG recordings'][0],'Acquisition time':'1e'}]});assert.equal(app.api.flush('ecg'),false);
+ assert.equal(app.context.worksheetErrors.get('original').field,'Pacing observations[p1][Output (mA)]');assert.equal(app.context.worksheetErrors.get('ecg').field,'ECG recordings[e1][Acquisition time]');
+ const restored=mount({savedState:app.snapshots.at(-1)});assert.equal(restored.api.flushAll(),false);assert.equal(corrections(restored).length,0);
+ assert.equal(restored.state.worksheetDrafts.original['Pacing observations'][0]['Output (mA)'],'-');assert.equal(restored.state.worksheetDrafts.ecg['ECG recordings'][0]['Acquisition time'],'1e');
+ assert.equal(restored.api.current('original').data['Pacing observations'][0]['Output (mA)'],'80');assert.equal(restored.api.current('original').data['Pacing observations'][0]['Mechanical capture'],'Absent');
+ assert.equal(restored.api.current('ecg').data['ECG recordings'][0]['Acquisition time'],'1970-01-01T00:03:00');assert.equal(restored.api.current('ecg').data['ECG recordings'][0]['Clinician interpretation'],'Original interpretation');
+ for(const id of ['original','ecg']){assert.equal(restored.api.current(id).data['Care status'],'Not recorded');assert.equal(restored.api.current(id).data['Performed by'],undefined);}
 });
 
 test('removing one attempt keeps other rows, old scalar fields and the original audit unchanged',()=>{

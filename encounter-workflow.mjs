@@ -188,8 +188,8 @@ export function buildHandoffSummary(state={},events=effectiveEvents(state.events
  const problems=new Map();for(const event of events)if(event.type==='Clinical problem')problems.set(String(event.data['Problem / working differential']||event.id).toLowerCase(),event);
  add('problems','Recorded clinical problems',[...problems.values()].map(event=>handoffItem(event)));
  add('medications','Medication records',events.filter(event=>event.type==='Medication').map(event=>handoffItem(event,eventTitle(event),['Drug','Other drug / fluid','Status','Context','Delivery','Administration time','Administration time status','Actual dose / rate','Dose units','Route','Ordered dose / rate','Indication / reason withheld','Response / reassessment','Safety concern / adverse event','Performed by','Time certainty','Linked records'])));
- add('treatment','Treatment documentation',events.filter(event=>['Treatment worksheet','Airway & breathing','Vascular access / procedure','Management plan'].includes(event.type)).map(event=>handoffItem(event)));
- add('investigations','Investigation records',events.filter(event=>event.type==='Lab / investigation').map(event=>handoffItem(event)));
+ add('treatment','Treatment documentation',events.filter(event=>['Treatment worksheet','Airway & breathing','Vascular access / procedure','Management plan'].includes(event.type)&&!(event.type==='Treatment worksheet'&&event.data.Worksheet==='12-lead ECG')).map(event=>handoffItem(event)));
+ add('investigations','Investigation records',events.filter(event=>event.type==='Lab / investigation'||(event.type==='Treatment worksheet'&&event.data.Worksheet==='12-lead ECG')).map(event=>handoffItem(event)));
  const reassessment=latest('Clinical reassessment');if(reassessment)add('reassessment','Latest reassessment',[handoffItem(reassessment)]);
  const handoff=latest('Handoff / closure');if(handoff)add('handoff','Recorded disposition / handoff',[handoffItem(handoff)]);
  const narrative=latest('Narrative');if(narrative)add('narrative','Recorded narrative',[handoffItem(narrative)]);
