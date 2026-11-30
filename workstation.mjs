@@ -6,7 +6,7 @@ export const workspaceGroups=[
  {label:'Record',items:[['Encounter record','Record & handoff','Narrative, closure & export'],['Narrative','Narrative','Document clinical course'],['Handoff','Disposition','Transfer or close encounter']]},
  {label:'Tools',items:[['Medication calculator','Dose calculator','Order and preparation math'],['Patient weight','Medication library','Weight-based reference'],['Interventions','Resuscitation','Original emergency controls'],['Finish details','Pending entries','Review quick events'],['H’s & T’s','Arrest causes','Reversible causes'],['Post-ROSC','Post-ROSC','Post-arrest assessment'],['Reference','Protocol references','Original clinical references']]}
 ];
-export const workspaceNames=workspaceGroups.flatMap(g=>g.items.map(i=>i[0]));
+export const workspaceNames=['Timeline','Medication entry',...workspaceGroups.flatMap(g=>g.items.map(i=>i[0]))];
 const nestedWorkspaces={'Narrative':'Encounter record','Handoff':'Encounter record','Finish details':'Encounter record','H’s & T’s':'Interventions','Post-ROSC':'Interventions','Reference':'Interventions'};
 
 export const generalWorkspaces=['Overview','History','Primary survey','Investigations','Clinical problems','Management','Reassessment','Encounter record'];
