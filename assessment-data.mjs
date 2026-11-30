@@ -1687,7 +1687,7 @@ export function normalizeAssessment(value={}){
  const obj=value&&typeof value==="object"&&!Array.isArray(value)?value:{};
  const active=Array.isArray(obj.gates)?[...new Set(obj.gates.filter(id=>byGate.has(id)))]:[];
  const findings=Object.fromEntries(Object.entries(obj.findings||{}).filter(([id,v])=>knownFindings.has(id)&&["present","absent","uncertain"].includes(v)));
- return {gates:active,findings,chapter:Object.hasOwn(titles,obj.chapter)?obj.chapter:"",query:typeof obj.query==="string"?obj.query.slice(0,200):"",fullText:obj.fullText===true,limit:Number.isInteger(obj.limit)?Math.min(240,Math.max(24,obj.limit)):24,sourcePage:Number.isInteger(obj.sourcePage)&&obj.sourcePage>=1&&obj.sourcePage<=362?obj.sourcePage:0};
+ return {gates:active,findings,chapter:Object.hasOwn(titles,obj.chapter)?obj.chapter:"",query:typeof obj.query==="string"?obj.query.slice(0,200):"",fullText:obj.fullText===true,limit:Number.isInteger(obj.limit)?Math.min(240,Math.max(24,obj.limit)):24,sourcePage:Number.isInteger(obj.sourcePage)&&obj.sourcePage>=1&&obj.sourcePage<=362?obj.sourcePage:0,referenceOpen:obj.referenceOpen===true,recordedSignature:typeof obj.recordedSignature==='string'?obj.recordedSignature.slice(0,20000):'',recordedAt:Number.isFinite(obj.recordedAt)&&obj.recordedAt>0?obj.recordedAt:0};
 }
 
 export function relatedReferences(value){

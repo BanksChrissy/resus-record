@@ -68,7 +68,7 @@ function navigationHTML() {
 
 function tabsHTML(ui) {
   return `<div class="diag-tabs" role="group" aria-label="Diagnostic reference views">${[
-    ['assessment', 'Assessment'], ['pathways', 'Pathways'], ['first-pass', 'First pass'], ['tools', 'Tools']
+    ['assessment', 'Exam'], ['pathways', 'Pathways'], ['first-pass', 'First pass'], ['tools', 'Tools']
   ].map(([id, label]) => `<button type="button" data-diag-view="${id}" data-diag-focus="view-${id}" aria-pressed="${ui.view === id}">${label}</button>`).join('')}</div>`;
 }
 
@@ -152,11 +152,11 @@ export function diagnosticsHTML({ui = {}, mode = 'Adult', vitals = null} = {}) {
   if (liveRoot?.isConnected) pendingRestore = captureView(liveRoot);
   const current = normalizeUI(ui);
   const normalizedMode = mode === 'Pediatric' ? 'Pediatric' : 'Adult';
-  return `<section class="diagnostics" data-diagnostics-root data-diag-signature="${esc(`${current.view}:${current.selectedId}`)}" aria-label="Diagnostics — focused clinical assessment"><div class="diag-heading"><div><h2>Focused assessment</h2><p>Bedside examination → targeted testing → treatment</p></div><span class="diag-mode">${normalizedMode}</span></div>${tabsHTML(current)}${searchHTML(current)}<div class="diag-content" data-diag-content>${contentHTML(current, normalizedMode, vitals)}</div>${navigationHTML()}<p class="diag-reference-note">Clinical reference · Findings stay unknown until assessed and documented.<span>Updated ${esc(diagnosticsUpdated)} · ${diagnosticPathways.length} pathways</span></p></section>`;
+  return `<section class="diagnostics" data-diagnostics-root data-diag-signature="${esc(`${current.view}:${current.selectedId}`)}" aria-label="Diagnostics — focused clinical assessment"><div class="diag-heading diag-compact-heading"><h2>Focused assessment</h2></div>${tabsHTML(current)}${searchHTML(current)}<div class="diag-content" data-diag-content>${contentHTML(current, normalizedMode, vitals)}</div>${current.view==='assessment'?'':navigationHTML()}<p class="diag-reference-note">Clinical reference · Findings stay unknown until assessed and documented.<span>Updated ${esc(diagnosticsUpdated)} · ${diagnosticPathways.length} pathways</span></p></section>`;
 }
 
 /** Mount after diagnosticsHTML. onStateChange persists state without calling a parent render. */
-export function wireDiagnostics(container, {ui = {}, mode = 'Adult', onStateChange = () => {}, onDocument = () => {}, onNavigate = () => {}, onAssessmentDocument = () => {}, vitals = null} = {}) {
+export function wireDiagnostics(container, {ui = {}, mode = 'Adult', onStateChange = () => {}, onDocument = () => {}, onNavigate = () => {}, onAssessmentDocument = () => {}, onAssessmentQuickRecord = () => null, vitals = null} = {}) {
   if (!container?.querySelector) return;
   let root = container.matches?.('[data-diagnostics-root]') ? container : container.querySelector('[data-diagnostics-root]');
   if (!root) return;
@@ -294,7 +294,7 @@ export function wireDiagnostics(container, {ui = {}, mode = 'Adult', onStateChan
       }
     };
     wireSectionToggles();
-    if(current.view === 'assessment') wireAssessment(root,{state:current.assessment,mode:normalizedMode,pathway:current.selectedId?getDiagnosticPathway(current.selectedId):null,vitals,onChange:assessment=>persist({assessment}),onDocument:onAssessmentDocument});
+    if(current.view === 'assessment') wireAssessment(root,{state:current.assessment,mode:normalizedMode,pathway:current.selectedId?getDiagnosticPathway(current.selectedId):null,vitals,onChange:assessment=>persist({assessment}),onDocument:onAssessmentDocument,onQuickRecord:onAssessmentQuickRecord});
   }
 
   bind();
