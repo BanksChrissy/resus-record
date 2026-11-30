@@ -6,7 +6,7 @@ Tablet-first clinical encounter assessment, reasoning, management, reassessment 
 
 The right rail contains seven direct tools: **Timeline, Workup, Assessment, Meds, Treatment, Record, and Resus**. Section shortcuts live at the top of the relevant sheet. Assessment includes **Vitals, Reassessment, and Trends**; there is no separate Recheck tool. Workup contains history, examination, tests, and clinical problems. Record has top shortcuts for overview, encounter details, narrative, disposition, pending entries, debrief, and export.
 
-**Meds** opens the shared weight setup and compact medication library. Selecting a medication card creates its pending timeline event; selecting that event opens the medication details form. The existing weight snapshot, explicit administration status, and audit behavior are retained.
+**Meds** opens the shared weight setup and compact medication library, with the dose calculator available at the top. Selecting a medication card creates its pending timeline event; selecting that event opens the medication details form. The existing weight snapshot, explicit administration status, and audit behavior are retained.
 
 **Treatment** offers Intubation, Oxygen/ventilation, Vascular access, Procedure, Management plan, and Note. Selecting a shortcut starts one worksheet in the timeline and opens its live editor. An in-progress worksheet resumes on repeated selection; **New worksheet** starts a separate one deliberately. Intubation has preparation, attempt/device, confirmation, and ventilation/reassessment sections, each reachable from the top strip.
 
@@ -14,7 +14,7 @@ Treatment fields save as they are edited. Raw drafts persist immediately; valida
 
 Unfinished treatment worksheets appear with other pending entries. Saved treatment drafts from the previous layout remain available in a recovery section until recorded. PDF export includes the latest validated worksheet fields, documentation status, and audit history, and distinguishes worksheet start time from actual care time.
 
-The rail's **Night mode / Light mode** switch changes appearance without rebuilding the open form. Initial appearance follows the device preference; an explicit selection persists across reloads and new encounters. Distinct tool colors, selected-state markers, visible labels, touch-sized controls, safe-area spacing, and horizontally scrollable section shortcuts support tablet use. The save indicator stays in its saving state until the latest queued snapshot is written. Offline shell v39 includes the new appearance and worksheet files.
+The rail's **Night mode / Light mode** switch changes appearance without rebuilding the open form. Initial appearance follows the device preference; an explicit selection persists across reloads and new encounters. Distinct tool colors, selected-state markers, visible labels, touch-sized controls, safe-area spacing, and horizontally scrollable section shortcuts support tablet use. The save indicator stays in its saving state until the latest queued snapshot is written. Offline shell v40 includes the new appearance and worksheet files.
 
 ## Clinical scope
 

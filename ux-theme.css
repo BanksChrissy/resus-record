@@ -50,6 +50,10 @@ button.primary:hover,.worksheet-complete:hover{filter:brightness(1.08)}
 .flow-context .flow-encounter,.flow-context .flow-actor,.flow-context .mode-chip,.cw-runbar .mode-chip,.mode-chip,.cw-context-chip,.cw-state{background:var(--ui-surface);color:var(--ui-text);border-color:var(--ui-line)}
 .flow-save,.flow-context .flow-save span,.flow-footer span{color:var(--ui-muted)}
 .mode-chip{border-radius:5px}
+.cw-status-line,.cw-status-line>span{color:var(--ui-muted);border-color:var(--ui-line)}
+.sheet-jumps,nav.sheet-jumps{background:var(--ui-canvas);border-color:var(--ui-line);color:var(--ui-muted)}
+.sheet-jumps>a,.sheet-jumps>button,nav.sheet-jumps>a,nav.sheet-jumps>button{background:var(--ui-surface);border-color:var(--ui-line);color:var(--ui-text)}
+.sheet-jumps>a:hover,.sheet-jumps>a:active,.sheet-jumps>button:hover,.sheet-jumps>button:active{background:var(--ui-hover);color:var(--ui-text)}
 :is(.timer-control,.log-item summary,.quick-receipt .small,#tab-content>.section-heading .small,aside>.section-heading .small,.preset-weight summary,.lifepak-guide summary,.last-vitals summary,.vitals-workspace>.timers .run-toggle,.diag-search-field .diag-clear,.diag-mode-note button,.diag-record-links button,.integrated-assessment summary,.mc-navigation button,.team-strip .team-chip,.team-strip>.small,.cw-resus-head button,.cw-resus-nav button,.cw-workspace .ass-gates button,.cw-workspace .ass-state-buttons button,.cw-workspace .ass-ref>button,.flow-vitals-head button,.flow-workspace .diagnostics .diag-tabs button,.flow-workspace .ass-group>summary,.ass-reader-head button,.flow-workspace .ass-chapter summary,.flow-workspace .ass-source>summary){min-height:44px}
 .check,.color-picker label,.color-picker span,.mc-per-kg{min-height:44px}
 
