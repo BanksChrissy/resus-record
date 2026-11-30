@@ -47,11 +47,11 @@ export function normalizeMedicationRecord(input={}){
  }
  for(const key of ['Actual dose / rate','Concentration','Administered volume (mL)']){
   if(!known(d[key])){d[key]='';continue;}
-  const n=Number(d[key]);
-  if(!Number.isFinite(n)||n<0||(key!=='Administered volume (mL)'&&n===0))throw Error('Enter a valid positive '+key.toLowerCase()+' or leave it blank.');
+  const raw=String(d[key]).trim(),n=Number(raw);
+  if(!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw)||!Number.isFinite(n)||n<0||(key!=='Administered volume (mL)'&&n===0)){const error=Error('Enter a valid positive '+key.toLowerCase()+' as a plain decimal, or leave it blank.');error.field=key;throw error;}
   d[key]=String(n);
  }
- if(known(d['Dose number'])&&(!Number.isInteger(Number(d['Dose number']))||Number(d['Dose number'])<1))throw Error('Dose number must be a positive whole number or left blank.');
+ if(known(d['Dose number'])&&(!/^\d+$/.test(String(d['Dose number']).trim())||!Number.isInteger(Number(d['Dose number']))||Number(d['Dose number'])<1))throw Error('Dose number must be a positive whole number or left blank.');
  if(positive(d['Actual dose / rate'])&&medicationUnits.includes(d['Dose units'])){
   if(d.Delivery==='Bolus'&&d['Dose units'].includes('/'))throw Error('Use dose units for a bolus.');
   if(['Infusion start','Infusion rate change'].includes(d.Delivery)&&!d['Dose units'].includes('/'))throw Error('Use rate units for an infusion.');

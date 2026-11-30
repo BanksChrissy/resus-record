@@ -20,7 +20,7 @@ async function renderedPDF(state,effective){
   return {getContext:()=>({measureText:()=>{throw Error('Unexpected unsupported text in treatment PDF fixture');}})};
  }};
  try{
-  const bytes=await exportPDF(state,effective);
+  const bytes=await exportPDF(state,effective,{mode:'full'});
   assert.equal(Buffer.from(bytes.slice(0,5)).toString(),'%PDF-');
   const pdf=await PDFLib.PDFDocument.load(bytes),chunks=[];
   for(const [,object] of pdf.context.enumerateIndirectObjects()){
