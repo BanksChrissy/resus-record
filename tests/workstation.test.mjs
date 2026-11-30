@@ -68,6 +68,6 @@ test('all 219 complete chapters load from bundled assets with matching cache cov
   const sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8'),app=readFileSync(new URL('../app.mjs',import.meta.url),'utf8');
   for(const path of referencePartPaths)assert.ok(sw.includes(path),path);
   assert.ok(sw.includes("'./workstation.mjs'"));assert.ok(sw.includes("'./workstation.css'"));assert.ok(sw.includes("'./reference-bundle.mjs'"));assert.ok(sw.includes("'./touch-flow.mjs'"));assert.ok(sw.includes("'./touch-flow.css'"));assert.ok(sw.includes("'./sheet-flow.css'"));assert.ok(sw.includes("'./medication-entry.mjs'"));
-  assert.ok(app.includes("caches.open('resus-shell-v35')"));assert.ok(sw.includes("CACHE='resus-shell-v35'"));
+  assert.ok(app.includes("caches.open('resus-shell-v36')"));assert.ok(sw.includes("CACHE='resus-shell-v36'"));
  }finally{globalThis.fetch=prior;}
 });
