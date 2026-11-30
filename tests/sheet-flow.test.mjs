@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {VITAL_NUMBERS,GCS_CHOICES,RASS_CHOICES,gcsTotal,normalizeVitals} from '../clinical.mjs';
-import {touchDockHTML,dockGroup} from '../touch-flow.mjs';
+import {touchDockHTML,dockGroup,railGroups,sheetDestination} from '../touch-flow.mjs';
 import {workspaceNames} from '../workstation.mjs';
 const app=readFileSync(new URL('../app.mjs',import.meta.url),'utf8');
 const css=readFileSync(new URL('../sheet-flow.css',import.meta.url),'utf8');
@@ -27,7 +27,7 @@ function mount({events=[],draft={},edit=null}={}){
 }
 test('right rail opens eight direct clinical destinations without permanent vital strip',()=>{
  const nav=touchDockHTML('Timeline');
- assert.equal((nav.match(/<button/g)||[]).length,8);
+ assert.equal((nav.match(/data-rail-parent=/g)||[]).length,8);assert.ok(!nav.includes('data-action="flow-more"'));
  assert.match(nav,/flow-dock flow-rail/);
  for(const route of ['Timeline','Diagnostics','Vitals','Medication entry','Management','Reassessment','Interventions']){
   assert.ok(workspaceNames.includes(route));assert.ok(nav.includes('data-tab="'+route+'"'));
@@ -74,4 +74,20 @@ test('continuous assessment and treatment sheets retain explicit section submiss
  for(const name of ['Airway & breathing','Vascular access / procedure','Management plan','Note'])assert.ok(treatment.includes("flowEntryHTML('"+name+"',true)"),name);
  assert.ok(app.includes('id="med-entry-form"'));assert.ok(app.includes('state.medEntryDraft=read()'));
  assert.ok(app.includes("state.medEntryStartedAt=0;navigateWorkspace('Timeline')"));
+});
+
+test('nested rail exposes all former More destinations and existing worksheet anchors',()=>{
+ const nav=touchDockHTML('Encounter record','Record','sheet-narrative');
+ assert.match(nav,/data-rail-parent="Record"[^>]*aria-expanded="true"/);
+ assert.match(nav,/data-sheet-section="sheet-narrative"[^>]*aria-current="location"/);
+ assert.equal(dockGroup('Medication calculator'),'Meds');
+ assert.equal(dockGroup('Patient weight'),'Meds');
+ for(const route of ['Overview','History','Primary survey','Physical assessment','Investigations','Clinical problems','Narrative','Handoff','Finish details']){
+  const dest=sheetDestination(route);assert.ok(workspaceNames.includes(dest.tab));assert.ok(dest.section);
+ }
+ for(const group of railGroups)for(const [,route,section] of group.children){
+  assert.ok(workspaceNames.includes(route),route);
+  if(section)assert.ok(app.includes('id="'+section+'"'),section);
+ }
+ for(const type of ['Run details','Handoff / closure','Debrief'])assert.ok(app.includes("flowEntryHTML('"+type+"',true)"));
 });
