@@ -5,7 +5,9 @@ export const railGroups=[
   {
     "id": "Timeline",
     "tab": "Timeline",
-    "children": []
+    "children": [],
+    "label": "Timeline",
+    "tool": "timeline"
   },
   {
     "id": "Assess",
@@ -41,7 +43,9 @@ export const railGroups=[
         "Diagnostics",
         "sheet-problem"
       ]
-    ]
+    ],
+    "label": "Workup",
+    "tool": "workup"
   },
   {
     "id": "Vitals",
@@ -56,8 +60,20 @@ export const railGroups=[
         "Trends",
         "Vitals",
         "sheet-vital-trends"
+      ],
+      [
+        "Reassessment",
+        "Reassessment",
+        "sheet-reassessment"
+      ],
+      [
+        "Vital trends",
+        "Reassessment",
+        "sheet-recheck-trends"
       ]
-    ]
+    ],
+    "label": "Assessment",
+    "tool": "assessment"
   },
   {
     "id": "Meds",
@@ -73,49 +89,16 @@ export const railGroups=[
         "Medication calculator",
         ""
       ]
-    ]
+    ],
+    "label": "Meds",
+    "tool": "meds"
   },
   {
     "id": "Treat",
     "tab": "Management",
-    "children": [
-      [
-        "Airway",
-        "Management",
-        "sheet-airway"
-      ],
-      [
-        "Procedures",
-        "Management",
-        "sheet-procedure"
-      ],
-      [
-        "Plan",
-        "Management",
-        "sheet-plan"
-      ],
-      [
-        "Note",
-        "Management",
-        "sheet-note"
-      ]
-    ]
-  },
-  {
-    "id": "Recheck",
-    "tab": "Reassessment",
-    "children": [
-      [
-        "Reassessment",
-        "Reassessment",
-        "sheet-reassessment"
-      ],
-      [
-        "Vital trends",
-        "Reassessment",
-        "sheet-recheck-trends"
-      ]
-    ]
+    "children": [],
+    "label": "Treatment",
+    "tool": "treatment"
   },
   {
     "id": "Record",
@@ -156,7 +139,9 @@ export const railGroups=[
         "Encounter record",
         "sheet-export"
       ]
-    ]
+    ],
+    "label": "Record",
+    "tool": "record"
   },
   {
     "id": "Resus",
@@ -169,7 +154,7 @@ export const railGroups=[
       ],
       [
         "Arrest causes",
-        "H’s & T’s",
+        "H\u2019s & T\u2019s",
         ""
       ],
       [
@@ -182,7 +167,9 @@ export const railGroups=[
         "Reference",
         ""
       ]
-    ]
+    ],
+    "label": "Resus",
+    "tool": "resus"
   }
 ];
 const sheetAliases={
@@ -236,18 +223,18 @@ const icons={
  Recheck:'<path d="M20 8a8 8 0 1 0 0 8M20 3v5h-5"/>',
  Record:'<path d="M5 3h10l4 4v14H5zM15 3v5h4M8 12h8M8 16h8"/>',
  Resus:'<path d="M3 9c0-5 6-7 9-2 3-5 9-3 9 2 0 5-9 12-9 12S3 14 3 9z"/><path d="M3 12h5l2-4 3 8 2-4h6"/>',
- More:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>'
+ More:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
+ Moon:'<path d="M20.5 14A8.5 8.5 0 0 1 10 3.5 8.5 8.5 0 1 0 20.5 14Z"/>',
+ Sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>'
 };
 function icon(name){return '<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[name]+'</svg>';}
-export function touchDockHTML(tab,expanded='',section=''){
- const route=sheetDestination(tab,section),active=dockGroup(route.tab);
- return '<nav class="flow-dock flow-rail nested-rail" aria-label="Clinical worksheets">'+railGroups.map(g=>{
-  const open=g.id===expanded&&g.children.length>0,selected=g.id===active,childId='rail-children-'+g.id.toLowerCase();
-  return '<div class="rail-group" data-rail-group="'+g.id+'"><button type="button" data-tab="'+esc(g.tab)+'" data-rail-parent="'+g.id+'" class="rail-parent '+(selected?'flow-active':'')+'" '+(selected?'aria-current="page" ':'')+(g.children.length?'aria-expanded="'+open+'" aria-controls="'+childId+'"':'')+'>'+icon(g.id)+'<span>'+esc(g.id)+'</span>'+(g.children.length?'<small class="rail-chevron" aria-hidden="true">'+(open?'⌃':'⌄')+'</small>':'')+'</button>'+(g.children.length?'<div id="'+childId+'" class="rail-children" '+(open?'':'hidden')+'>'+g.children.map(([label,target,anchor])=>{
-   const here=route.tab===target&&route.section===anchor;
-   return '<button type="button" class="rail-child '+(here?'rail-child-current':'')+'" data-tab="'+esc(target)+'" data-sheet-section="'+esc(anchor)+'" data-rail-child="'+g.id+'" '+(here?'aria-current="location"':'')+'>'+esc(label)+'</button>';
-  }).join('')+'</div>':'')+'</div>';
- }).join('')+'</nav>';
+export function touchDockHTML(tab,expanded='',section='',theme='light'){
+ const active=dockGroup(sheetDestination(tab,section).tab),dark=theme==='dark';
+ // Keep the legacy rail class for scroll/refresh hooks; destinations are direct.
+ return '<nav class="flow-dock flow-rail nested-rail direct-rail" aria-label="Clinical tools">'+railGroups.map(g=>{
+  const selected=g.id===active;
+  return '<button type="button" data-tab="'+esc(g.tab)+'" data-tool="'+g.tool+'" class="rail-tool '+(selected?'flow-active':'')+'" '+(selected?'aria-current="page" ':'')+'><span class="rail-icon">'+icon(g.id)+'</span><span class="rail-label">'+esc(g.label)+'</span></button>';
+ }).join('')+'<button type="button" class="rail-theme" data-action="toggle-theme" aria-pressed="'+dark+'" aria-label="Switch to '+(dark?'light':'night')+' mode"><span class="rail-icon">'+icon(dark?'Sun':'Moon')+'</span><span class="rail-label">'+(dark?'Light mode':'Night mode')+'</span></button></nav>';
 }
 export function compactVitalsHTML(events,clock){
  const s=vitalSnapshot(events),find=key=>s.metrics.find(m=>m.label===key)||{value:'',unit:''},bp=[find('SBP').value,find('DBP').value];

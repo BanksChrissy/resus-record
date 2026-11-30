@@ -2,6 +2,20 @@
 
 Tablet-first clinical encounter assessment, reasoning, management, reassessment and documentation. The original resuscitation controls are retained as a dedicated workspace, not the default. The app remains static and local-first, with a single autosaved encounter and client-generated PDF export. Clinical data stays out of the service-worker cache.
 
+## Current touch workflow (November 30, 2026)
+
+The right rail contains seven direct tools: **Timeline, Workup, Assessment, Meds, Treatment, Record, and Resus**. Section shortcuts live at the top of the relevant sheet. Assessment includes **Vitals, Reassessment, and Trends**; there is no separate Recheck tool. Workup contains history, examination, tests, and clinical problems. Record has top shortcuts for overview, encounter details, narrative, disposition, pending entries, debrief, and export.
+
+**Meds** opens the shared weight setup and compact medication library. Selecting a medication card creates its pending timeline event; selecting that event opens the medication details form. The existing weight snapshot, explicit administration status, and audit behavior are retained.
+
+**Treatment** offers Intubation, Oxygen/ventilation, Vascular access, Procedure, Management plan, and Note. Selecting a shortcut starts one worksheet in the timeline and opens its live editor. An in-progress worksheet resumes on repeated selection; **New worksheet** starts a separate one deliberately. Intubation has preparation, attempt/device, confirmation, and ventilation/reassessment sections, each reachable from the top strip.
+
+Treatment fields save as they are edited. Raw drafts persist immediately; validated changes are applied through audit corrections after a short pause or when leaving a field. Navigation, backgrounding, and export flush pending changes. Original worksheet timestamps and creator snapshots remain intact; actual care time and operator are optional, separate fields. **Complete documentation** changes only documentation status. Care status remains **Not recorded** unless explicitly entered. Completed worksheets can be reopened for amendment, including after encounter closure; starting a new worksheet requires an open encounter. Removing a worksheet preserves the original and correction history in the PDF audit.
+
+Unfinished treatment worksheets appear with other pending entries. Saved treatment drafts from the previous layout remain available in a recovery section until recorded. PDF export includes the latest validated worksheet fields, documentation status, and audit history, and distinguishes worksheet start time from actual care time.
+
+The rail's **Night mode / Light mode** switch changes appearance without rebuilding the open form. Initial appearance follows the device preference; an explicit selection persists across reloads and new encounters. Distinct tool colors, selected-state markers, visible labels, touch-sized controls, safe-area spacing, and horizontally scrollable section shortcuts support tablet use. The save indicator stays in its saving state until the latest queued snapshot is written. Offline shell v38 includes the new appearance and worksheet files.
+
 ## Clinical scope
 
 This is a testing build, not a clinically validated medical device or an AHA-endorsed product. Adult and pediatric references are independently implemented summaries of the linked 2025 AHA / AHA-AAP sources in `clinical.mjs`. The original arrest calculator/timer mode does not implement neonatal resuscitation at birth; the clinical library includes educational neonatal references, which are not a dedicated neonatal resuscitation engine. Cause-specific medicines remain protocol-specific rather than receiving invented universal doses.
@@ -12,7 +26,7 @@ Dose and energy calculations are references, never automatic orders or administr
 
 Load the app online and wait for **Offline ready**. The app then works without internet, including PDF export. Source links require internet. Browser storage eviction can remove the cached app. No patient identifier fields are provided. Free-text entries must remain non-identifying; the app cannot guarantee their contents.
 
-Recorded run data, inline drafts, team roster and display preferences are autosaved in IndexedDB on this device. Reopening offers Resume run or Start new run. New runs retain roster and display preferences but clear clinical data and weight. Storage failures and conflicting tabs show a warning; export PDF as the lasting record. Unsubmitted modal forms are not saved. Clearing browser data or browser eviction can remove the local copy. Timers are foreground visual reminders; device sleep or browser suspension can delay display. Wake lock is requested where supported.
+Recorded run data, inline drafts, team roster and display preferences are autosaved in IndexedDB on this device. Reopening restores the saved encounter. New runs retain roster and display preferences but clear clinical data and weight. Storage failures and conflicting tabs show a warning; export PDF as the lasting record. Unsubmitted modal forms are not saved. Clearing browser data or browser eviction can remove the local copy. Timers are foreground visual reminders; device sleep or browser suspension can delay display. Wake lock is requested where supported.
 
 ## Local development
 
@@ -20,7 +34,7 @@ Serve the repository root on localhost with a static server. JavaScript modules 
 
 ## Validation
 
-Automated checks cover the medication catalog, dose/volume and infusion arithmetic, unit boundaries, calculation-to-record handoff, saved-state/reset behavior, offline shell coverage, diagnostic content and real PDF output. Interaction tests use a small DOM adapter. This update has no full browser visual/layout validation. Real tablet Safari and Android browser evaluation and independent clinical validation remain necessary before live care.
+Automated checks cover the medication catalog, dose/volume and infusion arithmetic, unit boundaries, calculation-to-record handoff, saved-state/reset behavior, offline shell coverage, diagnostic content and real PDF output. Automated interaction tests use a small DOM adapter and do not validate tablet layout or touch-keyboard behavior. Real tablet Safari and Android browser evaluation and independent clinical validation remain necessary before live care.
 
 The optional section-navigation WebMCP interface is feature-detected. Native WebMCP was unavailable in the local test browser; that optional interface could not be validated in a supported context.
 

@@ -1,0 +1,251 @@
+/* Shared clinical canvas, direct tool rail and light/night appearance. */
+:root{
+ color-scheme:light;
+ --sheet-rail-width:102px;
+ --ui-canvas:#eef2f3;--ui-surface:#ffffff;--ui-raised:#f7fafb;--ui-soft:#e6edef;
+ --ui-input:#ffffff;--ui-hover:#edf4f5;--ui-line:#c8d7dc;--ui-line-strong:#9db5be;
+ --ui-text:#203b44;--ui-muted:#58717b;--ui-faint:#71858d;--ui-accent:#286c7a;--ui-on-accent:#ffffff;
+ --ui-selected:#deedf0;--ui-focus:#197ca1;--ui-link:#256d93;--ui-shadow:#17364216;
+ --ui-success:#246d54;--ui-success-bg:#e6f2eb;--ui-warning:#825f24;--ui-warning-bg:#fcf1d9;
+ --ui-danger:#a33d40;--ui-danger-bg:#fae9e8;--ui-disabled:#e6ecef;--ui-disabled-text:#6a7e87;
+ --tool-timeline:#52717d;--tool-workup:#426f9b;--tool-assessment:#287c68;--tool-meds:#7956a1;
+ --tool-treatment:#9b6929;--tool-record:#5d6b9b;--tool-resus:#b34d52;
+ --ink:var(--ui-text);--muted:var(--ui-muted);--line:var(--ui-line);
+ --flow-text:var(--ui-text);--flow-muted:var(--ui-muted);--flow-line:var(--ui-line);--flow-accent:var(--ui-accent);
+}
+html[data-theme="dark"]{
+ color-scheme:dark;
+ --ui-canvas:#101b22;--ui-surface:#192831;--ui-raised:#20323c;--ui-soft:#253b46;
+ --ui-input:#13232c;--ui-hover:#29414c;--ui-line:#36505c;--ui-line-strong:#65838f;
+ --ui-text:#dfebee;--ui-muted:#aec3cc;--ui-faint:#92aab5;--ui-accent:#5799aa;--ui-on-accent:#0c2029;
+ --ui-selected:#274650;--ui-focus:#78c8e5;--ui-link:#8dc8e6;--ui-shadow:#00000040;
+ --ui-success:#9ad6b9;--ui-success-bg:#1d3d33;--ui-warning:#e3c47c;--ui-warning-bg:#3f3521;
+ --ui-danger:#f1a1a2;--ui-danger-bg:#482b31;--ui-disabled:#25343c;--ui-disabled-text:#8ba1ab;
+ --tool-timeline:#a2c2cd;--tool-workup:#96bbe7;--tool-assessment:#88cdb7;--tool-meds:#c3a5e7;
+ --tool-treatment:#dfbc84;--tool-record:#adb8e4;--tool-resus:#ed9fa3;
+}
+html,body,main,.cw-main,.flow-main,.sheet-main{background:var(--ui-canvas);color:var(--ui-text)}
+body{padding-top:env(safe-area-inset-top,0px);padding-left:env(safe-area-inset-left,0px);-webkit-text-size-adjust:100%}
+button,input,select,textarea,summary,a{touch-action:manipulation}
+button,input,select,textarea{box-shadow:none}
+button{min-height:44px;border-color:var(--ui-line);color:var(--ui-text);background:var(--ui-surface);line-height:1.3}
+button:hover{filter:none;background:var(--ui-hover)}
+button:active:not(:disabled){transform:none}
+button:disabled{cursor:not-allowed;background:var(--ui-disabled);color:var(--ui-disabled-text);border-color:var(--ui-line);opacity:1;box-shadow:none}
+:is(button,input,select,textarea,summary,a):focus-visible{outline:3px solid var(--ui-focus);outline-offset:3px}
+input:not([type="checkbox"]):not([type="radio"]),select,textarea{min-height:48px;color:var(--ui-text);background-color:var(--ui-input);border-color:var(--ui-line-strong);font-size:16px;border-radius:6px}
+input::placeholder,textarea::placeholder{color:var(--ui-faint);opacity:1}
+input[type="checkbox"],input[type="radio"]{accent-color:var(--ui-accent)}
+input:disabled,select:disabled,textarea:disabled{color:var(--ui-disabled-text);background:var(--ui-disabled);-webkit-text-fill-color:var(--ui-disabled-text);opacity:1}
+input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="true"]{border-color:var(--ui-danger)}
+a{color:var(--ui-link)}
+button.primary,.sheet-save button.primary,.worksheet-complete{background:var(--ui-accent);border-color:var(--ui-accent);color:var(--ui-on-accent)}
+button.primary:hover,.worksheet-complete:hover{filter:brightness(1.08)}
+.muted,.cw-muted,.flow-caption,.timeline-summary{color:var(--ui-muted)}
+.flow-context,.flow-footer{background:var(--ui-raised);border-color:var(--ui-line);color:var(--ui-muted)}
+.flow-context{gap:8px;flex-wrap:wrap}
+.flow-context .flow-encounter,.flow-context .flow-actor,.mode-chip{background:var(--ui-surface);color:var(--ui-text);border-color:var(--ui-line)}
+.flow-save,.flow-context .flow-save span,.flow-footer span{color:var(--ui-muted)}
+.mode-chip{border-radius:5px}
+:is(.timer-control,.log-item summary,.quick-receipt .small,#tab-content>.section-heading .small,aside>.section-heading .small,.preset-weight summary,.lifepak-guide summary,.last-vitals summary,.vitals-workspace>.timers .run-toggle,.diag-search-field .diag-clear,.diag-mode-note button,.diag-record-links button,.integrated-assessment summary,.mc-navigation button,.team-strip .team-chip,.team-strip>.small,.cw-resus-head button,.cw-resus-nav button,.cw-workspace .ass-gates button,.cw-workspace .ass-state-buttons button,.cw-workspace .ass-ref>button,.flow-vitals-head button,.flow-workspace .diagnostics .diag-tabs button,.flow-workspace .ass-group>summary,.ass-reader-head button,.flow-workspace .ass-chapter summary,.flow-workspace .ass-source>summary){min-height:44px}
+.check,.color-picker label,.color-picker span,.mc-per-kg{min-height:44px}
+
+/* Each tool is always one tap away. Color reinforces the icon and text label. */
+[data-tool="timeline"]{--tool-accent:var(--tool-timeline)}
+[data-tool="workup"]{--tool-accent:var(--tool-workup)}
+[data-tool="assessment"]{--tool-accent:var(--tool-assessment)}
+[data-tool="meds"]{--tool-accent:var(--tool-meds)}
+[data-tool="treatment"]{--tool-accent:var(--tool-treatment)}
+[data-tool="record"]{--tool-accent:var(--tool-record)}
+[data-tool="resus"]{--tool-accent:var(--tool-resus)}
+nav.flow-dock.flow-rail.direct-rail{
+ position:fixed;z-index:50;inset:0 0 0 auto;width:var(--sheet-rail-space);height:100dvh;max-height:100dvh;
+ display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:6px;
+ padding:calc(8px + env(safe-area-inset-top,0px)) calc(6px + env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) 6px;
+ background:var(--ui-raised);border:0;border-left:1px solid var(--ui-line);box-shadow:-2px 0 14px var(--ui-shadow);
+ overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--ui-line-strong) transparent;
+}
+nav.direct-rail button.rail-tool,nav.direct-rail button.rail-theme{
+ position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;flex:0 0 auto;
+ width:100%;min-height:70px;margin:0;padding:10px 4px;border:1px solid transparent;border-radius:8px;
+ background:transparent;color:var(--ui-muted);font-size:12px;font-weight:650;line-height:1.25;white-space:normal;
+}
+nav.direct-rail .rail-icon{display:flex;align-items:center;justify-content:center;color:var(--tool-accent,var(--ui-muted))}
+nav.direct-rail .rail-icon svg{display:block;width:25px;height:25px}
+nav.direct-rail .rail-label{max-width:100%;overflow-wrap:anywhere}
+nav.direct-rail button.rail-tool:hover,nav.direct-rail button.rail-theme:hover{background:var(--ui-hover);border-color:var(--ui-line)}
+nav.direct-rail button.rail-tool.flow-active{background:var(--ui-surface);border-color:var(--ui-line);box-shadow:inset 4px 0 var(--tool-accent);color:var(--ui-text);font-weight:750}
+nav.direct-rail button.rail-tool[aria-current="page"] .rail-icon{color:var(--tool-accent)}
+nav.direct-rail button.rail-theme{margin-top:auto;min-height:64px;border-top:1px solid var(--ui-line);border-radius:0 0 7px 7px;font-size:11px}
+
+/* Consistent worksheet surfaces and a persistent section strip. */
+.sheet-heading h1,.sheet-heading h2,.continuous-entry-head h2,.worksheet-heading h1,.worksheet-head h1,.worksheet-header h1{color:var(--ui-text)}
+.sheet-heading p,.continuous-entry-head small,.worksheet-meta{color:var(--ui-muted)}
+.sheet-card,.flow-entry.continuous-entry,.cw-panel,.continuous-vitals .vital-block,.live-worksheet,.treatment-worksheet{background:var(--ui-surface);border-color:var(--ui-line);color:var(--ui-text)}
+.sheet-section,.worksheet-section{border-color:var(--ui-line);color:var(--ui-text)}
+.sheet-section h2,.sheet-section h3,.sheet-section p,.sheet-fields .field>span,.field>span{color:var(--ui-text)}
+.live-worksheet,.treatment-worksheet{min-width:0;border:1px solid var(--ui-line);border-top:3px solid var(--tool-accent,var(--tool-assessment));border-radius:9px;padding:16px}
+.treatment-worksheet{--tool-accent:var(--tool-treatment)}
+.worksheet-head,.worksheet-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 12px}
+.worksheet-header{min-height:0;padding:0;background:transparent;color:var(--ui-text);border:0}
+.worksheet-header-actions,.worksheet-action-buttons{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.worksheet-heading{flex:1;min-width:0}
+.worksheet-heading h1,.worksheet-head h1,.worksheet-header h1{margin:0 0 6px;font-size:24px;line-height:1.2;overflow-wrap:anywhere}
+.worksheet-meta{display:flex;gap:6px 12px;flex-wrap:wrap;font-size:13px;line-height:1.5}
+.worksheet-head button,.worksheet-header button{min-height:44px;font-size:13px;padding:9px 12px}
+.worksheet-tabs,.assessment-tabs{
+ position:sticky;top:env(safe-area-inset-top,0px);z-index:16;display:flex;align-items:center;flex-wrap:nowrap;gap:6px;
+ min-width:0;max-width:100%;padding:8px 0;margin:0 0 14px;overflow-x:auto;overflow-y:hidden;
+ background:var(--ui-canvas);border-bottom:1px solid var(--ui-line);box-shadow:0 4px 8px var(--ui-shadow);
+ overscroll-behavior-x:contain;scrollbar-width:thin;scroll-padding-inline:6px;
+}
+.treatment-worksheet .worksheet-tabs,.live-worksheet .worksheet-tabs{background:var(--ui-surface)}
+.worksheet-tabs :is(a,button),.assessment-tabs :is(a,button){display:flex;align-items:center;justify-content:center;flex:0 0 auto;min-height:46px;padding:10px 14px;border:1px solid var(--ui-line);border-radius:6px;color:var(--ui-muted);background:var(--ui-surface);font-size:14px;font-weight:650;text-decoration:none;line-height:1.25;white-space:nowrap}
+.worksheet-tabs :is(a,button):hover,.assessment-tabs :is(a,button):hover{background:var(--ui-hover)}
+.worksheet-tabs :is([aria-current="location"],[aria-current="page"],[aria-selected="true"],.active),.assessment-tabs :is([aria-current="page"],[aria-selected="true"],[aria-pressed="true"],.active){color:var(--ui-text);background:var(--ui-selected);border-color:var(--ui-accent);box-shadow:inset 0 -3px var(--ui-accent)}
+.worksheet-section{padding:16px 0;border-top:1px solid var(--ui-line);scroll-margin-top:80px;min-width:0}
+.worksheet-section:first-of-type{border-top:0}
+.worksheet-section-heading{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}
+.worksheet-section-heading h2,.worksheet-section-heading h3,.worksheet-section>h2,.worksheet-section>h3{margin:0;color:var(--ui-text);font-size:17px;line-height:1.35}
+.worksheet-section-heading p,.worksheet-section-heading small{margin:0;color:var(--ui-muted);font-size:12px}
+.worksheet-field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px;min-width:0}
+.worksheet-field{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:13px;font-weight:650;color:var(--ui-text)}
+.worksheet-field.wide{grid-column:1/-1}
+.worksheet-field :is(input,select,textarea){width:100%;min-width:0;font-weight:400;padding:11px 12px}
+.worksheet-field textarea{min-height:100px;resize:vertical}
+.worksheet-field small{font-size:12px;font-weight:400;line-height:1.45;color:var(--ui-muted)}
+.worksheet-status-field{display:flex;flex-direction:column;gap:5px;min-width:min(100%,170px);font-size:12px;font-weight:700;color:var(--ui-muted)}
+.worksheet-status-field select{min-height:48px;padding:9px 12px}
+.worksheet-status,.worksheet-state{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:4px 8px;border:1px solid var(--ui-line);border-radius:5px;color:var(--ui-muted);background:var(--ui-raised);font-size:12px;font-weight:650;line-height:1.35}
+:is(.worksheet-status,.worksheet-state)[data-status="in-progress"],:is(.worksheet-status,.worksheet-state)[data-status="pending"]{background:var(--ui-warning-bg);color:var(--ui-warning);border-color:var(--ui-warning)}
+:is(.worksheet-status,.worksheet-state)[data-status="completed"],:is(.worksheet-status,.worksheet-state)[data-status="complete"]{background:var(--ui-success-bg);color:var(--ui-success);border-color:var(--ui-success)}
+.worksheet-save-state{color:var(--ui-muted);font-size:12px;line-height:1.4}
+.worksheet-save-state[data-status="saved"]{color:var(--ui-success)}
+.worksheet-save-state[data-status="error"]{color:var(--ui-danger)}
+.worksheet-error{flex-basis:100%;width:100%;margin:0;padding:10px 12px;background:var(--ui-danger-bg);border:1px solid var(--ui-danger);color:var(--ui-danger);font-size:13px;line-height:1.45}
+.worksheet-error:empty{display:none}
+.worksheet-footer,.worksheet-actions,.sheet-save{
+ position:sticky;bottom:calc(5px + env(safe-area-inset-bottom,0px));z-index:17;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+ padding:11px 12px;margin-top:16px;border:1px solid var(--ui-line);border-radius:8px;background:var(--ui-raised);box-shadow:0 -4px 16px var(--ui-shadow);color:var(--ui-text);
+}
+.worksheet-footer button,.worksheet-actions button{min-height:48px;padding:11px 16px;font-size:14px}
+.worksheet-actions>div>strong,.worksheet-actions>div>small{display:block;line-height:1.4}
+.worksheet-actions>div>small{margin-top:4px;font-size:12px}
+.worksheet-actions button.worksheet-remove{color:var(--ui-danger);background:var(--ui-surface);border-color:var(--ui-line)}
+.worksheet-footer small,.worksheet-actions small,.sheet-save small,.sheet-save span{color:var(--ui-muted)}
+
+/* Treatment shortcuts open one encounter worksheet, with its state visible. */
+.treatment-hub{--tool-accent:var(--tool-treatment);min-width:0}
+.treatment-shortcuts,.treatment-quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0 22px}
+.treatment-shortcut,.treatment-quick-card{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:8px;min-width:0;min-height:118px;margin:0;padding:16px;text-align:left;border:1px solid var(--ui-line);border-top:3px solid var(--tool-treatment);border-radius:8px;background:var(--ui-surface);color:var(--ui-text)}
+.treatment-shortcut :is(strong,h2,h3),.treatment-quick-card :is(strong,h2,h3){margin:0;font-size:17px;font-weight:730;line-height:1.3;color:var(--ui-text)}
+.treatment-shortcut :is(p,small),.treatment-quick-card :is(p,small){margin:0;font-size:13px;font-weight:400;line-height:1.45;color:var(--ui-muted)}
+.treatment-shortcut svg,.treatment-quick-card svg{width:26px;height:26px;color:var(--tool-treatment)}
+article.treatment-quick-card{padding:0;gap:0;overflow:hidden}
+.treatment-quick-card button.treatment-quick-main{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:8px;min-height:112px;width:100%;margin:0;padding:16px;border:0;border-radius:0;background:transparent;color:var(--ui-text);text-align:left}
+.treatment-quick-card button.treatment-quick-main:hover{background:var(--ui-hover)}
+.treatment-quick-card button.treatment-quick-new{width:100%;min-height:44px;margin:0;padding:10px 14px;border:0;border-top:1px solid var(--ui-line);border-radius:0;background:var(--ui-raised);color:var(--ui-muted);text-align:left;font-size:12px}
+.treatment-sheet-list{display:grid;gap:9px;margin:12px 0}
+.treatment-resume-card{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;min-height:74px;padding:13px 14px;text-align:left;border:1px solid var(--ui-line);border-left:4px solid var(--tool-treatment);border-radius:7px;background:var(--ui-surface);color:var(--ui-text)}
+.treatment-resume-card :is(strong,h3){margin:0;font-size:15px;color:var(--ui-text)}
+.treatment-resume-card :is(small,time){color:var(--ui-muted);font-size:12px}
+.treatment-resume-card>span:first-child>small{display:block;margin-top:5px;line-height:1.4}
+.treatment-resume-card button{min-height:44px;font-size:13px}
+
+/* Timeline and medication cards share the same readable surface contrast. */
+.timeline-main .compact-event,.log-item.compact-event,.timeline-main .medication-event{background:var(--ui-surface);border-color:var(--ui-line);color:var(--ui-text)}
+.timeline-main .compact-event>.event-heading,.timeline-main .medication-event>.event-heading{background:transparent;color:var(--ui-text);border-color:var(--ui-line);min-height:70px}
+.timeline-main .event-name strong,.timeline-main .timeline-time,.timeline-main .event-body dd{color:var(--ui-text)}
+.timeline-main .timeline-summary,.timeline-main .event-body dt,.timeline-main .compact-event>.event-heading::after{color:var(--ui-muted)}
+.timeline-main .event-body{border-color:var(--ui-line)}
+.timeline-main .event-body .small{color:var(--ui-text);background:var(--ui-raised)}
+.med-pending-chip,.pending-badge{background:var(--ui-warning-bg);border-color:var(--ui-warning);color:var(--ui-warning)}
+.medication-library .med-library-header h1,.medication-library .med-card-heading h3,.medication-library .med-card-heading h4{color:var(--ui-text)}
+.medication-library .med-library-header p,.medication-library .med-library-context,.medication-library .med-library-result-count,.medication-library .med-card-reference>summary{color:var(--ui-muted)}
+#tab-content .medication-library #patient-weight-form{background:var(--ui-surface);border-color:var(--ui-line);border-left-color:var(--tool-meds)}
+.medication-library #patient-weight-form label,.medication-library .med-search-label{color:var(--ui-text)}
+.medication-library #patient-weight-status{color:var(--ui-muted)}
+.medication-library .med-reference-card{background:var(--ui-surface);border-color:var(--ui-line);border-top-color:var(--tool-meds)}
+.medication-library .med-card-reference,.medication-library .med-reference-row{border-color:var(--ui-line)}
+.medication-library .med-card-add{background:var(--ui-accent);border-color:var(--ui-accent);color:var(--ui-on-accent)}
+.medication-library .med-card-add:disabled{background:var(--ui-disabled);border-color:var(--ui-line);color:var(--ui-disabled-text)}
+.medication-library .med-reference-row strong,.medication-library .med-reference-row span{color:var(--ui-text)}
+.medication-library .med-reference-row small{color:var(--ui-muted)}
+.medication-library .med-library-empty{background:var(--ui-raised);border-color:var(--ui-line);color:var(--ui-muted)}
+.medication-library .med-library-pending,.quick-receipt{background:var(--ui-success-bg);border-color:var(--ui-success);color:var(--ui-success)}
+.medication-library .med-library-pending button{background:var(--ui-surface);color:var(--ui-text);border-color:var(--ui-line)}
+
+/* Dialogs stay inside the iPad viewport, including with the keyboard open. */
+dialog,dialog.flow-sheet{background:var(--ui-surface);color:var(--ui-text);border-color:var(--ui-line-strong);box-shadow:0 16px 60px #0005}
+#dialog:not(.erase-dialog){width:min(900px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow:auto;overscroll-behavior:contain}
+dialog::backdrop,dialog.flow-sheet::backdrop{background:#08172099;backdrop-filter:none}
+.modal-head,.flow-sheet-head{background:var(--ui-raised);color:var(--ui-text);border-color:var(--ui-line);border-image:none}
+.modal-head h2,.modal-head .eyebrow,.flow-sheet-head h2{color:var(--ui-text)}
+.modal-head>button,.flow-sheet-head button{min-height:44px;min-width:44px;background:var(--ui-surface);color:var(--ui-text);border-color:var(--ui-line)}
+.modal-body,.flow-sheet-body{background:var(--ui-surface);color:var(--ui-text)}
+.modal-foot{background:var(--ui-raised);border-color:var(--ui-line)}
+.modal-foot button.primary{background:var(--ui-accent);border-color:var(--ui-accent);color:var(--ui-on-accent)}
+.med-event-snapshot,.performer-control,.med-required-weight{background:var(--ui-raised);border-color:var(--ui-line);color:var(--ui-text)}
+.med-event-snapshot strong,.med-event-snapshot span,.med-event-snapshot small{color:var(--ui-text)}
+.med-reference-fold,.extra-fields,.entry-meta,.ref-section{border-color:var(--ui-line);background:var(--ui-surface);color:var(--ui-text)}
+.med-reference-fold>summary,.extra-fields>summary,.entry-meta>summary,.ref-section>summary{min-height:44px;padding-top:12px;padding-bottom:12px;color:var(--ui-muted)}
+.notice{background:var(--ui-raised);color:var(--ui-muted);border-color:var(--ui-line)}
+.notice.warning{background:var(--ui-warning-bg);color:var(--ui-warning)}
+.notice.danger{background:var(--ui-danger-bg);border-color:var(--ui-danger);color:var(--ui-danger)}
+#form-error,#vitals-error,#med-sheet-error{color:var(--ui-danger)}
+#toast{background:var(--ui-text);color:var(--ui-canvas);border:1px solid var(--ui-line-strong);box-shadow:0 4px 18px #0003}
+
+/* Existing reference modules contain fixed colors; override their night palette. */
+html[data-theme="dark"] :is(.cw-panel,.cw-action,.cw-record,.cw-metric,.cw-survey,.cw-trends,.cw-data,.cw-problem-actions,.cw-resus-panel,.cw-quiet,.cw-blank,.flow-entry,.flow-inline-form,.flow-tool-grid>section,.flow-sheet-actions button,.flow-primary-row,.flow-intake,.diag-path-card,.diag-empty,.diag-section,.diag-bedside-section,.diag-tool,.ass-group,.ass-finding,.ass-ref,.ass-related,.ass-reader,.ass-reference-pane,.ass-library,.ass-source,.ass-chapter,.mc-block,.mc-reference,.mc-reference-row,.mc-result-empty,.mc-result-success,.mc-result-facts,.mc-result-metrics,.mc-calculation-steps,.optimized-vitals,.vitals-tool,.vital-block,.reference-box,.drug-ref,.cause,.timer,.quick-cpr,.color-picker,.pending-row){background:var(--ui-surface);border-color:var(--ui-line);color:var(--ui-text)}
+html[data-theme="dark"] :is(.cw-panel-head,.cw-resus-head,.cw-resus-nav,.diag-tabs,.diag-filters,.diag-physiology,.diag-mode,.diag-mode-note,.diag-reference-note,.diag-first-intro,.diag-tool-tier,.ass-gates,.ass-entry-head,.ass-reader-head,.ass-reference-head,.ass-save-bar,.ass-save-actions,.ass-guidance,.mc-mode,.mc-scope,.mc-weight,.mc-preparation,.mc-weight-status,.mc-per-kg,.mc-review,.mc-result-heading,.mc-reference-context,.mc-calculation-warnings,.vitals-toolbar,.vitals-tabs,.vitals-draft-status,.vitals-gcs,.team-strip,.actor-badge,.flow-extra,.flow-primary-options){background:var(--ui-raised);border-color:var(--ui-line);color:var(--ui-muted)}
+html[data-theme="dark"] :is(.cw-panel,.cw-page-head,.cw-record,.cw-metric,.cw-problems,.cw-survey,.cw-resus-head,.diagnostics,.integrated-assessment,.medication-calculator,.flow-entry,.vitals-tool,.reference-box,.cause,.timer) :is(h1,h2,h3,h4,h5,strong,dt){color:var(--ui-text)}
+html[data-theme="dark"] :is(.cw-panel,.cw-page-head,.cw-record,.cw-metric,.cw-problems,.cw-survey,.cw-resus-head,.diagnostics,.integrated-assessment,.medication-calculator,.flow-entry,.vitals-tool,.reference-box,.cause,.timer) :is(p,small,dd,.diag-path-title,.diag-path-physiology,.diag-path-category,.diag-results-meta,.diag-view-intro,.ass-finding-name,.mc-field>span){color:var(--ui-muted)}
+html[data-theme="dark"] :is(.flow-workspace,.diagnostics,.integrated-assessment,.medication-calculator,.flow-sheet,.modal-body) button:where(:not(.primary):not(.med-card-add):not(.worksheet-complete):not(.stop-cpr)){background:var(--ui-raised);border-color:var(--ui-line);color:var(--ui-text)}
+html[data-theme="dark"] :is(.flow-workspace,.diagnostics,.integrated-assessment,.medication-calculator,.flow-sheet,.modal-body) :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea){background-color:var(--ui-input);border-color:var(--ui-line-strong);color:var(--ui-text)}
+html[data-theme="dark"] :is(.diag-tabs button[aria-pressed="true"],.ass-state-buttons button[aria-pressed="true"],.ass-gates button[aria-pressed="true"],.flow-primary-options button[aria-pressed="true"],.team-chip.selected,.vitals-tabs button.active){background:var(--ui-selected);border-color:var(--ui-accent);color:var(--ui-text);box-shadow:inset 0 -3px var(--ui-accent)}
+html[data-theme="dark"] :is(.worksheet-tabs,.assessment-tabs) :is([aria-current="location"],[aria-current="page"],[aria-selected="true"],[aria-pressed="true"],.active){background:var(--ui-selected);border-color:var(--ui-accent);color:var(--ui-text);box-shadow:inset 0 -3px var(--ui-accent)}
+html[data-theme="dark"] :is(.diag-red-flags,.ass-warning,.mc-weight-error,.stop-cpr){background:var(--ui-danger-bg);border-color:var(--ui-danger);color:var(--ui-danger)}
+html[data-theme="dark"] :is(.diag-red-flags,.ass-warning,.mc-weight-error) :is(h3,h4,p,li){color:var(--ui-danger)}
+html[data-theme="dark"] :is(.diag-limitation,.mc-needs-input,.preset-weight,.erase-warning){background:var(--ui-warning-bg);border-color:var(--ui-warning);color:var(--ui-warning)}
+html[data-theme="dark"] :is(.mc-needs-input,.erase-warning) :is(h3,p,li){color:var(--ui-warning)}
+html[data-theme="dark"] .continuous-vitals .vital-block,html[data-theme="dark"] .continuous-vitals .vitals-gcs{background:var(--ui-surface);border-color:var(--ui-line)}
+html[data-theme="dark"] #patient-weight-basis,html[data-theme="dark"] #preset-basis{color:var(--ui-text);background-color:var(--ui-input);border-color:var(--ui-line-strong);border-top-color:var(--tool-meds);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23aec3cc' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+html[data-theme="dark"] :is(.preset-grid button,.mc-block h3>span,.mc-weight-grid button,.diag-tier-number,.diag-step-number,.cause-letter){background:var(--ui-selected);border-color:var(--ui-accent);color:var(--ui-text)}
+html[data-theme="dark"] :is(.flow-workspace,.flow-sheet,.modal-body) :is(button:disabled,input:disabled,select:disabled,textarea:disabled){background:var(--ui-disabled);border-color:var(--ui-line);color:var(--ui-disabled-text);-webkit-text-fill-color:var(--ui-disabled-text);opacity:1}
+html[data-theme="dark"] table,html[data-theme="dark"] :is(th,td){border-color:var(--ui-line);color:var(--ui-text)}
+html[data-theme="dark"] th{background:var(--ui-raised)}
+html[data-theme="dark"] td{background:var(--ui-surface)}
+html[data-theme="dark"] .event-icon{background:var(--ui-selected);color:var(--ui-muted)}
+html[data-theme="dark"] .event-icon-medication{color:var(--tool-meds)}
+html[data-theme="dark"] .event-icon-heart,html[data-theme="dark"] .event-icon-electrical{color:var(--tool-resus)}
+html[data-theme="dark"] .event-icon-assessment{color:var(--tool-assessment)}
+html[data-theme="dark"] .event-icon-airway,html[data-theme="dark"] .event-icon-access{color:var(--tool-treatment)}
+
+@media(min-width:1100px){.treatment-shortcuts,.treatment-quick-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.worksheet-field-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){
+ :root{--sheet-rail-width:88px}
+ nav.direct-rail button.rail-tool{min-height:66px;padding:9px 3px;font-size:11px}
+ nav.direct-rail button.rail-theme{font-size:11px;min-height:62px}
+ .live-worksheet,.treatment-worksheet{padding:12px}
+ .worksheet-heading h1,.worksheet-head h1,.worksheet-header h1{font-size:22px}
+ .worksheet-tabs :is(a,button),.assessment-tabs :is(a,button){font-size:13px;padding:9px 12px}
+ .worksheet-field-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+ .treatment-shortcut,.treatment-quick-card{padding:13px;min-height:110px}
+ .flow-context{padding:6px 10px}
+ .flow-context .flow-encounter{font-size:14px}
+ .flow-context .flow-save{flex-basis:100%;margin:0;text-align:left}
+}
+@media(max-width:520px){
+ :root{--sheet-rail-width:80px}
+ nav.direct-rail button.rail-tool{font-size:10.5px;min-height:62px;gap:5px}
+ nav.direct-rail .rail-icon svg{width:24px;height:24px}
+ .worksheet-field-grid,.treatment-shortcuts,.treatment-quick-grid{grid-template-columns:minmax(0,1fr)}
+ .worksheet-field.wide{grid-column:auto}
+ .worksheet-footer,.worksheet-actions{padding:9px;gap:9px}
+ .worksheet-footer button,.worksheet-actions button{flex:1 1 auto}
+ .treatment-shortcut,.treatment-quick-card{min-height:100px}
+ .worksheet-section-heading{align-items:flex-start;flex-direction:column;gap:5px}
+ .worksheet-heading h1,.worksheet-head h1,.worksheet-header h1{font-size:20px}
+}
+@media(max-height:560px){nav.direct-rail button.rail-tool{min-height:58px;padding:7px 3px;gap:4px}nav.direct-rail button.rail-theme{min-height:58px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
