@@ -10,7 +10,7 @@ export const workspaceNames=workspaceGroups.flatMap(g=>g.items.map(i=>i[0]));
 const nestedWorkspaces={'Narrative':'Encounter record','Handoff':'Encounter record','Finish details':'Encounter record','H’s & T’s':'Interventions','Post-ROSC':'Interventions','Reference':'Interventions'};
 
 export const generalWorkspaces=['Overview','History','Primary survey','Investigations','Clinical problems','Management','Reassessment','Encounter record'];
-export function isResuscitationWorkspace(tab,cpr={}){return ['Interventions','H’s & T’s','Post-ROSC'].includes(tab)||!!cpr.active||!!cpr.paused;}
+export function isResuscitationWorkspace(tab,cpr={}){return ['Interventions','H’s & T’s','Post-ROSC','Reference'].includes(tab)||!!cpr.active||!!cpr.paused;}
 export function normalizeWorkspace(state,legacy=false){
  const next=workspaceNames.includes(state?.tab)?state.tab:'Overview';
  if(legacy&&next==='Interventions'){
