@@ -122,3 +122,20 @@ dialog.flow-sheet{left:auto;right:var(--sheet-rail-space);top:0;bottom:0;transfo
  .timeline-main .event-name{flex-basis:65%}
 }
 @media(max-height:560px){nav.flow-rail button{min-height:49px;gap:2px;padding:4px 2px}nav.flow-rail button svg{width:21px;height:21px}}
+
+/* Nested worksheet rail */
+:root{--sheet-rail-width:112px}
+nav.flow-rail.nested-rail{gap:4px;overflow-x:hidden;overflow-y:auto;scrollbar-width:thin}
+.rail-group{flex:0 0 auto;width:100%;min-width:0}
+nav.flow-rail .rail-parent{position:relative;min-height:58px;margin:0;gap:3px;padding:6px 3px;font-size:12px;line-height:1.15}
+.rail-chevron{position:absolute;top:5px;right:5px;font-size:12px;color:#78949b;line-height:1}
+.rail-children{display:flex;flex-direction:column;gap:4px;margin:4px 0 5px;padding-left:5px;border-left:2px solid #a6c9c1;min-width:0}
+.rail-children[hidden]{display:none!important}
+nav.flow-rail button.rail-child{min-height:45px;font-size:11px;line-height:1.25;padding:7px 4px;text-align:left;align-items:flex-start;justify-content:center;white-space:normal;overflow-wrap:anywhere;color:#385b65;background:#fff;border:1px solid #d3dfe2;border-radius:5px}
+nav.flow-rail button.rail-child-current{background:#d8efea;border-color:#8cbeb2;color:#145f59;font-weight:750}
+nav.flow-rail .rail-parent[aria-expanded=true]{border-color:#a6c9c1;background:#e8f2f0}
+nav.flow-rail .rail-parent.flow-active{background:#d8efea;border-color:#a9d0c5;color:#135b54}
+nav.flow-rail [data-rail-parent=Resus].flow-active{background:#fae9df;border-color:#e7c5b2;color:#934725}
+@media(max-width:700px){:root{--sheet-rail-width:86px}nav.flow-rail .rail-parent{min-height:53px;font-size:10px}nav.flow-rail button.rail-child{font-size:10px;min-height:44px;padding:6px 3px}}
+@media(max-width:420px){:root{--sheet-rail-width:76px}nav.flow-rail .rail-parent{min-height:50px;font-size:10px}nav.flow-rail button.rail-child{font-size:10px}}
+@media(max-height:560px){nav.flow-rail .rail-parent{min-height:48px}}
