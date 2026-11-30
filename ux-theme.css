@@ -386,6 +386,7 @@ main.sheet-main :is(nav.sheet-jumps,nav.worksheet-tabs,nav.assessment-tabs){bord
 .dictation-tools{display:flex;align-items:center;gap:9px;margin-top:6px;min-width:0}
 .dictation-toggle{flex:0 0 auto;min-height:44px;min-width:80px;padding:8px 11px;font-size:12px;background:var(--ui-raised);color:var(--ui-muted)}
 .dictation-status{margin:0;color:var(--ui-muted);font-size:11px;line-height:1.4;font-weight:400}
+.dictation-hint{margin:6px 0 0;color:var(--ui-muted);font-size:12px;line-height:1.45;font-weight:400}
 .dictation-tools[data-state="listening"] .dictation-toggle,.dictation-tools[data-state="starting"] .dictation-toggle{background:var(--ui-warning-bg);border-color:var(--ui-warning);color:var(--ui-warning);font-weight:700}
 .dictation-tools[data-state="listening"] .dictation-toggle::before{content:"";display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:currentColor}
 .dictation-tools[data-state="error"] .dictation-status{color:var(--ui-danger)}

@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
-import {recordEditorHTML,recordFieldHTML,linkedRecordChoicesHTML,localDateTime,validateEnteredTimes,validateRecordNumbers} from '../record-editor.mjs';
+import {recordEditorHTML,recordFieldHTML,linkedRecordChoicesHTML,localDateTime,validateEnteredTimes,validateRecordNumbers,draftSaveLabel} from '../record-editor.mjs';
+import {formatRecordValue} from '../encounter-workflow.mjs';
+import {timelineEventLabel} from '../timeline-ui.mjs';
 
 test('opening an editor shows empty actual-care time, a source link, and explicit save controls',()=>{
  const event={id:'med-1',type:'Medication',t:100,entered:101,weight:'80',weightBasis:'Measured',mode:'Adult',data:{Drug:'Epinephrine',Status:'Not entered'}};
@@ -16,7 +18,31 @@ test('missing short selections remain unrecorded and stored unfamiliar values ar
  const html=recordFieldHTML({label:'Care status',type:'select',options:['Performed','Not performed']},'');
  assert.match(html,/name="Care status"[^>]*value=""/);assert.match(html,/data-value="" aria-pressed="true"/);
  assert.match(html,/data-value="Performed" aria-pressed="false"/);
+ assert.doesNotMatch(html,/<label>/,'Choice buttons must not inherit the first enclosing label as their accessible name');
  const stored=recordFieldHTML({label:'Support',type:'select',options:['A','B']},'Older value');assert.match(stored,/value="Older value"/);
+});
+test('empty sheets do not claim that an unentered draft has been saved',()=>{
+ assert.equal(draftSaveLabel({hasDraft:false,pending:true}),'New entry');
+ assert.equal(draftSaveLabel({hasDraft:false,fallback:'New set'}),'New set');
+ assert.equal(draftSaveLabel({hasDraft:true,pending:true}),'Saving…');
+ assert.equal(draftSaveLabel({hasDraft:true}),'Draft saved');
+ assert.match(draftSaveLabel({hasDraft:true,conflict:true}),/local save failed/);
+});
+test('handoff wording formats source names and observations without exposing row or record IDs',()=>{
+ const source=readFileSync(new URL('../app.mjs',import.meta.url),'utf8'),start=source.indexOf('function handoffFieldText('),end=source.indexOf('function handoffSummaryHTML(',start),context={formatRecordValue,timelineEventLabel,effective:()=>[{id:'secret-med-id',type:'Medication',t:50,data:{Drug:'Epinephrine'}}],clock:String,api:null};
+ runInNewContext(source.slice(start,end)+'\napi={field:handoffFieldText,text:handoffText};',context);
+ assert.equal(context.api.field({label:'Linked records',value:['secret-med-id']}),'Epinephrine · recorded 50');
+ const value=context.api.field({label:'Attempts',value:[{id:'private-row-id',Result:'Observed response'},{id:'empty-row'}]});
+ assert.match(value,/Observed response/);assert.doesNotMatch(value,/private-row-id|empty-row|id:/);
+});
+test('section highlighting accounts for the sticky navigation and section scroll margin',()=>{
+ const source=readFileSync(new URL('../app.mjs',import.meta.url),'utf8'),start=source.indexOf('function wireSectionHighlighting('),end=source.indexOf('function updateReadyHTML(',start);
+ const sections=[{id:'sheet-vitals',top:-2000},{id:'sheet-vital-trends',top:95}],links=sections.map(section=>({dataset:{sheetSection:section.id},attrs:{},setAttribute(k,v){this.attrs[k]=v;},removeAttribute(k){delete this.attrs[k];},addEventListener(){}}));
+ let observe;
+ const context={document:{querySelectorAll:()=>links,getElementById:id=>{const section=sections.find(item=>item.id===id);return {...section,getBoundingClientRect:()=>({top:section.top,bottom:section.top+400})};}},$:()=>({getBoundingClientRect:()=>({bottom:63})}),IntersectionObserver:class{constructor(callback){observe=callback;}observe(){}},sectionObserver:null,railSection:'',setTimeout,api:null};
+ runInNewContext(source.slice(start,end)+'\napi=wireSectionHighlighting;',context);context.api();
+ assert.equal(links[1].attrs['aria-current'],'location');assert.equal(links[0].attrs['aria-current'],undefined);
+ sections[0].top=90;sections[1].top=700;observe();assert.equal(links[0].attrs['aria-current'],'location');
 });
 test('link choices stay bounded while retaining selected and older searchable records',()=>{
  const records=Array.from({length:150},(_,i)=>({id:'m'+i,type:'Medication',t:i,data:{Drug:i===2?'Rare source':'Drug '+i,Status:'Ordered'}}));

@@ -33,8 +33,10 @@ export function recordFieldHTML(def,value=''){
  else if(type==='select')control=`<select ${attrs}>${options.map(option=>`<option value="${esc(option)}" ${option===actual?'selected':''}>${esc(option||'Not recorded')}</option>`).join('')}</select>`;
  else if(type==='textarea')control=`<textarea ${attrs} rows="3" maxlength="5000">${esc(actual)}</textarea>`;
  else control=`<input ${attrs} type="${type==='number'?'text':type}" ${type==='number'?`inputmode="decimal" data-number="true" ${def.min!==undefined?`data-min="${def.min}"`:''} ${def.max!==undefined?`data-max="${def.max}"`:''}`:''} ${type==='datetime-local'?'step="1"':''} value="${esc(actual)}">`;
- return `<div class="field ${type==='textarea'?'wide':''}" data-editor-field="${esc(label)}"><label><span>${esc(label)}${required?' <b>*</b>':''}</span>${control}</label>${type==='datetime-local'?timeControlsHTML(label):''}<small class="field-error" data-field-error="${esc(label)}" role="alert"></small></div>`;
+ const content=type==='select'&&options.length<=4?`<span class="field-label">${esc(label)}${required?' <b>*</b>':''}</span>${control}`:`<label><span>${esc(label)}${required?' <b>*</b>':''}</span>${control}</label>`;
+ return `<div class="field ${type==='textarea'?'wide':''}" data-editor-field="${esc(label)}">${content}${type==='datetime-local'?timeControlsHTML(label):''}<small class="field-error" data-field-error="${esc(label)}" role="alert"></small></div>`;
 }
+export function draftSaveLabel({hasDraft=false,fallback='New entry',available=true,conflict=false,pending=false}={}){return !hasDraft?fallback:!available?'Needs attention · local saving unavailable':conflict?'Needs attention · local save failed':pending?'Saving…':'Draft saved';}
 export function populatedCount(defs,values){return defs.filter(d=>{const value=values[d.label];return value!==undefined&&value!==null&&String(value).trim()!==''&&!['Not entered','Not recorded','Unknown','Not assessed','Select outcome'].includes(String(value));}).length;}
 export function recordEditorHTML({entry,values={},definitions=[],records=[],clock,saveState='Recorded',attribution='',reference='',closed=false}={}){
  const medication=entry.type==='Medication',label=medication?(values.Drug==='Other'?values['Other drug / fluid']:values.Drug)||'Medication':entry.type;

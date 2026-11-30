@@ -1,6 +1,7 @@
 // Browser speech recognition is an optional draft-input aid, never a record action.
 // Some browser speech services process audio remotely; do not describe this as offline.
 const fallback='Use the microphone on your iPad keyboard to dictate into this field. Review the text before recording.';
+let nextMountId=0;
 const recognizer=env=>env?.SpeechRecognition||env?.webkitSpeechRecognition;
 export const dictationSupported=(env=globalThis)=>typeof recognizer(env)==='function';
 export const dictationFallback=fallback;
@@ -21,11 +22,11 @@ function appendTranscript(target,transcript,env){
 export function createDraftDictation({env=globalThis,onStatus=()=>{},lang}={}){
  let active=null,destroyed=false,sequence=0;
  const status=(state,message,target)=>onStatus({state,message,target});
- const abort=(message='Dictation stopped. Draft text kept.')=>{
+ const abort=(message='Dictation stopped. Draft text kept.',state='idle')=>{
   const session=active;if(!session)return;
   active=null;session.accepting=false;
   try{session.recognition.abort();}catch{/* A service may already have ended. */}
-  status('idle',message,session.target);
+  status(state,message,session.target);
  };
  const stop=({discardPending=false,message}={})=>{
   if(discardPending){abort(message);return;}
@@ -53,7 +54,7 @@ export function createDraftDictation({env=globalThis,onStatus=()=>{},lang}={}){
     const result=results[index];if(!result?.isFinal||session.seen.has(index))continue;
     session.seen.add(index);
     const appended=appendTranscript(target,result[0]?.transcript,env);
-    if(appended==='full'){abort('The field is full. Existing draft text was kept; the last phrase was not added.');return;}
+    if(appended==='full'){abort('The field is full. Existing draft text was kept; the last phrase was not added.','error');return;}
    }
   };
   recognition.onerror=event=>{
@@ -90,14 +91,14 @@ const navigationSelector='[data-tab],a[href],[data-action="worksheet-timeline"],
 /** Add an explicit voice button to each editable textarea. Destroy before rerender. */
 export function mountDictation(root,{env=globalThis,onStatus=()=>{},lang}={}){
  if(!root?.querySelectorAll)return {stop(){},destroy(){}};
- const document=root.ownerDocument||env.document,entries=[],listeners=[],supported=dictationSupported(env);
+ const document=root.ownerDocument||env.document,entries=[],listeners=[],supported=dictationSupported(env),hintId='dictation-hint-'+(++nextMountId);
  let destroyed=false,fallbackShown=false;
  const listen=(node,type,handler,options)=>{node?.addEventListener?.(type,handler,options);listeners.push(()=>node?.removeEventListener?.(type,handler,options));};
  const controller=createDraftDictation({env,lang,onStatus:state=>{
   const entry=entries.find(item=>item.target===state.target);
   if(entry){
    const listening=['starting','listening','stopping'].includes(state.state);
-   entry.tools.dataset.state=state.state;entry.status.textContent=state.message;
+   entry.tools.dataset.state=state.state;entry.status.textContent=state.message;entry.status.hidden=!!entry.button&&!listening&&state.state!=='error';
    if(entry.button){entry.button.textContent=listening?'Stop dictation':'Dictate';entry.button.setAttribute('aria-label',(listening?'Stop dictation for ':'Dictate into ')+(entry.target.getAttribute('aria-label')||entry.target.name||'this draft'));entry.button.setAttribute('aria-pressed',String(listening));entry.button.disabled=state.state==='stopping';}
   }
   onStatus(state);
@@ -116,12 +117,15 @@ export function mountDictation(root,{env=globalThis,onStatus=()=>{},lang}={}){
   if(supported){
    button=document.createElement('button');button.type='button';button.className='dictation-toggle';button.textContent='Dictate';
    button.setAttribute('aria-pressed','false');button.setAttribute('aria-label','Dictate into '+(target.getAttribute('aria-label')||target.name||'this draft'));
+   button.setAttribute('aria-describedby',hintId);
    if(target.id)button.setAttribute('aria-controls',target.id);
    listen(button,'click',event=>{event.preventDefault();if(controller.activeTarget===target)controller.stop();else controller.start(target);});
    tools.appendChild(button);
-   status.textContent="Uses your browser’s speech service. Review text before recording.";
+   status.hidden=true;
   }else{status.textContent=fallback;fallbackShown=true;}
-  tools.appendChild(status);wrapper.appendChild(tools);entries.push({target,anchor,wrapper,tools,status,button});
+  tools.appendChild(status);wrapper.appendChild(tools);
+  if(supported&&!entries.length){const hint=document.createElement('p');hint.className='dictation-hint';hint.id=hintId;hint.textContent="Voice input uses your browser’s speech service. Review the draft.";wrapper.appendChild(hint);}
+  entries.push({target,anchor,wrapper,tools,status,button});
  }
  const stop=()=>controller.abort();
  listen(document,'visibilitychange',()=>{if(document.hidden)stop();});
