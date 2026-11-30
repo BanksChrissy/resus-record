@@ -48,7 +48,7 @@ test('new clinical event types reject empty records and permit explicit limitati
 });
 test('workstation output escapes all user-entered text and keeps plans separate from interventions',()=>{
  const events=[event('Patient history',1,{'Presenting concern':'<script>alert(1)</script>'}),event('Management plan',2,{'Planned care / investigations':'Plan only'}),event('Medication',3,{Drug:'Test drug',Status:'Withheld'})];
- const html=workstationHTML('Overview',base,events,clock);assert.ok(!html.includes('<script>'));assert.ok(html.includes('&lt;script&gt;'));
+ const html=workstationHTML('Overview',base,events,clock);assert.ok(!html.includes('<script>'));assert.ok(html.includes('&lt;script&gt;'));const strip=vitalStripHTML([event('Vitals',4,{'Blood glucose':'<script>bad</script>'})],clock);assert.ok(!strip.includes('<script>'));assert.ok(strip.includes('&lt;script&gt;'));
  const management=workstationHTML('Management',base,events,clock);assert.ok(management.includes('Documented plan'));assert.ok(management.includes('Recorded care'));assert.ok(management.includes('Plan only'));assert.ok(management.includes('Withheld'));
 });
 test('existing saved schema and encounter reset keep old clinical records compatible',()=>{
