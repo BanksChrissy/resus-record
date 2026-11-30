@@ -99,7 +99,8 @@ test('the offline install caches all imported diagnostics assets and bypasses cl
   handlers.install({waitUntil:promise=>{work=promise;}});await work;
   assert.ok(skipped);
   handlers.activate({waitUntil:promise=>{work=promise;}});await work;assert.ok(claimed);
-  const installedVersion=cacheNames.find(name=>name==='resus-shell-v42');
+  const installedVersion=cacheNames.at(-1);
+  assert.match(installedVersion,/^resus-shell-v\d+$/);
   const app=readFileSync(new URL('app.mjs',root),'utf8');
   assert.ok(app.includes(`caches.open('${installedVersion}')`),'app and service worker must agree on cache version');
   const pending=['app.mjs'],seen=new Set();
