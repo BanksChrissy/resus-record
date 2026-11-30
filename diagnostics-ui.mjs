@@ -63,7 +63,7 @@ function listHTML(items, className = '') {
 }
 
 function navigationHTML() {
-  return `<div class="diag-record-links" aria-label="Related record sections"><span>Open record:</span><button type="button" data-diag-navigate="Vitals">Vitals</button><button type="button" data-diag-navigate="Physical assessment">Physical assessment</button><button type="button" data-diag-navigate="Patient weight">Medication reference</button><button type="button" data-diag-navigate="Interventions">Interventions</button></div>`;
+  return `<div class="diag-record-links" aria-label="Related record sections"><span>Open record:</span><button type="button" data-diag-navigate="Vitals">Vitals</button><button type="button" data-diag-navigate="Physical assessment">Physical assessment</button><button type="button" data-diag-navigate="Patient weight">Medication reference</button><button type="button" data-diag-navigate="Interventions">Management</button></div>`;
 }
 
 function tabsHTML(ui) {
@@ -152,7 +152,7 @@ export function diagnosticsHTML({ui = {}, mode = 'Adult', vitals = null} = {}) {
   if (liveRoot?.isConnected) pendingRestore = captureView(liveRoot);
   const current = normalizeUI(ui);
   const normalizedMode = mode === 'Pediatric' ? 'Pediatric' : 'Adult';
-  return `<section class="diagnostics" data-diagnostics-root data-diag-signature="${esc(`${current.view}:${current.selectedId}`)}" aria-label="Diagnostic reference"><div class="diag-heading"><div><h2>Diagnostics</h2><p>Bedside examination → targeted testing → treatment</p></div><span class="diag-mode">${normalizedMode}</span></div>${tabsHTML(current)}${searchHTML(current)}<div class="diag-content" data-diag-content>${contentHTML(current, normalizedMode, vitals)}</div>${navigationHTML()}<p class="diag-reference-note">Clinical reference · Findings stay unknown until assessed and documented.<span>Updated ${esc(diagnosticsUpdated)} · ${diagnosticPathways.length} pathways</span></p></section>`;
+  return `<section class="diagnostics" data-diagnostics-root data-diag-signature="${esc(`${current.view}:${current.selectedId}`)}" aria-label="Diagnostics — focused clinical assessment"><div class="diag-heading"><div><h2>Focused assessment</h2><p>Bedside examination → targeted testing → treatment</p></div><span class="diag-mode">${normalizedMode}</span></div>${tabsHTML(current)}${searchHTML(current)}<div class="diag-content" data-diag-content>${contentHTML(current, normalizedMode, vitals)}</div>${navigationHTML()}<p class="diag-reference-note">Clinical reference · Findings stay unknown until assessed and documented.<span>Updated ${esc(diagnosticsUpdated)} · ${diagnosticPathways.length} pathways</span></p></section>`;
 }
 
 /** Mount after diagnosticsHTML. onStateChange persists state without calling a parent render. */
