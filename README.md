@@ -119,3 +119,9 @@ All 219 chapter titles are bundled. Import the supplied `Resus_Record_Clinical_R
 - Vital entry and treatment actions open temporary sheets, leaving the active assessment intact. The timeline is an in-place overlay. Returning from another workspace restores its last scroll position during the current session.
 - Clinical reference chapters have a separate reader pane/drawer; changing an observation updates the matching list without replacing the observation controls. Alternative references remain accessible and are not ranked.
 - The existing event schema, corrections, medication calculation, local storage and offline bundled reference are retained. The additional inline drafts are local, not recorded events. No clinical inference or prescription is generated.
+
+## Partial medication records
+- To record a new medication entry, only a positive patient weight in kg (up to 500 kg) and an explicit Measured or Estimated basis are required. The encounter weight/basis are reused if known. No drug, dose, route, delivery, or administration status is inferred from blank fields. Document delivered care without delaying indicated treatment.
+- Record immediately and finish later from the timeline or Finish pending entries. Amendments preserve the original timestamp and weight snapshot; later weight changes do not recalculate previously recorded medication data. Partial amendments can be saved independently.
+- The arrest preset flow also requires weight and basis, including fixed adult doses, and supports an explicit Record given / details later action. Calculator and catalog reference values are not automatically recorded as actual administered doses.
+- Unknown or insufficiently documented administrations do not contribute to dose totals; pending entries still appear in the clinical record and PDF. This is documentation, not a validated prescribing or decision-support system.
