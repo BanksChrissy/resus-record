@@ -123,3 +123,16 @@ test('submitting or closing a mounted editor stops capture before a late result 
  button.emit('click');const second=x.instances[1];x.root.emit('close');second.result(['After close']);
  assert.equal(second.aborts,1);assert.equal(x.field.value,'Draft Finalized');mount.destroy();
 });
+
+test('supported fields share one hint and show field status only while listening or on error',()=>{
+ const x=domFixture(),second=x.doc.createElement('textarea');second.value='';second.name='Follow-up';x.root.appendChild(second);
+ const mount=mountDictation(x.root,{env:x.env}),hints=x.root.querySelectorAll('.dictation-hint'),buttons=x.root.querySelectorAll('button'),statuses=x.root.querySelectorAll('.dictation-status');
+ assert.equal(hints.length,1);assert.match(hints[0].textContent,/browser’s speech service/);assert.equal(buttons.length,2);
+ for(const button of buttons)assert.equal(button.getAttribute('aria-describedby'),hints[0].id);
+ assert.ok(statuses.every(status=>status.hidden===true));assert.ok(statuses.every(status=>!status.textContent));
+ buttons[0].emit('click');assert.equal(statuses[0].hidden,false);assert.equal(statuses[1].hidden,true);
+ x.instances[0].onstart();assert.match(statuses[0].textContent,/Listening/);assert.match(buttons[0].getAttribute('aria-label'),/^Stop dictation/);
+ x.instances[0].onend();assert.equal(statuses[0].hidden,true);assert.equal(buttons[0].getAttribute('aria-pressed'),'false');
+ buttons[1].emit('click');x.instances[1].onerror({error:'not-allowed'});assert.equal(statuses[1].hidden,false);assert.match(statuses[1].textContent,/permission/);assert.equal(statuses[0].hidden,true);
+ mount.destroy();assert.equal(x.root.querySelectorAll('.dictation-hint').length,0);assert.equal(x.root.querySelectorAll('.dictation-tools').length,0);assert.equal(x.root.children[0],x.label);assert.equal(x.root.children[1],second);
+});
