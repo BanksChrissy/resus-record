@@ -15,24 +15,27 @@ const order={medication:'Norepinephrine (Levophed)',delivery:'Infusion',dose:'0.
 
 // Execute the production modal's event handlers with a minimal form adapter.
 // This checks integration semantics, not browser layout or accessibility.
-function mount(seed,initialPatient=patient){
-  const saved=[],errors=[],elements={},listeners={};
+function mount(seed,initialPatient=patient,inline=false,priorDraft={}){
+  const saved=[],errors=[],elements={},listeners={},routes=[];
   const form={elements,addEventListener:(type,fn)=>{listeners[type]=fn;}};
   const nodes=Object.fromEntries(['#dose-reference','#med-totals','#volume-reference','#calculator-order-reference'].map(key=>[key,{innerHTML:'',textContent:'',hidden:false}]));
   const copyButton={};
   const f=(label,type='text',options=null,required=false,extra={})=>({label,type,options,required,...extra});
-  const state={run:{Mode:initialPatient.mode,'Weight (kg)':initialPatient.weightKg,'Weight basis':initialPatient.weightBasis},weightDraft:null};
-  const context={seed,state,drugs,doseReference,sources,fmt,volumeFor,formatMedicationNumber,matchingCalculatorSnapshot,medicationOptions,medicationWeightValid,medicationName,medicationPending,normalizeMedicationRecord,prepareMedicationRecord,medicationBolusEligible,medicationUnits,medicationRoutes,Number,Object,String,
-    $:selector=>selector==='#entry-form'?form:selector==='#use-dose'?(nodes['#dose-reference'].innerHTML.includes('id="use-dose"')?copyButton:null):nodes[selector],
+  const state={run:{Mode:initialPatient.mode,'Weight (kg)':initialPatient.weightKg,'Weight basis':initialPatient.weightBasis},weightDraft:null,medEntryDraft:priorDraft,medEntryStartedAt:0};
+  const errorNode={set textContent(value){errors.push(value);}};
+  const query=selector=>selector==='#use-dose'?(nodes['#dose-reference'].innerHTML.includes('Copy to ordered dose')?copyButton:null):nodes[selector];
+  const context={seed,state,inline,drugs,doseReference,sources,fmt,volumeFor,formatMedicationNumber,matchingCalculatorSnapshot,medicationOptions,medicationWeightValid,medicationName,medicationPending,normalizeMedicationRecord,prepareMedicationRecord,medicationBolusEligible,medicationUnits,medicationRoutes,Number,Object,String,
+    $:selector=>selector==='#entry-form'?(inline?null:form):selector==='#med-entry-form'?(inline?form:null):selector==='#med-sheet-error'?errorNode:selector==='#med-sheet-mount'?{querySelector:q=>query(q.replace('#med-inline-','#'))}:query(selector),
     esc:value=>String(value??'').replace(/&/g,'&amp;').replace(/</g,'&lt;'),
     f,sel:(label,options)=>f(label,'select',options),num:(label,extra={})=>f(label,'number',null,false,extra),area:label=>f(label,'textarea'),
-    canRecord:()=>true,effective:()=>[],calculatorPatient:()=>patient,modalContext:{dirty:false},common:()=>'',showDialog:()=>{},
+    canRecord:()=>true,effective:()=>[],calculatorPatient:()=>patient,modalContext:{dirty:false},common:()=>'',showDialog:()=>{},showInlineMedication:()=>{},
+    FormData:class {entries(){return Object.entries(elements).map(([k,v])=>[k,v.value]);}},autosave:()=>{},toast:()=>{},navigateWorkspace:route=>routes.push(route),append:(type,data,t)=>saved.push({type,data,t,weight:state.run['Weight (kg)'],basis:state.run['Weight basis']}),
     inputField:(definition,value)=>{const label={hidden:false};elements[definition.label]={value:String(value??definition.value??definition.options?.[0]??''),options:definition.options,closest:()=>label};return '';},
     formData:()=>Object.fromEntries(Object.entries(elements).map(([key,input])=>[key,input.value])),
     eventTime:()=>123,updatePatientWeight:(weight,basis)=>{state.run['Weight (kg)']=String(Number(weight));state.run['Weight basis']=basis;},complete:(type,data,t)=>saved.push({type,data,t,weight:state.run['Weight (kg)'],basis:state.run['Weight basis']}),fail:error=>errors.push(error.message)
   };
-  runInNewContext(modalSource+'\nopenMedication(seed);',context);
-  return {form,nodes,saved,errors,copyButton,change:()=>listeners.change(),submit:()=>form.onsubmit({preventDefault(){}})};
+  runInNewContext(modalSource+'\nopenMedication(seed,inline);',context);
+  return {state,routes,form,nodes,saved,errors,copyButton,change:()=>listeners.change(),submit:()=>form.onsubmit({preventDefault(){}})};
 }
 
 test('weight and measured/estimated basis are the only required clinical inputs',()=>{
@@ -106,4 +109,21 @@ test('partially known dose details can be saved without units or route',()=>{
  assert.equal(app.saved[0].data.Route,'Not entered');assert.equal(app.saved[0].data['Details status'],'Pending');assert.equal(medicationBolusEligible(app.saved[0].data),false);
  app.form.elements['Dose units'].value='mg';app.form.elements.Route.value='IV';app.submit();
  assert.equal(app.saved[1].data['Details status'],'Added');assert.equal(medicationBolusEligible(app.saved[1].data),true);
+});
+
+test('inline medication sheet retains a partial draft across navigation and returns to timeline when recorded',()=>{
+ const first=mount({},patient,true);
+ first.form.elements.Drug.value='Epinephrine';first.form.elements.Drug.onchange();
+ first.form.elements.Status.value='Administered';first.form.elements['Actual dose / rate'].value='1';first.change();
+ assert.equal(first.saved.length,0);
+ assert.equal(first.state.medEntryDraft.Drug,'Epinephrine');
+ assert.equal(first.state.medEntryDraft['Actual dose / rate'],'1');
+ const restored=mount({},patient,true,first.state.medEntryDraft);
+ assert.equal(restored.form.elements.Drug.value,'Epinephrine');
+ assert.equal(restored.form.elements.Status.value,'Administered');
+ restored.submit();
+ assert.equal(restored.saved.length,1);assert.equal(restored.saved[0].data['Details status'],'Pending');
+ assert.equal(restored.saved[0].data['Weight basis (snapshot)'],'80 kg; Measured');
+ assert.equal(medicationBolusEligible(restored.saved[0].data),false);
+ assert.deepEqual(restored.state.medEntryDraft,{});assert.equal(restored.state.medEntryStartedAt,0);assert.deepEqual(restored.routes,['Timeline']);
 });
