@@ -116,7 +116,7 @@ function mount(ui = {}, mode = 'Adult') {
   const host = new Element('div', {}, document);
   host.parentElement = document.body;
   document.body.children = [host];
-  const state = {ui, documentCalls:[], assessmentCalls:[], navigationCalls:[], changes:[]};
+  const state = {ui, documentCalls:[], assessmentCalls:[], quickRecordCalls:[], navigationCalls:[], changes:[]};
   const render = () => {
     host.innerHTML = diagnosticsHTML({ui:state.ui, mode});
     wireDiagnostics(host, {
@@ -124,6 +124,7 @@ function mount(ui = {}, mode = 'Adult') {
       onStateChange(patch) { state.ui = {...state.ui, ...patch}; state.changes.push(patch); },
       onDocument(value) { state.documentCalls.push(value); },
       onAssessmentDocument(value) { state.assessmentCalls.push(value); },
+      onAssessmentQuickRecord(value) { state.quickRecordCalls.push(value); return 123456; },
       onNavigate(value) { state.navigationCalls.push(value); }
     });
   };
@@ -279,5 +280,40 @@ test('one-tap present, absent, uncertain and not-assessed states persist without
    assert.equal(app.state.ui.assessment.findings['Bilateral crackles'],status||undefined);
   }
   assert.equal(app.state.documentCalls.length,0);assert.equal(app.state.assessmentCalls.length,0);
+ }finally{app.cleanup();}
+});
+
+test('touch observation changes retain control identity and direct recording requires explicit observed findings',()=>{
+ const app=mount({view:'assessment'});
+ try{
+  app.host.querySelector('[data-ass-gate="lower"]').emit('click');
+  const pick=app.host.querySelector('[data-ass-pick="Bilateral crackles:present"]');
+  app.host.querySelector('[data-ass-save]').emit('click');assert.equal(app.state.quickRecordCalls.length,0);
+  pick.emit('click');
+  assert.equal(app.host.querySelector('[data-ass-pick="Bilateral crackles:present"]'),pick);
+  assert.equal(app.state.quickRecordCalls.length,0);
+  app.host.querySelector('[data-ass-chapter="026"]').emit('click');
+  assert.equal(app.state.quickRecordCalls.length,0);
+  assert.equal(app.host.querySelector('[data-ass-pick="Bilateral crackles:present"]'),pick);
+  app.host.querySelector('[data-ass-save]').emit('click');
+  assert.equal(app.state.quickRecordCalls.length,1);
+  assert.equal(app.state.quickRecordCalls[0]['Supporting findings'],'Bilateral crackles');
+  assert.equal(app.state.quickRecordCalls[0]['Assessment status'],'Not assessed');
+  assert.equal(app.state.ui.assessment.recordedAt,123456);
+  app.host.querySelector('[data-ass-save]').emit('click');
+  assert.equal(app.state.quickRecordCalls.length,1);
+ }finally{app.cleanup();}
+});
+test('branch deselection removes only observations exclusive to that branch',()=>{
+ const app=mount({view:'assessment'});
+ try{
+  app.host.querySelector('[data-ass-gate="lower"]').emit('click');
+  app.host.querySelector('[data-ass-gate="chest"]').emit('click');
+  app.host.querySelector('[data-ass-pick="Bilateral crackles:present"]').emit('click');
+  app.host.querySelector('[data-ass-pick="Marked hypertension:absent"]').emit('click');
+  app.host.querySelector('[data-ass-gate="lower"]').emit('click');
+  assert.deepEqual(app.state.ui.assessment.gates,['chest']);
+  assert.equal(app.state.ui.assessment.findings['Bilateral crackles'],undefined);
+  assert.equal(app.state.quickRecordCalls.length,0);
  }finally{app.cleanup();}
 });
