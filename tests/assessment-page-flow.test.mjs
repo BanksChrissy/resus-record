@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {assessmentTools,assessmentToolForType,assessmentToolHTML,normalizeAssessmentTool,updateAssessmentToolControls} from '../assessment-tools.mjs';
-import {effectiveEvents} from '../encounter-workflow.mjs';
-import {timelineEventSummary} from '../timeline-ui.mjs';
+import {effectiveEvents,unfinishedItems} from '../encounter-workflow.mjs';
+import {timelineEventLabel,timelineEventSummary,filterTimelineEvents,eventDetailHTML} from '../timeline-ui.mjs';
 import {validateEnteredTimes,validateRecordNumbers,fieldIssues} from '../record-editor.mjs';
 import {normalizeWorkspace,isResuscitationWorkspace,validateWorkstationEvent} from '../workstation.mjs';
 import {sheetDestination} from '../touch-flow.mjs';
@@ -24,7 +24,7 @@ const production=[
  'effective','append','canRecord','performerControl','recordDefinitions','recordDraftState','updateRecordSaveState',
  'openRecord','captureRecordDraft','flushRecordDraft','flushRecordDrafts','updateChoiceButtons','closeRecordEditor',
  'assessmentNavigationHTML','currentAssessmentRecord','assessmentWorkspaceHTML','openAssessmentPage',
- 'openAssessmentRecord','captureAssessmentDraft','recordAssessmentTool','wireAssessmentTool'
+ 'openAssessmentRecord','captureAssessmentDraft','recordAssessmentTool','wireAssessmentTool','eventIcon','listHTML','handleWorkspaceAction'
 ].map(name=>productionFunction(name)).join('\n')+'\n'+productionFunction('readRecordForm',editor)+'\n'+initialSource+'\n'+initializeSource;
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -70,10 +70,10 @@ function mount({events=[],flowDrafts={},eventDrafts={},vitalsDraft={},savedState
  const f=(label,type='text',options=null,required=false,extra={})=>({label,type,options,required,...extra});
  const store={read:async()=>savedState?{version:1,revision:7,state:structuredClone(savedState)}:null};
  const context={state,assessmentTools,assessmentToolForType,assessmentToolHTML,normalizeAssessmentTool,updateAssessmentToolControls,
-  effectiveEvents,timelineEventSummary,validateRecordNumbers,validateWorkstationEvent,normalizeWorkspace,isResuscitationWorkspace,sheetDestination,
+  effectiveEvents,unfinishedItems,timelineEventLabel,timelineEventSummary,filterTimelineEvents,eventDetailHTML,validateRecordNumbers,validateWorkstationEvent,normalizeWorkspace,isResuscitationWorkspace,sheetDestination,
   validateEnteredTimes:values=>validateEnteredTimes(values,now),
   storageReady:true,storageConflict:false,encounterBusy:false,sessionStore:store,saveMessage:'Saved on this device',savePending:0,saveRevision:0,lastSnapshot:'',
-  recordErrors:new Map(),recordSaveTimer:null,effectiveCache:{source:null,length:-1,value:[]},vitalsEdit:null,fields:{},
+  recordErrors:new Map(),recordSaveTimer:null,effectiveCache:{source:null,length:-1,value:[]},expandedLogEvents:new Set(),vitalsEdit:null,fields:{},
   renderedTab:'Vitals',viewPositions:new Map(),railSection:'',dictationMount:{stop(){stats.stops++;}},
   Date:FixedDate,crypto:{randomUUID:()=>`created-${++nextId}`},structuredClone,
   setTimeout:fn=>{const id=++nextTimer;timers.set(id,fn);return id;},clearTimeout:id=>timers.delete(id),
@@ -97,7 +97,7 @@ function mount({events=[],flowDrafts={},eventDrafts={},vitalsDraft={},savedState
    context.autosave();
   },api:{}
  };
- runInNewContext(production+'\napi={initialize:initializeSession,navigation:assessmentNavigationHTML,workspace:assessmentWorkspaceHTML,page:openAssessmentPage,open:openRecord,current:currentAssessmentRecord,capture:captureAssessmentDraft,record:recordAssessmentTool,flush:flushRecordDraft,flushAll:flushRecordDrafts,effective,close:closeRecordEditor};',context);
+ runInNewContext(production+'\napi={initialize:initializeSession,navigation:assessmentNavigationHTML,workspace:assessmentWorkspaceHTML,page:openAssessmentPage,open:openRecord,current:currentAssessmentRecord,capture:captureAssessmentDraft,record:recordAssessmentTool,flush:flushRecordDraft,flushAll:flushRecordDrafts,effective,close:closeRecordEditor,list:listHTML,action:handleWorkspaceAction};',context);
  return {context,api:context.api,snapshots,messages,routes,errors,stats,timers,
   get state(){return context.state;},get form(){return nodes['#assessment-tool-form'];},get html(){return lastHTML;},get now(){return now;},
   input(values){const form=nodes['#assessment-tool-form'];assert.ok(form,'Assessment form is mounted');for(const [key,value]of Object.entries(values)){if(key==='Linked records'){for(const control of form.controls.filter(c=>c.name===key))control.checked=value.includes(control.value);}else{assert.ok(form.elements.namedItem(key),'Rendered field '+key);form.elements.namedItem(key).value=value;}}form.oninput();},
@@ -148,6 +148,34 @@ test('opening a scale timeline record routes to its own page and New assessment 
  x.api.page('gcs',{fresh:true});assert.equal(x.state.activeRecordId,'');assert.equal(x.form.dataset.recordId,'');assert.equal(x.form.elements['GCS eye'].value,'2 · To pressure');
  assert.equal(x.form.elements['Assessment context'].value,'Separate new examination');assert.deepEqual(x.state.events,before);
  x.api.open(original.id);assert.equal(x.form.elements['GCS eye'].value,'4 · Spontaneous');assert.deepEqual(x.state.flowDrafts['GCS assessment'],draft);assert.deepEqual(x.state.events,before);
+});
+
+test('all five assessment timeline cards open their own recorded page in one action without an expansion step',()=>{
+ const assessments=assessmentTools.map((tool,index)=>({id:'assessment-'+tool.id,type:tool.eventType,t:1000+index,entered:1000+index,data:{'Assessment context':'Recorded '+tool.label+' observation','Assessment time status':'Not recorded'}}));
+ const other=[
+  {id:'vitals-card',type:'Vitals',t:500,data:{'Heart rate (beats/min)':'80'}},
+  {id:'medication-card',type:'Medication',t:600,data:{Drug:'Example medication'}},
+  {id:'treatment-card',type:'Treatment worksheet',t:700,data:{Worksheet:'Procedure','Worksheet status':'In progress'}},
+  {id:'existing-note',type:'Narrative',t:800,data:{Narrative:'Recorded narrative'}}
+ ];
+ const draft={'GCS eye':'2 · To pressure'},x=mount({events:[...other,...assessments],flowDrafts:{'GCS assessment':draft}});
+ x.state.timelineUi={filter:'all',query:'',selectedId:''};x.state.tab='Timeline';
+ const before=structuredClone(x.state.events),html=x.api.list();
+ assert.equal(assessmentTools.length,5);
+ for(const record of assessments){
+  const card=new RegExp('<article\\b[^>]*data-log-event="'+record.id+'"[^>]*>([\\s\\S]*?)<\\/article>').exec(html)?.[1];
+  assert.ok(card,'One-tap card for '+record.type);assert.ok(!card.includes('<details'));assert.ok(!card.includes('<summary'));assert.ok(!card.includes('Open record sheet'));
+  assert.match(card,/class="timeline-summary"/);
+  const button=attrs(/<button\b([^>]*)>/.exec(card)?.[1]||'');
+  assert.equal(button['data-action'],'edit-event');assert.equal(button['data-kind'],record.id);
+  assert.equal(button['aria-label'],'Open '+timelineEventLabel(record)+', '+record.t);
+  assert.equal(x.api.action(button['data-action'],button['data-kind']),true);
+  const tool=assessmentToolForType(record.type);assert.equal(x.state.tab,'Vitals');assert.equal(x.state.assessmentPage,tool.id);assert.equal(x.state.activeRecordId,record.id);
+  assert.equal(x.form.dataset.tool,tool.id);assert.equal(x.form.dataset.recordId,record.id);assert.equal(x.api.current(tool.id).id,record.id);
+ }
+ for(const record of other.slice(0,3))assert.match(html,new RegExp('<article\\b[^>]*data-log-event="'+record.id+'"'));
+ assert.match(html,/<details\b[^>]*data-log-event="existing-note"/);
+ assert.deepEqual(x.state.events,before);assert.deepEqual(x.state.flowDrafts['GCS assessment'],draft);assert.deepEqual(x.messages,[]);
 });
 
 test('scale amendments recalculate then remove stale totals while audit preserves original time, attribution, weight and links',()=>{
