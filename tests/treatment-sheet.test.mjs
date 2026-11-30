@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {treatmentSheetTypes,treatmentSheetDefinitions,treatmentWorksheetFields,treatmentWorksheetSectionId,treatmentWorksheetHasDetails,normalizeTreatmentWorksheet,treatmentHubHTML,treatmentWorksheetHTML,treatmentLinkedRecordChoicesHTML,addTreatmentWorksheetRow,removeTreatmentWorksheetRow,readTreatmentWorksheetForm,treatmentWorksheetTimeValue,treatmentWorksheetValidationIssues,updateTreatmentWorksheetControls} from '../treatment-sheet.mjs';
+import {treatmentSheetTypes,treatmentSheetDefinitions,treatmentSheetCategories,treatmentWorksheetFields,treatmentWorksheetRows,treatmentWorksheetSectionId,treatmentWorksheetHasDetails,normalizeTreatmentWorksheet,treatmentHubHTML,treatmentWorksheetHTML,treatmentLinkedRecordChoicesHTML,addTreatmentWorksheetRow,removeTreatmentWorksheetRow,readTreatmentWorksheetForm,treatmentWorksheetTimeValue,treatmentWorksheetValidationIssues,updateTreatmentWorksheetControls} from '../treatment-sheet.mjs';
 
 const now=new Date('2026-11-30T12:00:00').getTime();
 const normalize=(kind,patch={},original={})=>normalizeTreatmentWorksheet(kind,patch,original,{now});
 const event=(kind,patch={})=>({id:'sheet-1',type:'Treatment worksheet',t:now-10000,data:normalize(kind,patch)});
 
 test('new worksheets record only documentation metadata and unknown actual care where applicable',()=>{
- assert.deepEqual(treatmentSheetTypes,['Intubation','Oxygen/ventilation','Vascular access','Procedure','Management plan','Note']);
+ assert.deepEqual(treatmentSheetTypes,['Intubation','Oxygen/ventilation','Vascular access','Procedure','Management plan','Note','Needle decompression','Defibrillation','Synchronized cardioversion','Transcutaneous pacing','12-lead ECG','Supraglottic airway','Hemorrhage control','Splinting / stabilization']);
  for(const kind of treatmentSheetTypes){
   const data=normalize(kind);
   assert.deepEqual(data,{Worksheet:kind,'Worksheet status':'In progress',...(kind==='Note'?{}:{'Care status':'Not recorded'})});
@@ -360,4 +360,212 @@ test('in-place adaptive updates retain the same entered control and expose its v
  assert.equal(controls[1]['aria-invalid'],'true');
  controls[0].value='Mechanical ventilation';updateTreatmentWorksheetControls(form);
  assert.equal(wrapper.parentElement,core);assert.equal(controls[1].value,'400');assert.equal(errorNode.textContent,'');
+});
+
+test('the hub groups every worksheet once and keeps category jumps above active work',()=>{
+ assert.deepEqual(treatmentSheetCategories.map(category=>[category.label,category.types.length]),[['Cardiac',4],['Airway',3],['Trauma',3],['Access',1],['Other',3]]);
+ const grouped=treatmentSheetCategories.flatMap(category=>category.types);
+ assert.equal(new Set(grouped).size,treatmentSheetTypes.length);
+ assert.deepEqual([...grouped].sort(),[...treatmentSheetTypes].sort());
+ const html=treatmentHubHTML({worksheets:[event('Defibrillation')],clock:()=> '11:59'});
+ assert.ok(html.indexOf('class="treatment-category-jumps"')<html.indexOf('id="treatment-in-progress"'));
+ for(const category of treatmentSheetCategories){
+  assert.ok(html.includes(`href="#treatment-category-${category.id}"`));
+  assert.ok(html.includes(`id="treatment-category-${category.id}" data-category="${category.id}"`));
+  for(const kind of category.types)assert.equal((html.match(new RegExp(`aria-label="Start a new ${kind.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')} worksheet"`,'g'))||[]).length,1,kind);
+ }
+ assert.match(html,/Chest dart/);
+ assert.match(html,/data-kind="Needle decompression"/);
+ assert.match(html,/<strong>12-lead ECG<\/strong><span>Acquisition, interpretation, review and transmission\./);
+ assert.doesNotMatch(html,/<span>New worksheet<\/span>/);
+});
+
+test('all repeat schemas render and serialize their own fields without asserting a performed action',()=>{
+ for(const kind of treatmentSheetTypes){
+  const fieldNames=treatmentWorksheetFields(kind).map(field=>field.label);
+  assert.equal(new Set(fieldNames).size,fieldNames.length,kind+' scalar names');
+  for(const schema of treatmentWorksheetRows(kind)){
+   const labels=schema.fields.map(field=>field.label);
+   assert.equal(new Set(labels).size,labels.length,kind+' '+schema.key+' field names');
+   assert.ok(treatmentSheetDefinitions[kind].sections.some(section=>section.id===schema.section));
+   for(const key of schema.core)assert.ok(labels.includes(key),kind+' core '+key);
+   const raw=addTreatmentWorksheetRow(kind,normalize(kind),schema.key,{id:'row-1'}),data=normalize(kind,raw);
+   assert.deepEqual(data[schema.key],[{id:'row-1'}]);
+   assert.equal(treatmentWorksheetHasDetails(kind,data),false);
+   const html=treatmentWorksheetHTML({kind,data,event:event(kind)});
+   for(const field of schema.fields)assert.ok(html.includes(`name="${schema.key}[row-1][${field.label}]"`),kind+' '+field.label);
+   if(!['Attempts','Reassessments'].includes(schema.key))assert.ok(html.includes(`data-action="add-treatment-row" data-kind="sheet-1" data-row-kind="${schema.key}"`));
+   const entries=[['Worksheet',kind],[`__rows:${schema.key}`,'1'],[`${schema.key}[row-1][id]`,'row-1']];
+   for(const field of schema.fields){
+    const value=field.type==='number'?'1.25':field.type==='datetime-local'?'2026-11-30T11:00':field.type==='select'?field.options.find(Boolean):'Entered '+field.label;
+    entries.push([`${schema.key}[row-1][${field.label}]`,value]);
+   }
+   const parsed=readTreatmentWorksheetForm(entries),roundtrip=normalize(kind,parsed);
+   for(const field of schema.fields)assert.equal(roundtrip[schema.key][0][field.label],parsed[schema.key][0][field.label],kind+' serialized '+field.label);
+   assert.equal(roundtrip['Care status'],'Not recorded');
+   assert.equal(roundtrip['Procedure time'],undefined);assert.equal(roundtrip['Care time'],undefined);
+  }
+ }
+ assert.deepEqual(treatmentWorksheetRows('Intubation').find(row=>row.key==='Attempts').fields.map(field=>field.label),['Time','Operator','Device / technique','Result','Details']);
+});
+
+test('every typed repeated field rejects malformed input and retains a precise raw draft error',()=>{
+ for(const kind of treatmentSheetTypes)for(const schema of treatmentWorksheetRows(kind))for(const field of schema.fields){
+  if(!['number','select','datetime-local'].includes(field.type))continue;
+  const invalid=field.type==='number'?'1e':field.type==='select'?'Assumed finding':'2026-02-30T11:00';
+  const patch={[schema.key]:[{id:'raw-1',[field.label]:invalid}]},snapshot=JSON.stringify(patch);
+  assert.throws(()=>normalize(kind,patch),error=>{
+   assert.ok(treatmentWorksheetValidationIssues(error)[`${schema.key}[raw-1][${field.label}]`],kind+' '+field.label);
+   return true;
+  });
+  assert.equal(JSON.stringify(patch),snapshot);
+  const cleared=normalize(kind,{[schema.key]:[{id:'raw-1',[field.label]:''}]});
+  assert.deepEqual(cleared[schema.key],[{id:'raw-1'}]);
+ }
+});
+
+test('separate electrical deliveries retain actual energy and synchronization without status or time inference',()=>{
+ const kind='Synchronized cardioversion',original={...normalize(kind),
+  'Worksheet created by':'Recorder','Imported metadata':'Retain',
+  Deliveries:[{id:'d1','Delivery status':'Delivered',Time:'2026-11-30T10:00','Energy actually delivered (J)':'100','Synchronization':'Confirmed before delivery','Imported row metadata':'Retain'}]};
+ const patch={Deliveries:[{id:'d1','Energy actually delivered (J)':'',Details:'Amended'},
+  {id:'d2','Delivery status':'Delivered','Energy actually delivered (J)':'500.0','Synchronization':'Uncertain','Pre-delivery rhythm':'Recorded rhythm','Post-delivery rhythm':'Observed rhythm','Pulse / response':'Pulse findings',Waveform:'Biphasic','Pad position':'Recorded placement','Selected energy (J)':'999'}],
+  'Worksheet status':'Completed'};
+ const snapshot=JSON.stringify(original),data=normalize(kind,patch,original);
+ assert.equal(data.Deliveries[0]['Energy actually delivered (J)'],undefined);
+ assert.equal(data.Deliveries[0].Time,'2026-11-30T10:00');
+ assert.equal(data.Deliveries[0]['Imported row metadata'],'Retain');
+ assert.equal(data.Deliveries[1]['Energy actually delivered (J)'],'500');
+ assert.equal(data.Deliveries[1].Time,undefined);
+ assert.equal(data.Deliveries[1].Synchronization,'Uncertain');
+ assert.equal(data.Deliveries[1]['Selected energy (J)'],undefined);
+ assert.equal(data['Care status'],'Not recorded');assert.equal(data['Procedure time'],undefined);
+ assert.equal(data['Worksheet created by'],'Recorder');assert.equal(JSON.stringify(original),snapshot);
+ for(const value of ['0','-1','1e2','0x10','Infinity'])assert.throws(()=>normalize(kind,{Deliveries:[{id:'d','Energy actually delivered (J)':value}]}),/valid/);
+ const defib=normalize('Defibrillation',{Deliveries:[{id:'d1','Energy actually delivered (J)':'200'}]});
+ assert.equal(defib.Deliveries[0]['Delivery status'],undefined);assert.equal(defib.Deliveries[0].Time,undefined);
+ assert.equal(treatmentWorksheetRows('Defibrillation').find(row=>row.key==='Deliveries').fields.some(field=>field.label==='Synchronization'),false);
+ const html=treatmentWorksheetHTML({kind,data,event:event(kind)});
+ assert.match(html,/name="Deliveries\[d2\]\[Synchronization\]"[^>]*disabled/);
+ assert.match(html,/data-action="add-treatment-row"[^>]*data-row-kind="Deliveries"[^>]*disabled/);
+ const removed=removeTreatmentWorksheetRow(kind,data,'Deliveries','d1');
+ assert.deepEqual(removed.Deliveries,[data.Deliveries[1]]);assert.equal(data.Deliveries.length,2);
+ assert.deepEqual(normalize(kind,{Deliveries:[]},data).Deliveries,[]);
+});
+
+test('pacing records actual settings and distinct electrical versus mechanical evidence',()=>{
+ const kind='Transcutaneous pacing',data=normalize(kind,{'Pacing observations':[
+  {id:'p1','Observation type':'Pacing started',Time:'2026-11-30T10:00','Rate (beats/min)':'80','Output (mA)':'70','Electrical capture':'Present','Mechanical capture':'Absent','Mechanical capture / perfusion evidence':'No palpable pulse documented','Tolerance':'Not assessed'},
+  {id:'p2','Observation type':'Settings adjusted','Rate (beats/min)':'80','Output (mA)':'85'},
+  {id:'p3','Observation type':'Pacing stopped',Time:'2026-11-30T10:05','Output (mA)':'0'}
+ ]});
+ assert.equal(data['Pacing observations'][0]['Electrical capture'],'Present');
+ assert.equal(data['Pacing observations'][0]['Mechanical capture'],'Absent');
+ assert.equal(data['Pacing observations'][1].Time,undefined);
+ assert.equal(data['Pacing observations'][2]['Output (mA)'],'0');
+ assert.equal(data['Care status'],'Not recorded');assert.equal(data['Care time'],undefined);
+ for(const key of ['Pacing start time','Pacing stop time'])assert.equal(treatmentWorksheetFields(kind).some(field=>field.label===key),false);
+ const changed=normalize(kind,{'Pacing observations':[{id:'p1','Mechanical capture':'','Output (mA)':'75'},{id:'p2'},{id:'p3'}]},data);
+ assert.equal(changed['Pacing observations'][0]['Mechanical capture'],undefined);
+ assert.equal(changed['Pacing observations'][0]['Electrical capture'],'Present');
+ assert.equal(changed['Pacing observations'][1]['Observation type'],'Settings adjusted');
+});
+
+test('ECG acquisition, interpretation, review and transmission retain independent facts and actual times',()=>{
+ const kind='12-lead ECG',recording={id:'ecg-1','Acquisition status':'Acquired','Acquisition time':'2026-11-30T10:00','Lead configuration':'Right-sided','Lead configuration details':'Recorded leads',
+  'Tracing quality':'Limited','Quality limitations':'Motion artifact','Machine interpretation':'Machine wording','Clinician interpretation':'Independent clinician findings',
+  'Review status':'Reviewed','Reviewed by':'Clinician AB','Review time':'2026-11-30T10:03','Transmission status':'Transmitted','Transmission time':'2026-11-30T10:02',
+  Recipient:'Receiving team','Receipt / acknowledgement':'Receipt confirmed','Notification time':'2026-11-30T10:04','Notified clinician / service':'Clinician CD','Notification details':'Explicit communication',
+  'Tracing / device reference':'Device record 12',Operator:'EF'};
+ const entries=[['Worksheet',kind],['__rows:ECG recordings','1'],...Object.entries(recording).map(([key,value])=>[`ECG recordings[ecg-1][${key}]`,value])];
+ const parsed=readTreatmentWorksheetForm(entries),data=normalize(kind,parsed);
+ assert.deepEqual(data['ECG recordings'],[recording]);assert.equal(data['Care status'],'Not recorded');
+ const partial=normalize(kind,{'ECG recordings':[{id:'ecg-2','Clinician interpretation':'Recorded observation'}]});
+ assert.deepEqual(partial['ECG recordings'],[{id:'ecg-2','Clinician interpretation':'Recorded observation'}]);
+ const edited=normalize(kind,{'ECG recordings':[{id:'ecg-1','Transmission status':'','Transmission time':''}]},data);
+ assert.equal(edited['ECG recordings'][0]['Transmission status'],undefined);
+ assert.equal(edited['ECG recordings'][0]['Transmission time'],undefined);
+ assert.equal(edited['ECG recordings'][0]['Machine interpretation'],'Machine wording');
+ assert.equal(edited['ECG recordings'][0]['Acquisition time'],'2026-11-30T10:00');
+ assert.throws(()=>normalize(kind,{'ECG recordings':[{id:'e','Review time':'2026-11-30T12:01'}]}),/future/);
+ const html=treatmentWorksheetHTML({kind,data,event:event(kind)});
+ const row=html.slice(html.indexOf('data-row-id="ecg-1"'));
+ assert.ok(row.indexOf('name="ECG recordings[ecg-1][Clinician interpretation]"')<row.indexOf('<details'));
+ assert.ok(row.indexOf('name="ECG recordings[ecg-1][Machine interpretation]"')>row.indexOf('<details'));
+ assert.doesNotMatch(html,/data-action="reassess-treatment-sheet"/);
+});
+
+test('needle attempts retain side, site and air release separately from clinical response',()=>{
+ const kind='Needle decompression',data=normalize(kind,{Attempts:[
+  {id:'n1',Time:'2026-11-30T10:00',Side:'Left',Site:'Actual site A','Device / technique':'Recorded catheter','Catheter size / length':'Recorded gauge and cm','Air release':'Observed','Observed response':'Unchanged',Result:'Operator observation','Catheter securement':'Recorded securement',Operator:'AB'},
+  {id:'n2',Side:'Right',Site:'Actual site B','Air release':'Not observed','Observed response':'Mixed / uncertain'}
+ ]});
+ assert.equal(data.Attempts[0]['Air release'],'Observed');assert.equal(data.Attempts[0]['Observed response'],'Unchanged');
+ assert.equal(data.Attempts[1].Time,undefined);assert.equal(data['Care status'],'Not recorded');
+ const html=treatmentWorksheetHTML({kind,data,event:event(kind)});
+ assert.match(html,/Include gauge and length units/);
+ assert.doesNotMatch(html,/Finger thoracostomy|Tube size|Tube depth|Midclavicular|mid-axillary/);
+ assert.throws(()=>normalize(kind,{Attempts:[{id:'n',Side:'Assumed left'}]}),/valid/);
+});
+
+test('supraglottic airway uses device-specific observations without copying endotracheal depth fields',()=>{
+ const kind='Supraglottic airway',entries=[['Worksheet',kind],['__rows:Attempts','1'],['Attempts[s1][id]','s1'],
+  ['Attempts[s1][Device / technique]','Recorded supraglottic device'],['Attempts[s1][Device size]','Manufacturer size'],
+  ['Attempts[s1][ETCO2 (mm Hg)]','30.50'],['Attempts[s1][Waveform capnography]','Uncertain'],['Attempts[s1][Seal / leak]','Leak observed'],['Attempts[s1][Securement]','Recorded securement']];
+ const data=normalize(kind,readTreatmentWorksheetForm(entries));
+ assert.equal(data.Attempts[0]['ETCO2 (mm Hg)'],'30.5');assert.equal(data.Attempts[0]['Device size'],'Manufacturer size');
+ assert.equal(data.Attempts[0].Result,undefined);assert.equal(data.Attempts[0].Time,undefined);
+ const fields=treatmentWorksheetFields(kind).map(field=>field.label);
+ assert.ok(fields.includes('Cuff volume (mL)'));assert.ok(fields.includes('Displacement / device reassessment'));
+ for(const label of ['Tube depth (cm)','Depth landmark','Tube size (mm ID)'])assert.ok(!fields.includes(label));
+ assert.throws(()=>normalize(kind,{Attempts:[{id:'s1','ETCO2 (mm Hg)':'1e'}]}),/valid/);
+});
+
+test('hemorrhage application rows keep each method, device and explicit tourniquet time',()=>{
+ const kind='Hemorrhage control',data=normalize(kind,{'Hemorrhage applications':[
+  {id:'h1',Method:'Direct pressure',Site:'Recorded wound',Time:'2026-11-30T10:00','Bleeding before':'Observed bleeding','Bleeding after':'Continued bleeding'},
+  {id:'h2',Method:'Tourniquet',Side:'Left',Site:'Recorded site','Device / material':'Device A','Tourniquet application time':'2026-11-30T10:02','Distal findings':'No distal pulse documented'}
+ ]});
+ assert.equal(data['Hemorrhage applications'][0]['Tourniquet application time'],undefined);
+ assert.equal(data['Hemorrhage applications'][1].Time,undefined);
+ assert.equal(data['Hemorrhage applications'][1]['Hemostasis observation'],undefined);
+ assert.equal(data['Complication status'],undefined);assert.equal(data['Care status'],'Not recorded');
+ const entries=[['Worksheet',kind],['__rows:Hemorrhage applications','1'],['Hemorrhage applications[h2][id]','h2'],['Hemorrhage applications[h2][Tourniquet application time]',''],['Hemorrhage applications[h2][Bleeding after]','Recorded new observation']];
+ const revised=normalize(kind,readTreatmentWorksheetForm(entries),data);
+ assert.equal(revised['Hemorrhage applications'].length,1);
+ assert.equal(revised['Hemorrhage applications'][0]['Tourniquet application time'],undefined);
+ assert.equal(revised['Hemorrhage applications'][0]['Device / material'],'Device A');
+ assert.equal(revised['Hemorrhage applications'][0]['Bleeding after'],'Recorded new observation');
+});
+
+test('splint findings preserve before and after observations and repeated neurovascular checks',()=>{
+ const kind='Splinting / stabilization',data=normalize(kind,{'Site / side':'Recorded side and limb','Splint / stabilization type':'Recorded type',
+  'Distal pulse / perfusion before':'Observed before','Sensation before':'Reported before','Motor findings before':'Observed movement before',
+  'Application time':'2026-11-30T10:02','Distal pulse / perfusion after':'Observed after','Sensation after':'Reported after','Motor findings after':'Observed movement after',
+  'Adjustment time':'2026-11-30T10:05','Adjustment details':'Actual adjustment',
+  Reassessments:[{id:'s1',Time:'2026-11-30T10:06','Distal pulse / perfusion':'Later findings',Sensation:'Later report','Motor findings':'Later movement','Alignment / skin findings':'Observed skin','Pain / tolerance':'Patient report'}]});
+ assert.equal(data['Distal pulse / perfusion before'],'Observed before');assert.equal(data['Distal pulse / perfusion after'],'Observed after');
+ assert.equal(data.Reassessments[0]['Distal pulse / perfusion'],'Later findings');
+ assert.equal(data['Removal time'],undefined);assert.equal(data['Care status'],'Not recorded');
+ const patch=readTreatmentWorksheetForm([['Worksheet',kind],['__rows:Reassessments','1'],['Reassessments[s1][id]','s1'],['Reassessments[s1][Sensation]','Updated report']]);
+ const edited=normalize(kind,patch,data);
+ assert.equal(edited.Reassessments[0].Sensation,'Updated report');assert.equal(edited.Reassessments[0]['Motor findings'],'Later movement');
+ assert.doesNotMatch(treatmentWorksheetHTML({kind,data:normalize(kind)}),/CSM intact|Normal neurovascular/);
+});
+
+test('source links offer independent assessments and ECG worksheets without copying their findings',()=>{
+ const records=[
+  ...['NIHSS assessment','RACE assessment','Mental status examination','GCS assessment','RASS assessment'].map((type,index)=>({id:'assessment-'+index,type,t:now-index,data:{'Assessment completion':'In progress'}})),
+  {id:'ecg',type:'Treatment worksheet',t:now-10000,data:normalize('12-lead ECG',{'ECG recordings':[{id:'e','Acquisition status':'Acquired'}]})},
+  {id:'self',type:'Treatment worksheet',t:now,data:normalize('Defibrillation')},
+  {id:'voided',type:'Treatment worksheet',t:now,voided:true,data:normalize('12-lead ECG')},
+  {id:'change',type:'Correction',t:now,data:{Target:'ecg'}}
+ ];
+ const html=treatmentLinkedRecordChoicesHTML({records,currentRecord:'self',selected:['ecg'],query:''});
+ for(let i=0;i<5;i++)assert.ok(html.includes(`name="linked-record" value="assessment-${i}"`));
+ assert.match(html,/name="linked-record" value="ecg" checked/);assert.match(html,/12-lead ECG/);
+ for(const id of ['self','voided','change'])assert.ok(!html.includes(`name="linked-record" value="${id}"`));
+ const result=normalize('Defibrillation',{'Linked records':['assessment-0','ecg']});
+ assert.deepEqual(result['Linked records'],['assessment-0','ecg']);
+ assert.equal(result['NIHSS total'],undefined);assert.equal(result['ECG recordings'],undefined);
 });
