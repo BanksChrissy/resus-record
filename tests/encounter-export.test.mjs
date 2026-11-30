@@ -54,3 +54,29 @@ test('handoff PDF includes reviewed wording and source facts without a full time
  assert.ok(!text.includes('Clinical timeline - effective entries'));assert.ok(!text.includes('Amendment audit trail'));
  assert.ok(!text.includes('UNREVIEWED HANDOFF DRAFT'));assert.ok(!text.includes('DRAFT DOSE'));
 });
+
+test('assessment exports preserve distinct exam times, effective scores, original audit and unrecorded raw drafts',async()=>{
+ const state=fixture(),original=event('nihss-source','NIHSS assessment',{'NIHSS total':'8','Assessment context':'OUTDATED SCALE ORIGINAL','Assessment time':'2026-11-30T12:00:00Z','Assessment time status':'Recorded'},time+360000);
+ const replacement={...original.data,'NIHSS total':'2','Assessment context':'LATEST TIMED SCALE EXAM','Assessment time':'2026-11-30T12:04:00Z'};
+ state.events.push(
+  event('legacy-vitals','Vitals',{'GCS total':'13','NIHSS total':'4'},time-60000),
+  event('latest-vitals','Vitals',{'Heart rate (beats/min)':'90'},time+120000),
+  original,
+  {...event('nihss-amendment','Correction',{Reason:'Correct recorded assessment'},time+380000),target:original.id,replacement,correctedTime:original.t,voided:false},
+  event('nihss-late-entry','NIHSS assessment',{'NIHSS total':'7','Assessment context':'OLDER EXAM ENTERED LATER','Assessment time':'2026-11-30T12:01:00Z','Assessment time status':'Recorded'},time+420000),
+  event('nihss-untimed','NIHSS assessment',{'NIHSS total':'9','Assessment context':'UNTIMED SCALE EXAM','Assessment time status':'Not recorded'},time+480000),
+  event('mse-source','Mental status examination',{'Speech':'Explicit MSE speech observation','MSE documentation status':'Complete','Assessment time':'2026-11-30T12:03:00Z'},time+540000)
+ );
+ state.flowDrafts['NIHSS assessment']={'Assessment context':'UNRECORDED SCALE DRAFT','NIHSS total':'1e'};
+ const before=structuredClone(state),clinical=(await render(state,'clinical')).text,full=(await render(state,'full')).text,handoff=(await render(state,'handoff')).text;
+ for(const phrase of ['LATEST TIMED SCALE EXAM','NIHSS total: 2','Assessment time: 2026-11-30T12:04:00Z','UNTIMED SCALE EXAM','Assessment time status: Not recorded','Explicit MSE speech observation']){
+  assert.ok(clinical.includes(phrase),phrase);assert.ok(handoff.includes(phrase),phrase);
+ }
+ assert.ok(clinical.includes('OLDER EXAM ENTERED LATER'));assert.ok(clinical.includes('GCS total: 13'));
+ assert.ok(!clinical.includes('OUTDATED SCALE ORIGINAL'));assert.ok(!clinical.includes('UNRECORDED SCALE DRAFT'));
+ assert.ok(!handoff.includes('OLDER EXAM ENTERED LATER'));assert.ok(!handoff.includes('OUTDATED SCALE ORIGINAL'));assert.ok(!handoff.includes('UNRECORDED SCALE DRAFT'));
+ assert.ok(!handoff.includes('GCS total: 13'),'no score is carried into the latest unrelated vital set');
+ assert.ok(handoff.includes('assessment time not recorded'));assert.ok(handoff.includes('Latest assessment tool records'));
+ for(const phrase of ['Amendment audit trail','OUTDATED SCALE ORIGINAL','Replacement fields:','LATEST TIMED SCALE EXAM','Unrecorded drafts - not clinical facts','UNRECORDED SCALE DRAFT','1e'])assert.ok(full.includes(phrase),phrase);
+ assert.deepEqual(state,before);
+});

@@ -61,13 +61,32 @@ test('right rail opens seven direct tools without dropdowns or a separate reasse
  assert.ok(!app.includes('id="flow-vitals"'));
  assert.ok(!app.includes('data-vitals-pane'));
 });
-test('every clinical vital field appears once on a continuous sheet',()=>{
+test('fresh vital sets contain physiological measurements without duplicate structured examinations',()=>{
  const x=mount({draft:{'Heart rate (beats/min)':'95','Respiratory rate (breaths/min)':'22'}}),html=x.api.html();
- for(const k of [...VITAL_NUMBERS,...Object.keys(GCS_CHOICES),'RASS','Pupils','NIHSS total','RACE total','Blood glucose','Glucose units','Orientation (A&O)','Alertness','Skin / perfusion','Oxygen device','Measurement source','Details','Measured at (optional)']){
+ for(const k of [...VITAL_NUMBERS,'Blood glucose','Glucose units','Skin / perfusion','Oxygen device','Measurement source','Details','Measured at (optional)']){
   assert.equal(html.split('name="'+k.replace(/&/g,'&amp;')+'"').length-1,1,k);
  }
+ for(const k of [...Object.keys(GCS_CHOICES),'RASS','NIHSS total','RACE total','Orientation (A&O)','Alertness','Pupils'])assert.equal(html.split('name="'+k.replace(/&/g,'&amp;')+'"').length-1,0,k);
  assert.equal((html.match(/<form /g)||[]).length,1);
  assert.match(html,/Record vitals/);assert.match(html,/name="Heart rate \(beats\/min\)"[^>]*value="95"/);
+});
+
+test('earlier embedded neurological drafts remain editable and survive new vital edits',()=>{
+ const draft={'Heart rate (beats/min)':'80','NIHSS total':'7','RACE total':'3','Stroke findings / limitations':'Earlier examination','GCS eye':'4 · Spontaneous','GCS verbal':'5 · Oriented','GCS motor':'6 · Obeys commands'},x=mount({draft});
+ assert.match(x.api.html(),/Earlier neurological \/ stroke entries/);
+ for(const k of ['NIHSS total','RACE total','GCS eye','GCS verbal','GCS motor'])assert.equal(x.api.html().split('name="'+k+'"').length-1,1,k);
+ x.api.wire();x.form.values={'Heart rate (beats/min)':'81'};x.form.oninput();
+ assert.equal(x.state.vitalsDraft['NIHSS total'],'7');assert.equal(x.state.vitalsDraft['GCS motor'],'6 · Obeys commands');
+ x.form.onsubmit({preventDefault(){}});
+ assert.equal(x.writes.length,1);assert.equal(x.writes[0].data['NIHSS total'],'7');assert.equal(x.writes[0].data['RACE total'],'3');assert.equal(x.writes[0].data['GCS total'],'15');
+});
+
+test('amending an older vital set retains a total-only GCS and original neurological data',()=>{
+ const old=event('legacy',123,{'Heart rate (beats/min)':'80','GCS total':'14','NIHSS total':'6'}),x=mount({events:[old]});x.api.open('legacy');
+ assert.match(x.api.html(),/Earlier neurological \/ stroke entries/);
+ x.api.wire();x.form.values={'Heart rate (beats/min)':'82'};x.form.oninput();x.form.onsubmit({preventDefault(){}});
+ assert.equal(x.writes.length,1);assert.equal(x.writes[0].target,'legacy');assert.equal(x.writes[0].correctedTime,123);
+ assert.equal(x.writes[0].replacement['GCS total'],'14');assert.equal(x.writes[0].replacement['NIHSS total'],'6');assert.equal(old.data['Heart rate (beats/min)'],'80');
 });
 test('a partial vital set appends one event and returns to timeline',()=>{
  const x=mount({events:[event('old',100,{'SpO2 (%)':'92'})],draft:{'Heart rate (beats/min)':'87'}});

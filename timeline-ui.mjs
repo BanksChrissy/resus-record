@@ -1,4 +1,6 @@
 import {medicationName,medicationPending} from './medication-entry.mjs';
+import {RASS_CHOICES} from './clinical.mjs';
+import {assessmentToolForType,assessmentToolFields,assessmentToolSummary} from './assessment-tools.mjs';
 
 // Presentation only: callers retain the effective audit projection and edit actions.
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -15,13 +17,30 @@ export const timelineFilters=Object.freeze([
  {id:'treatments',label:'Treatments'},{id:'notes',label:'Notes'},{id:'unfinished',label:'Unfinished'}
 ]);
 const filterID=value=>timelineFilters.some(f=>f.id===value)?value:'all';
-const internalKeys=new Set(['Team member ID','Team color','Quick entry','Details status','Details reviewed','Entry method','Entry timing','Recorder initials','Worksheet','Worksheet status','Worksheet created by','Worksheet started','Worksheet completed at','Worksheet reopened at']);
+const internalKeys=new Set(['Team member ID','Team color','Assessment tool ID','Quick entry','Details status','Details reviewed','Entry method','Entry timing','Recorder initials','Worksheet','Worksheet status','Worksheet created by','Worksheet started','Worksheet completed at','Worksheet reopened at']);
 const bookkeeping=key=>internalKeys.has(key)||/^(?:internal |audit |record id$|event id$|source id$|target id$)/i.test(key);
 const rows=value=>Array.isArray(value)?value.filter(row=>row&&typeof row==='object'&&!Array.isArray(row)):[];
 const clinicalEntries=data=>Object.entries(data||{}).filter(([key,value])=>value!==''&&value!==null&&value!==undefined&&!bookkeeping(key)&&key!=='Linked records');
+const assessmentScores={
+ nihss:{field:'NIHSS total',label:'NIHSS',min:0,max:42},
+ race:{field:'RACE total',label:'RACE',min:0,max:9},
+ gcs:{field:'GCS total',label:'GCS',min:3,max:15},
+ rass:{field:'RASS score',label:'RASS',min:-5,max:4}
+};
+function recordedAssessmentScore(toolId,data,legacy=false){
+ const definition=assessmentScores[toolId];if(!definition)return {raw:'',value:null};
+ let raw=text(data?.[definition.field]),numericRaw=raw;
+ if(legacy&&toolId==='rass'&&!raw){
+  const choice=text(data?.RASS);
+  raw=choice;numericRaw=RASS_CHOICES.includes(choice)&&!choice.startsWith('NT')?choice.split(' · ')[0]:choice;
+ }
+ const value=/^[+-]?\d+$/.test(numericRaw)?Number(numericRaw):NaN;
+ return {raw,value:Number.isInteger(value)&&value>=definition.min&&value<=definition.max?value:null};
+}
 
 export function timelineCategory(event={}){
  const type=text(event.type),kind=text(event.data?.Worksheet);
+ if(assessmentToolForType(type))return 'assessments';
  if(type==='Medication')return 'meds';
  if(type==='Narrative'||type==='Note'||kind==='Note'||/Handoff|Debrief|Communication|Run details|Encounter/.test(type))return 'notes';
  if(type==='Treatment worksheet'||/Airway|Vascular|Procedure|Management|Electrical|CPR|Compressor|ROSC|Rearrest/.test(type))return 'treatments';
@@ -32,11 +51,13 @@ export function timelineCategory(event={}){
 export function eventUnfinished(event={}){
  if(event.type==='Medication')return medicationPending(event.data||{});
  if(event.type==='Treatment worksheet')return event.data?.['Worksheet status']!=='Completed';
+ const tool=assessmentToolForType(event.type);if(tool)return !assessmentToolSummary(tool.id,event.data||{}).complete;
  return !!event.data?.['Quick entry']&&event.data?.['Details status']!=='Added';
 }
 
 export function timelineEventLabel(event={}){
  const d=event.data||{},kind=d.Worksheet;
+ const tool=assessmentToolForType(event.type);if(tool)return tool.title;
  if(event.type==='Medication')return medicationName(d)||'Medication · name pending';
  if(kind==='Note'||event.type==='Note')return short(d['Note title']||d.Title||'Clinical note',100);
  if(kind==='Procedure'||event.type==='Vascular access / procedure')return short(d.Procedure||d['Procedure name']||kind||event.type,100);
@@ -49,6 +70,24 @@ export function timelineEventLabel(event={}){
 export function timelineEventSummary(event={}){
  const d=event.data||{},parts=[];
  const add=(key,label='')=>{if(known(d[key]))parts.push((label?label+': ':'')+short(d[key]));};
+ const tool=assessmentToolForType(event.type);
+ if(tool){
+  const definition=assessmentScores[tool.id],score=recordedAssessmentScore(tool.id,d);
+  if(definition){
+   if(score.value!==null)parts.push(definition.label+' '+score.raw+(tool.id==='rass'?'':'/'+definition.max));
+   else if(tool.id==='rass'&&known(d.RASS))parts.push('RASS '+short(d.RASS));
+   else parts.push('Total not recorded');
+  }
+  const omit=new Set(['Assessment tool','Assessment completion','Assessment time','Assessment time status','Time certainty','Performed by','Team role','Missing values','MSE documentation status',...Object.values(assessmentScores).map(s=>s.field)]);
+  const observations=clinicalEntries(d).filter(([key])=>!omit.has(key)&&!(tool.id==='rass'&&key==='RASS'));
+  if(tool.id==='mse'){
+   const domains=new Set(assessmentToolFields('mse').filter(field=>field.domain).map(field=>field.label));
+   observations.sort((a,b)=>Number(domains.has(b[0]))-Number(domains.has(a[0])));
+  }
+  parts.push(...observations.slice(0,tool.id==='mse'?3:1).map(([key,value])=>key+': '+short(displayValue(value),80)));
+  if(eventUnfinished(event))parts.push('Documentation incomplete');
+  return parts.join(' · ');
+ }
  if(event.type==='Medication'){
   parts.push(known(d.Status)?d.Status:'Status pending');
   if(known(d['Actual dose / rate']))parts.push('Actual '+d['Actual dose / rate']+(known(d['Dose units'])?' '+d['Dose units']:''));
@@ -157,7 +196,10 @@ export const trendVariables=Object.freeze([
  {id:'temperature',field:'Temperature (°C)',label:'Temperature',units:['°C']},
  {id:'glucose',field:'Blood glucose',label:'Blood glucose',units:['mg/dL','mmol/L'],unitField:'Glucose units'},
  {id:'pain',field:'Pain (0–10)',label:'Pain score',units:['0–10']},
- {id:'gcs',field:'GCS total',label:'GCS total',units:['points']},
+ {id:'gcs',field:'GCS total',label:'GCS total',units:['points'],assessmentId:'gcs',legacyFields:['GCS total','GCS eye','GCS verbal','GCS motor']},
+ {id:'rass',field:'RASS score',label:'RASS score',units:['points'],assessmentId:'rass',legacyFields:['RASS','RASS score']},
+ {id:'nihss',field:'NIHSS total',label:'NIHSS total',units:['points'],assessmentId:'nihss',legacyFields:['NIHSS total']},
+ {id:'race',field:'RACE total',label:'RACE total',units:['points'],assessmentId:'race',legacyFields:['RACE total']},
  {id:'oxygen-flow',field:'Oxygen flow (L/min)',label:'Oxygen flow',units:['L/min']},
  {id:'capillary-refill',field:'Capillary refill (seconds)',label:'Capillary refill',units:['seconds']}
 ]);
@@ -180,21 +222,27 @@ function intervention(event){
 
 export function vitalTrendModel(events=[],{variable='heart-rate',unit}={}){
  const definition=trendVariables.find(v=>v.id===variable||v.field===variable)||trendVariables[0];
- const vitals=events.filter(e=>e.type==='Vitals'&&!e.voided&&finiteTime(e.t)!==null).slice().sort((a,b)=>a.t-b.t);
- const latestUnit=definition.unitField?[...vitals].reverse().find(e=>known(e.data?.[definition.field])&&definition.units.includes(e.data?.[definition.unitField]))?.data[definition.unitField]:null;
+ const records=events.filter(event=>{
+  if(event.voided||finiteTime(event.t)===null)return false;
+  if(event.type==='Vitals')return !definition.assessmentId||definition.legacyFields.some(key=>known(event.data?.[key]));
+  return !!definition.assessmentId&&assessmentToolForType(event.type)?.id===definition.assessmentId;
+ }).slice().sort((a,b)=>a.t-b.t);
+ const latestUnit=definition.unitField?[...records].reverse().find(e=>known(e.data?.[definition.field])&&definition.units.includes(e.data?.[definition.unitField]))?.data[definition.unitField]:null;
  const selectedUnit=definition.units.includes(unit)?unit:latestUnit||definition.units[0];
- const measurements=vitals.map(event=>{
-  const d=event.data||{},raw=text(d[definition.field]),recordedUnit=definition.unitField?text(d[definition.unitField]):definition.units[0];
-  const numeric=raw!==''&&/^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw)&&Number.isFinite(Number(raw));
-  const timeRecorded=d['Measurement time status']!=='Not recorded';
+ const measurements=records.map(event=>{
+  const d=event.data||{},standalone=event.type!=='Vitals',score=definition.assessmentId?recordedAssessmentScore(definition.assessmentId,d,!standalone):null;
+  const raw=score?score.raw:text(d[definition.field]),recordedUnit=definition.unitField?text(d[definition.unitField]):definition.units[0];
+  const value=score?score.value:raw!==''&&/^-?(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw)&&Number.isFinite(Number(raw))?Number(raw):null,numeric=value!==null;
+  const t=standalone?finiteTime(d['Assessment time']):finiteTime(event.t);
+  const timeRecorded=standalone?d['Assessment time status']!=='Not recorded'&&t!==null:d['Measurement time status']!=='Not recorded';
   const measured=numeric&&recordedUnit===selectedUnit&&timeRecorded;
-  const reason=!timeRecorded?'Measurement time not recorded':!known(raw)?'Not recorded':recordedUnit!==selectedUnit?'Recorded in '+(recordedUnit||'unspecified units'):!numeric?'Recorded as '+raw:'';
-  return {id:event.id,t:timeRecorded?finiteTime(event.t):null,recordedAt:finiteTime(event.entered??event.t),value:measured?Number(raw):null,raw,unit:recordedUnit,measured,timeRecorded,reason,certainty:text(d['Time certainty'])};
- });
+  const timeLabel=standalone?'Assessment time':'Measurement time',reason=!timeRecorded?timeLabel+' not recorded':!known(raw)?'Not recorded':recordedUnit!==selectedUnit?'Recorded in '+(recordedUnit||'unspecified units'):!numeric?'Recorded as '+raw:'';
+  return {id:event.id,t:timeRecorded?t:null,recordedAt:finiteTime(event.entered??event.t),value:measured?value:null,raw,unit:recordedUnit,measured,timeRecorded,timeLabel,sourceLabel:event.type==='Vitals'?'Vital set':timelineEventLabel(event),reason,certainty:text(d['Time certainty'])};
+ }).sort((a,b)=>(a.t??a.recordedAt)-(b.t??b.recordedAt));
  const points=measurements.filter(m=>m.measured),gaps=measurements.filter(m=>m.timeRecorded&&!m.measured),untimedMeasurements=measurements.filter(m=>!m.timeRecorded);
  const times=measurements.filter(m=>m.timeRecorded).map(m=>m.t),domain=times.length?[Math.min(...times),Math.max(...times)]:null;
  const interventions=events.filter(e=>!e.voided).map(intervention).filter(Boolean);
- return {variable:definition.id,label:definition.label,field:definition.field,unit:selectedUnit,units:[...definition.units],measurements,points,gaps,untimedMeasurements,domain,
+ return {variable:definition.id,label:definition.label,field:definition.field,assessment:!!definition.assessmentId,unit:selectedUnit,units:[...definition.units],measurements,points,gaps,untimedMeasurements,domain,
   interventions:domain?interventions.filter(e=>e.t!==null&&e.t>=domain[0]&&e.t<=domain[1]).sort((a,b)=>a.t-b.t):[],
   unplacedInterventions:interventions.filter(e=>e.t===null)};
 }
@@ -211,12 +259,12 @@ export function vitalTrendsHTML({events=[],variable='heart-rate',unit,clock=defa
   const marks=model.interventions.map((event,index)=>`<g class="trend-intervention"><title>${esc(clock(event.t)+' · '+event.label+' · '+event.summary+' · '+event.timeBasis+(event.certainty?' · '+event.certainty:''))}</title><line x1="${n(x(event.t))}" x2="${n(x(event.t))}" y1="24" y2="222"/><text x="${n(x(event.t))}" y="15" text-anchor="middle">${index+1}</text></g>`).join('');
   const dots=model.points.map(point=>`<circle class="trend-point" cx="${n(x(point.t))}" cy="${n(y(point.value))}" r="5" data-measured-value="${esc(point.raw)}" data-event-id="${esc(point.id)}"><title>${esc(clock(point.t)+' · '+point.raw+' '+model.unit+(point.certainty?' · '+point.certainty:''))}</title></circle>`).join('');
   const gaps=model.gaps.map(gap=>`<g class="trend-gap"><title>${esc(clock(gap.t)+' · '+gap.reason)}</title><line x1="${n(x(gap.t)-4)}" x2="${n(x(gap.t)+4)}" y1="230" y2="238"/><line x1="${n(x(gap.t)-4)}" x2="${n(x(gap.t)+4)}" y1="238" y2="230"/></g>`).join('');
-  chart=`<div class="trend-chart"><svg viewBox="0 0 760 280" role="img" aria-labelledby="${id}-title ${id}-description"><title id="${id}-title">${esc(model.label)} (${esc(model.unit)})</title><desc id="${id}-description">${model.points.length} recorded measurements. Each dot is one measured value. No connecting line or interpolation. Crosses mark vital sets without a numeric measurement in the selected unit. Numbered vertical lines mark explicitly documented interventions.</desc>${ticks}${marks}${dots}${gaps}<text class="trend-time" x="64" y="262">${esc(clock(model.domain[0]))}</text><text class="trend-time" x="714" y="262" text-anchor="end">${esc(clock(model.domain[1]))}</text></svg></div>`;
- }else chart=`<div class="trend-empty"><p>No timed numeric ${esc(model.label.toLowerCase())} measurements recorded in ${esc(model.unit)}.</p>${model.gaps.length?'<p>Other vital sets are listed below; missing values are not plotted.</p>':''}</div>`;
+  chart=`<div class="trend-chart"><svg viewBox="0 0 760 280" role="img" aria-labelledby="${id}-title ${id}-description"><title id="${id}-title">${esc(model.label)} (${esc(model.unit)})</title><desc id="${id}-description">${model.points.length} recorded measurements. Each dot is one measured value. No connecting line or interpolation. Crosses mark records without a numeric measurement in the selected unit. Numbered vertical lines mark explicitly documented interventions.</desc>${ticks}${marks}${dots}${gaps}<text class="trend-time" x="64" y="262">${esc(clock(model.domain[0]))}</text><text class="trend-time" x="714" y="262" text-anchor="end">${esc(clock(model.domain[1]))}</text></svg></div>`;
+ }else chart=`<div class="trend-empty"><p>No timed numeric ${esc(model.label.toLowerCase())} measurements recorded in ${esc(model.unit)}.</p>${model.gaps.length?'<p>Other records are listed below; missing values are not plotted.</p>':''}</div>`;
  const markers=model.interventions.length?`<ol class="trend-intervention-list">${model.interventions.map(event=>`<li><button type="button" data-action="open-linked-record" data-kind="${esc(event.id)}"><strong>${esc(clock(event.t))} · ${esc(event.label)}</strong><small>${esc(event.summary)} · ${esc(event.timeBasis)}${event.certainty?' · '+esc(event.certainty):''}</small></button></li>`).join('')}</ol>`:'';
  const unplaced=model.unplacedInterventions.length?`<details class="trend-unplaced"><summary>${model.unplacedInterventions.length} intervention record${model.unplacedInterventions.length===1?'':'s'} without an actual time</summary><p class="muted">These records have no plotted marker because an actual care or administration time has not been entered.</p>${model.unplacedInterventions.map(event=>`<button type="button" data-action="open-linked-record" data-kind="${esc(event.id)}">${esc(event.label)} · ${esc(event.timeBasis)}</button>`).join('')}</details>`:'';
- const untimed=model.untimedMeasurements.length?`<p class="trend-untimed">${model.untimedMeasurements.length} vital set${model.untimedMeasurements.length===1?' has':'s have'} no recorded measurement time. The values remain in the table; they are not placed at the time the record was created.</p>`:'';
- const table=model.measurements.length?`<details class="trend-values"><summary>Recorded values · ${model.measurements.length} vital set${model.measurements.length===1?'':'s'}</summary><div class="trend-table-scroll"><table><caption>${esc(model.label)} · original recorded values</caption><thead><tr><th scope="col">Measurement time</th><th scope="col">Recorded value</th><th scope="col">Plot status</th><th scope="col">Record</th></tr></thead><tbody>${model.measurements.map(point=>`<tr><td>${point.timeRecorded?esc(clock(point.t)):'Not recorded<small>Record created '+esc(clock(point.recordedAt))+'</small>'}${point.timeRecorded&&known(point.certainty)?'<small>'+esc(point.certainty)+'</small>':''}</td><td>${known(point.raw)?esc(point.raw+(point.unit?' '+point.unit:'')):'Not recorded'}</td><td>${point.measured?'Plotted':esc(point.reason)}</td><td><button type="button" data-action="open-linked-record" data-kind="${esc(point.id)}" aria-label="Open vital set recorded at ${esc(clock(point.recordedAt))}">Open</button></td></tr>`).join('')}</tbody></table></div></details>`:'';
+ const untimed=model.untimedMeasurements.length?`<p class="trend-untimed">${model.untimedMeasurements.length} record${model.untimedMeasurements.length===1?' has':'s have'} no recorded ${model.assessment?'assessment or measurement':'measurement'} time. The values remain in the table; they are not placed at the time the record was created.</p>`:'';
+ const table=model.measurements.length?`<details class="trend-values"><summary>Recorded values · ${model.measurements.length} record${model.measurements.length===1?'':'s'}</summary><div class="trend-table-scroll"><table><caption>${esc(model.label)} · original recorded values</caption><thead><tr><th scope="col">${model.assessment?'Observation':'Measurement'} time</th><th scope="col">Recorded value</th><th scope="col">Plot status</th><th scope="col">Record</th></tr></thead><tbody>${model.measurements.map(point=>`<tr><td>${point.timeRecorded?esc(clock(point.t)):'Not recorded<small>Record created '+esc(clock(point.recordedAt))+'</small>'}${model.assessment?'<small>'+esc(point.timeLabel)+'</small>':''}${point.timeRecorded&&known(point.certainty)?'<small>'+esc(point.certainty)+'</small>':''}</td><td>${known(point.raw)?esc(point.raw+(point.unit?' '+point.unit:'')):'Not recorded'}</td><td>${point.measured?'Plotted':esc(point.reason)}</td><td><small>${esc(point.sourceLabel)}</small><button type="button" data-action="open-linked-record" data-kind="${esc(point.id)}" aria-label="Open ${esc(point.sourceLabel)} recorded at ${esc(clock(point.recordedAt))}">Open</button></td></tr>`).join('')}</tbody></table></div></details>`:'';
  return `<section class="vital-trends" data-trends-view><div class="sheet-heading"><div><h2>Recorded trends</h2><p>Measured values and documented interventions over time.</p></div></div>${controls}${chart}<p class="trend-legend"><span><i class="trend-dot-key" aria-hidden="true"></i>Recorded measurement</span><span>× Not recorded in selected units</span><span>┆ Documented intervention</span></p><p class="trend-note">Points are not connected. Units are kept as recorded; no values are carried forward or converted. Intervention timing does not establish a treatment effect.</p>${untimed}${markers}${unplaced}${table}</section>`;
 }
 

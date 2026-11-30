@@ -486,6 +486,51 @@ dialog.encounter-transition::backdrop{background:#081720aa;backdrop-filter:none}
 html[data-theme="dark"] .update-ready button{background:var(--ui-accent);border-color:var(--ui-accent);color:var(--ui-on-accent)}
 html[data-theme="dark"] .update-ready button:disabled{background:var(--ui-disabled);border-color:var(--ui-line);color:var(--ui-disabled-text)}
 
+/* Dedicated neurological and mental-status assessment pages. */
+.assessment-tool-page{--tool-accent:var(--tool-assessment);border-top-color:var(--tool-assessment);min-width:0}
+.assessment-tool-page>.sheet-heading,.assessment-tool-page .sheet-heading{align-items:flex-start}
+.assessment-tool-page .sheet-heading h1{font-size:23px;line-height:1.25}
+.assessment-tool-page .sheet-heading-actions{display:flex;gap:8px;flex-wrap:wrap}
+.assessment-tool-page .sheet-heading-actions button{min-height:44px;padding:9px 12px;font-size:12px}
+.assessment-score-preview{position:sticky;top:calc(70px + env(safe-area-inset-top,0px));z-index:14;display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;margin:12px 0;padding:12px 14px;border:1px solid var(--ui-line-strong);border-left:4px solid var(--tool-assessment);border-radius:7px;background:var(--ui-raised);color:var(--ui-text);box-shadow:0 3px 8px var(--ui-shadow)}
+.assessment-score-preview strong{font-size:17px;line-height:1.4;font-variant-numeric:tabular-nums}
+.assessment-score-preview>span{font-size:12px;line-height:1.5;color:var(--ui-muted)}
+.assessment-score-preview[data-complete="false"]{border-left-color:var(--ui-warning)}
+.assessment-score-preview[data-complete="false"] strong{color:var(--ui-warning)}
+.assessment-tool-instructions{margin:12px 0 16px;padding:0 12px;border:1px solid var(--ui-line);border-radius:7px;background:var(--ui-raised)}
+.assessment-tool-instructions>summary{min-height:46px;padding:12px 0;color:var(--ui-text);font-size:13px;font-weight:650;cursor:pointer}
+.assessment-tool-instructions p{margin:0 0 10px;color:var(--ui-muted);font-size:13px;line-height:1.55}
+.assessment-tool-sources{display:flex;gap:6px 12px;flex-wrap:wrap;padding-bottom:8px}
+.assessment-tool-sources a{display:inline-flex;align-items:center;min-height:44px;max-width:100%;padding:7px 0;font-size:12px;line-height:1.45;color:var(--ui-link);overflow-wrap:anywhere}
+.assessment-tool-fields{min-inline-size:0;min-width:0;margin:0;padding:0;border:0}
+.assessment-tool-time{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;margin:12px 0 18px}
+.assessment-score-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+.assessment-tool-item{min-width:0;padding:13px;border:1px solid var(--ui-line);border-radius:7px;background:var(--ui-surface)}
+.assessment-tool-item .field{margin:0}
+.assessment-tool-item :is(.field-label,label>span){font-size:14px;font-weight:700;line-height:1.45;color:var(--ui-text)}
+.assessment-tool-item .field-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.assessment-tool-item .field-choices button{min-height:46px;min-width:0;padding:9px;font-size:12px;white-space:normal;line-height:1.4;text-align:left}
+.assessment-item-hint,.assessment-branch-note{margin:8px 0 0;color:var(--ui-muted);font-size:12px;line-height:1.5}
+.assessment-untestable-reason{margin-top:10px;padding-top:10px;border-top:1px solid var(--ui-line)}
+.assessment-untestable-reason .field textarea{min-height:80px}
+.assessment-race-side{margin:16px 0;padding:13px;border:1px solid var(--ui-line);border-left:3px solid var(--tool-assessment);border-radius:7px;background:var(--ui-raised)}
+.assessment-branch-note{padding:12px;border:1px dashed var(--ui-line-strong);border-radius:7px;background:var(--ui-raised)}
+.assessment-domain-section{padding:15px 0;border-top:1px solid var(--ui-line);scroll-margin-top:150px}
+.assessment-domain-section>h2{margin:0 0 12px;font-size:17px;line-height:1.4;color:var(--ui-text)}
+.assessment-domain-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.assessment-domain-grid>.field.wide{grid-column:auto}
+.assessment-tool-context .form-grid{margin-top:8px}
+.assessment-tool-footer{margin-top:18px}
+.assessment-developmental-note{font-size:13px;line-height:1.5}
+.assessment-previous{margin:16px 0}
+.assessment-previous>h2,.assessment-previous>h3{font-size:16px;margin:0 0 10px;color:var(--ui-text)}
+.assessment-previous article{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:8px 0;padding:11px 12px;border:1px solid var(--ui-line);border-radius:7px;background:var(--ui-surface);color:var(--ui-text)}
+.assessment-previous article>div{flex:1;min-width:0}
+.assessment-previous button{min-height:46px;padding:9px 12px;text-align:left;font-size:13px}
+.assessment-previous small,.assessment-previous time{display:block;margin-top:4px;color:var(--ui-muted);font-size:12px;line-height:1.45}
+@media(max-width:700px){.assessment-score-grid,.assessment-domain-grid,.assessment-tool-time{grid-template-columns:minmax(0,1fr)}.assessment-score-preview{padding:10px 12px}.assessment-score-preview strong{font-size:16px}.assessment-tool-page .sheet-heading h1{font-size:21px}}
+@media(max-height:500px){.assessment-score-preview{position:static;box-shadow:none}}
+
 @media(max-width:700px){
  .timeline-controls{padding:10px}
  .timeline-filters button{padding:9px 10px;font-size:12px}

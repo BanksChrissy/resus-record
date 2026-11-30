@@ -1,6 +1,7 @@
 import {medicationName,medicationPending} from './medication-entry.mjs';
 import {gates,normalizeAssessment} from './assessment-data.mjs';
 import {activeObservationCount,observationSignature} from './touch-flow.mjs';
+import {assessmentTools,assessmentToolForType,assessmentToolSummary} from './assessment-tools.mjs';
 
 // These helpers describe documentation. They never supply a clinical finding,
 // administration status, result, operator or treatment time.
@@ -47,7 +48,7 @@ function eventTitle(event){
  return event.type==='Medication'?(medicationName(data)||'Medication'):
   event.type==='Treatment worksheet'?(data.Worksheet||'Treatment')+' worksheet':
   event.type==='Lab / investigation'?(data['Test / investigation']||'Investigation'):
-  event.type==='Vitals'?'Vital set':event.type;
+  event.type==='Vitals'?'Vital set':assessmentToolForType(event.type)?.title||event.type;
 }
 function eventAction(event){return event.type==='Medication'?'edit-med-event':event.type==='Treatment worksheet'?'open-treatment-sheet':event.type==='Vitals'?'edit-vitals':'edit-event';}
 function medicationReason(data){
@@ -95,14 +96,21 @@ export function unfinishedItems(state={},events=effectiveEvents(state.events||[]
   add(item,{eventId:event.id,data:event.data,drafts:draftSources,reason:item.reason});
  }
  for(const event of events){
-  const data=event.data||{};
+  const data=event.data||{},tool=assessmentToolForType(event.type);
   if(event.type==='Medication'&&medicationPending(data))addEvent(event,medicationReason(data));
   else if(event.type==='Treatment worksheet'&&data['Worksheet status']!=='Completed')addEvent(event,'Worksheet documentation is still in progress.');
+  else if(tool&&!assessmentToolSummary(tool.id,data).complete)addEvent(event,'Assessment documentation is incomplete.',{extra:{toolId:tool.id}});
   else if(event.type==='Lab / investigation'){
    const reason=investigationReason(data);if(reason)addEvent(event,reason);
   }else if(data['Quick entry']&&data['Details status']!=='Added')addEvent(event,'This recorded quick event still needs its known details reviewed.');
  }
  for(const [formType,draft] of Object.entries(state.flowDrafts||{})){
+  const tool=assessmentToolForType(formType);
+  if(tool){
+   const entered=Object.fromEntries(Object.entries(draft||{}).filter(([key,value])=>!['Assessment tool','Assessment tool ID','Assessment completion','Assessment time status','Time certainty','Missing values','Recorder initials','Team member'].includes(key)&&!(key==='MSE documentation status'&&value==='In progress')));
+   if(meaningful(entered))add({id:'flow:'+formType,kind:'draft',title:tool.label+' draft',reason:'Saved assessment entries have not been recorded in the timeline.',action:'open-assessment-draft',formType,toolId:tool.id,tab:'Vitals',section:'sheet-assessment-'+tool.id,draft:true,recorded:false},draft);
+   continue;
+  }
   const isChanged=formType==='Run details'?changed(draft,state.run||{}):meaningful(draft);
   if(!isChanged)continue;
   const [tab,section,title]=flowDestinations[formType]||['Encounter record','sheet-pending',formType];
@@ -146,7 +154,7 @@ export function acknowledgeUnfinished(state,id,reason,at=Date.now()){
  return {...state.unfinishedAcknowledgements,[id]:{fingerprint:item.fingerprint,reason:String(reason).trim(),at}};
 }
 
-const internalFields=new Set(['Team member ID','Team color','Documenter ID','Quick entry','Details status','Details reviewed','Entry method','Missing values']);
+const internalFields=new Set(['Team member ID','Team color','Documenter ID','Assessment tool ID','Quick entry','Details status','Details reviewed','Entry method','Missing values']);
 export function clinicalDataEntries(data={}, {includeInternal=false}={}){
  return Object.entries(data).filter(([key,value])=>present(value)&&(includeInternal||(!internalFields.has(key)&&!key.startsWith('_'))));
 }
@@ -160,12 +168,21 @@ function handoffItem(event,label=eventTitle(event),keys=null){
  const entries=clinicalDataEntries(event.data).filter(([key])=>!keys||keys.includes(key));
  return {sourceId:event.id,sourceIds:[event.id],time:event.t,label,fields:entries.map(([key,value])=>({label:key,value:structuredClone(value)}))};
 }
+function assessmentTime(event){
+ const data=event.data||{},raw=data['Assessment time'];
+ if(!present(raw)||data['Assessment time status']==='Not recorded')return null;
+ const value=new Date(raw).getTime();return Number.isFinite(value)?value:null;
+}
 export function buildHandoffSummary(state={},events=effectiveEvents(state.events||[])){
  const sections=[],latest=type=>events.filter(event=>event.type===type).at(-1);
  const add=(id,title,items)=>{if(items.length)sections.push({id,title,items});};
  const history=latest('Patient history');if(history)add('presentation','Recorded presentation / history',[handoffItem(history,'History',['Presenting concern','History of present illness','Onset / progression / provoking or relieving factors','Relevant medical / surgical history','Medications','Allergies / reactions','History limitations','Information source'])]);
  const primary=latest('Primary survey');if(primary)add('primary','Latest primary survey',[handoffItem(primary)]);
  const vitals=latest('Vitals');if(vitals)add('vitals','Latest measured observations',[handoffItem(vitals,'Vital set')]);
+ add('assessment-tools','Latest assessment tool records',assessmentTools.flatMap(tool=>{
+  const records=events.filter(event=>event.type===tool.eventType),timed=records.filter(event=>assessmentTime(event)!==null).sort((a,b)=>assessmentTime(a)-assessmentTime(b)||a.t-b.t).at(-1),untimed=records.filter(event=>assessmentTime(event)===null).at(-1);
+  return [timed,untimed].filter(Boolean).map(event=>({...handoffItem(event,tool.title+(event===untimed?' · assessment time not recorded':'')),timeLabel:'Recorded',assessmentTime:assessmentTime(event)}));
+ }));
  const assessments=new Map();for(const event of events)if(event.type==='Diagnostic assessment')assessments.set(String(event.data['Pathway reviewed']||event.id),event);
  add('assessments','Recorded clinical assessments',[...assessments.values()].map(event=>handoffItem(event)));
  const problems=new Map();for(const event of events)if(event.type==='Clinical problem')problems.set(String(event.data['Problem / working differential']||event.id).toLowerCase(),event);

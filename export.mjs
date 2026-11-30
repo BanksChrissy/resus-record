@@ -79,7 +79,7 @@ export async function exportPDF(state,events=effectiveEvents(state.events||[]),{
  for(const section of summarySections){
   room(65);await text(section.title,{size:12,font:bold,gap:7});
   for(const item of section.items){
-   room(42);await text(`[${sourceNumbers.get(item.sourceId)||item.sourceId}] ${item.label} | ${stamp(item.time)}`,{font:bold,size:9});
+   room(42);await text(`[${sourceNumbers.get(item.sourceId)||item.sourceId}] ${item.label} | ${item.timeLabel||'Recorded'} ${stamp(item.time)}`,{font:bold,size:9});
    await dataRows(Object.fromEntries(item.fields.map(field=>[field.label,field.value])),{includeInternal:false});y-=3;
   }
  }
