@@ -7,7 +7,7 @@ export function validateSaved(record){
  return record;
 }
 export function freshRun(previous,blank){
- return {...blank,team:structuredClone(previous.team),collapsed:!!previous.collapsed,run:{...blank.run,'Recorder initials':previous.run['Recorder initials']||''}};
+ return {...blank,preferences:{...blank.preferences,...previous.preferences},team:structuredClone(previous.team),collapsed:!!previous.collapsed,run:{...blank.run,'Recorder initials':previous.run['Recorder initials']||''}};
 }
 export async function openSessionStore(){
  const db=await new Promise((resolve,reject)=>{

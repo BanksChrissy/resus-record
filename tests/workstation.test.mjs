@@ -52,10 +52,11 @@ test('workstation output escapes all user-entered text and keeps plans separate 
  const management=workstationHTML('Management',base,events,clock);assert.ok(management.includes('Documented plan'));assert.ok(management.includes('Recorded care'));assert.ok(management.includes('Plan only'));assert.ok(management.includes('Withheld'));
 });
 test('existing saved schema and encounter reset keep old clinical records compatible',()=>{
- const saved={version:1,revision:5,state:{...base,events:[event('Vitals',10,{'SpO2 (%)':'94'})],team:[]}};
+ const saved={version:1,revision:5,state:{...base,preferences:{theme:'dark'},worksheetDrafts:{old:{'Clinical note':'Previous encounter'}},activeTreatmentSheet:'old',events:[event('Vitals',10,{'SpO2 (%)':'94'})],team:[]}};
  assert.equal(validateSaved(saved),saved);
- const next=freshRun(saved.state,{...base,tab:'Overview',workstationVersion:2,diagnosticsUi:{view:'assessment'}});
+ const next=freshRun(saved.state,{...base,preferences:{theme:'system'},worksheetDrafts:{},activeTreatmentSheet:'',tab:'Overview',workstationVersion:2,diagnosticsUi:{view:'assessment'}});
  assert.deepEqual(next.events,[]);assert.equal(next.tab,'Overview');assert.equal(next.workstationVersion,2);
+ assert.equal(next.preferences.theme,'dark');assert.deepEqual(next.worksheetDrafts,{});assert.equal(next.activeTreatmentSheet,'');
 });
 test('all 219 complete chapters load from bundled assets with matching cache coverage',async()=>{
  const prior=globalThis.fetch;
@@ -73,5 +74,6 @@ test('all 219 complete chapters load from bundled assets with matching cache cov
   assert.ok(appCache,'Application declares a versioned offline cache');
   assert.ok(workerCache,'Service worker declares a versioned offline cache');
   assert.equal(appCache,workerCache,'Application readiness checks use the current service-worker cache');
+  for(const asset of ['./ux-theme.css','./treatment-sheet.mjs']){assert.ok(sw.includes(asset));assert.ok(app.includes(asset));}
  }finally{globalThis.fetch=prior;}
 });
