@@ -1,20 +1,32 @@
 # Clinical Workstation (formerly Resus Record)
 
-Tablet-first clinical encounter assessment, reasoning, management, reassessment and documentation. The original resuscitation controls are retained as a dedicated workspace, not the default. The app remains static and local-first, with a single autosaved encounter and client-generated PDF export. Clinical data stays out of the service-worker cache.
+Tablet-first clinical encounter assessment, reasoning, management, reassessment and documentation. The original resuscitation controls are retained as a dedicated workspace, not the default. The app remains static and local-first, with an autosaved active encounter, recoverable local archives, editable JSON backups, and client-generated PDFs. Clinical data stays out of the service-worker cache.
 
 ## Current touch workflow (November 30, 2026)
 
-The right rail contains seven direct tools: **Timeline, Workup, Assessment, Meds, Treatment, Record, and Resus**. Section shortcuts live at the top of the relevant sheet. Assessment includes **Vitals, Reassessment, and Trends**; there is no separate Recheck tool. Workup contains history, examination, tests, and clinical problems. Record has top shortcuts for overview, encounter details, narrative, disposition, pending entries, debrief, and export.
+The right rail contains seven direct tools: **Timeline, Workup, Assessment, Meds, Treatment, Record, and Resus**. Section shortcuts live at the top of the relevant sheet. Assessment includes **Vitals, Reassessment, and Trends**; there is no separate Recheck tool. Workup contains history, examination, tests, and clinical problems. Record has top shortcuts for overview, encounter details, narrative, disposition, handoff, unfinished work, debrief, and export.
 
-**Meds** opens the shared weight setup and compact medication library, with the dose calculator available at the top. Selecting a medication card creates its pending timeline event; selecting that event opens the medication details form. The existing weight snapshot, explicit administration status, and audit behavior are retained.
+**Meds** opens the shared weight setup and compact medication library, with the dose calculator available at the top. Selecting a medication card creates its pending timeline event; selecting that event opens its continuous medication sheet. Pins keep selected cards at the top in a stable user-chosen order. The existing weight snapshot, explicit administration status, and audit behavior are retained.
 
 **Treatment** offers Intubation, Oxygen/ventilation, Vascular access, Procedure, Management plan, and Note. Selecting a shortcut starts one worksheet in the timeline and opens its live editor. An in-progress worksheet resumes on repeated selection; **New worksheet** starts a separate one deliberately. Intubation has preparation, attempt/device, confirmation, and ventilation/reassessment sections, each reachable from the top strip.
 
 Treatment fields save as they are edited. Raw drafts persist immediately; validated changes are applied through audit corrections after a short pause or when leaving a field. Navigation, backgrounding, and export flush pending changes. Original worksheet timestamps and creator snapshots remain intact; actual care time and operator are optional, separate fields. **Complete documentation** changes only documentation status. Care status remains **Not recorded** unless explicitly entered. Completed worksheets can be reopened for amendment, including after encounter closure; starting a new worksheet requires an open encounter. Removing a worksheet preserves the original and correction history in the PDF audit.
 
-Unfinished treatment worksheets appear with other pending entries. Saved treatment drafts from the previous layout remain available in a recovery section until recorded. PDF export includes the latest validated worksheet fields, documentation status, and audit history, and distinguishes worksheet start time from actual care time.
+Unfinished treatment worksheets appear with other pending entries. Saved treatment drafts from the previous layout remain available in a recovery section until recorded. Clinical PDF export includes the latest validated fields and unresolved documentation. Full audit export additionally includes original records, corrections, and clearly labelled unrecorded drafts. Both distinguish record creation from actual care time.
 
-The rail's **Night mode / Light mode** switch changes appearance without rebuilding the open form. Initial appearance follows the device preference; an explicit selection persists across reloads and new encounters. Distinct tool colors, selected-state markers, visible labels, touch-sized controls, safe-area spacing, and horizontally scrollable section shortcuts support tablet use. The save indicator stays in its saving state until the latest queued snapshot is written. Offline shell v40 includes the new appearance and worksheet files.
+The rail's **Night mode / Light mode** switch changes appearance without rebuilding the open form. Initial appearance follows the device preference; an explicit selection persists across reloads and new encounters. Distinct tool colors, selected-state markers, visible labels, touch-sized controls, safe-area spacing, and horizontally scrollable section shortcuts support tablet use. The save indicator stays in its saving state until the latest queued snapshot is written. Offline shell v41 includes all workflow modules. Subsequent releases offer **Save drafts & update**; the current form is saved before activation and reload.
+
+## Continuous record and recovery update (November 30, 2026)
+
+Medication and recorded Workup entries open continuous editors. Valid edits create audit amendments; incomplete numeric or time inputs remain recoverable raw drafts with errors beside the affected field. Vitals amendments persist separately from a new unsubmitted vital set. The shared unfinished list includes recorded omissions, saved forms, selected focused findings, unreviewed handoff wording, and requested/collected/unreviewed investigations. Closing or exporting uses that same list and permits an explicit reason for leaving documentation incomplete.
+
+Treatment sheets adapt their core fields to the selected support method. Additional fields retain populated values and show counts. Attempts and reassessments append independent rows with optional time, attribution, device and result; earlier scalar records remain available. Source links connect medication, vital and investigation records without copying or re-timestamping their facts. Reassess opens a linked draft requiring an explicit record action.
+
+Timeline filters and search preserve state when returning from an editor. The first 100 matching events are rendered, with deliberate access to older matches. Internal identifiers and revision metadata sit under Record history. Trends plot only measured numeric points in their recorded units, show gaps, and use explicitly recorded care times for new intervention markers. New untimed measurements and administrations remain unplaced; legacy time interpretation is retained.
+
+Record offers a factual handoff with source links, editable wording and explicit review before recording. Clinical, handoff and full-audit PDFs serve separate review needs. Dictation requires explicit Start/Stop, appends final words to drafts only, and never records a clinical event; browser speech support and connectivity vary. Unsupported browsers show native keyboard-dictation guidance.
+
+Effective events are projected with a single correction lookup pass. Pending IndexedDB writes coalesce to the newest snapshot, and link pickers render selected records plus 40 recent or matching sources. Full audit data is retained. Active CPR uses a compact status outside the dedicated Resus tool.
 
 ## Clinical scope
 
@@ -26,7 +38,7 @@ Dose and energy calculations are references, never automatic orders or administr
 
 Load the app online and wait for **Offline ready**. The app then works without internet, including PDF export. Source links require internet. Browser storage eviction can remove the cached app. No patient identifier fields are provided. Free-text entries must remain non-identifying; the app cannot guarantee their contents.
 
-Recorded run data, inline drafts, team roster and display preferences are autosaved in IndexedDB on this device. Reopening restores the saved encounter. New runs retain roster and display preferences but clear clinical data and weight. Storage failures and conflicting tabs show a warning; export PDF as the lasting record. Unsubmitted modal forms are not saved. Clearing browser data or browser eviction can remove the local copy. Timers are foreground visual reminders; device sleep or browser suspension can delay display. Wake lock is requested where supported.
+Recorded run data, inline drafts, team roster and display preferences are autosaved in IndexedDB on this device. Reopening restores the saved encounter. New runs retain roster and display preferences but clear clinical data and weight. Storage failures and conflicting tabs show the save failure. Raw edits remain available in memory for an editable backup or PDF export. Saved clinical dialog drafts, medication amendments, vital amendments, treatment edits, focused findings, narrative and handoff wording are recoverable through **Unfinished work**. Clearing browser data or browser eviction can remove the local copy. Timers are foreground visual reminders; device sleep or browser suspension can delay display. Wake lock is requested where supported.
 
 ## Local development
 
@@ -44,7 +56,7 @@ CPR start, pause, resume and stop, ROSC, rearrest and compressor changes log at 
 
 Add staff names / initials with colors under Add team. Select the person who performed the action in the persistent team strip; each form can override the performer for that entry. The recorder remains separate. Event names and colors are snapshots, so renaming or removing a teammate does not rewrite historical attribution. The PDF includes the roster, color markers, names and amendment history. Roster and recorded run data survive reload in the same browser profile.
 
-The updated service worker activates the new application shell without automatically reloading an open run. Before upgrading from a version without autosave, export any active run. Once autosave is active, wait for Saved on this device before leaving.
+The service worker stages future releases and offers an explicit save-and-update action. A one-time migration from older shells enables that update interface. Wait for Saved on this device before leaving an encounter.
 
 ## Rapid entry update
 
@@ -62,7 +74,7 @@ Sources checked: https://cpr.heart.org/-/media/CPR-Files/CPR-Guidelines-Files/20
 
 ## Clear everything
 
-The header has a large red confirmation dialog requiring an acknowledgement checkbox and a final erase action. It atomically replaces the saved state with a blank run and empty roster/preferences; already-downloaded PDFs remain. Revision checks prevent stale tabs from silently restoring cleared data. Only one run is retained locally; starting a new run requires confirming that the previous PDF was exported or the run is intentionally discarded.
+**Clear all local encounters and preferences** lives under Record → Export → Advanced data management and requires an acknowledgement checkbox and a final erase action. It atomically clears the active encounter and local archives; already-downloaded files remain. **Archive & start new** preserves the prior encounter instead. Up to 20 archives are retained; reaching the cap never silently removes an older encounter. Restoration archives the current encounter first. Versioned JSON backups preserve editable records, corrections, drafts and preferences; imports validate the file and archive the current encounter before replacing it. Local archives remain subject to browser storage eviction, so an external backup is the durable recovery copy.
 
 ## All-medication weight references
 

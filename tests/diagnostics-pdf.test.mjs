@@ -33,7 +33,7 @@ test('diagnostic uncertainty, tests, treatment plans and corrections appear in t
     const correction={id:'correction-1',type:'Correction',target:original.id,t:t+1000,entered:t+1000,correctedTime:t,replacement,data:{Reason:'Revised degree of certainty'}};
     const effective={...original,data:replacement,correction:correction.id};
     const state={run:{'Run name / number':'Diagnostic export check',Mode:'Adult'},start:t,end:t+2000,team:[],events:[original,correction]};
-    const bytes=await exportPDF(state,[effective]);
+    const bytes=await exportPDF(state,[effective],{mode:'full'});
     assert.equal(Buffer.from(bytes.slice(0,5)).toString(),'%PDF-');
     const pdf=await PDFLib.PDFDocument.load(bytes);
     assert.ok(pdf.getPageCount()>1);

@@ -87,11 +87,11 @@ test('the offline install caches all imported diagnostics assets and bypasses cl
   const handlers={},stored=new Set(),cacheNames=[],network=[];
   const origin='https://example.test',base=origin+'/resus-record/';
   class Request{constructor(url,options={}){this.url=new URL(url,base).href;this.cache=options.cache;this.method='GET';}}
-  const cache={async addAll(requests){for(const r of requests)stored.add(r.url);},async match(request){const url=typeof request==='string'?request:request.url;return stored.has(url)?{cached:url}:undefined;}};
+  const cache={async put(url){stored.add(url);},async addAll(requests){for(const r of requests)stored.add(r.url);},async match(request){const url=typeof request==='string'?request:request.url;return stored.has(url)?{cached:url}:undefined;}};
   let skipped=false,claimed=false;
   runInNewContext(readFileSync(new URL('sw.js',root),'utf8'),{
-    URL,Request,
-    self:{location:{origin,href:base+'sw.js'},addEventListener:(name,handler)=>handlers[name]=handler,skipWaiting:async()=>{skipped=true;},clients:{claim:async()=>{claimed=true;}}},
+    URL,Request,Response,
+    self:{registration:{active:null},location:{origin,href:base+'sw.js'},addEventListener:(name,handler)=>handlers[name]=handler,skipWaiting:async()=>{skipped=true;},clients:{claim:async()=>{claimed=true;}}},
     caches:{open:async name=>{cacheNames.push(name);return cache;},keys:async()=>['resus-shell-v28','resus-shell-v29'],delete:async()=>true},
     fetch:async request=>{network.push(request.url);return {network:true};}
   });
@@ -99,12 +99,12 @@ test('the offline install caches all imported diagnostics assets and bypasses cl
   handlers.install({waitUntil:promise=>{work=promise;}});await work;
   assert.ok(skipped);
   handlers.activate({waitUntil:promise=>{work=promise;}});await work;assert.ok(claimed);
-  const installedVersion=cacheNames[0];
+  const installedVersion=cacheNames.find(name=>name==='resus-shell-v41');
   const app=readFileSync(new URL('app.mjs',root),'utf8');
   assert.ok(app.includes(`caches.open('${installedVersion}')`),'app and service worker must agree on cache version');
   const pending=['app.mjs'],seen=new Set();
   while(pending.length){const path=pending.pop();if(seen.has(path))continue;seen.add(path);assert.ok(stored.has(base+path),`${path} not precached`);const content=readFileSync(new URL(path,root),'utf8');for(const [,dependency]of content.matchAll(/from\s*['"]\.\/([^'"]+)['"]/g))pending.push(dependency);}
-  for(const url of stored){const path=new URL(url).pathname.slice('/resus-record/'.length);if(path)assert.ok(existsSync(fileURLToPath(new URL(path,root))),`missing cached file ${path}`);}
+  for(const url of stored){if(url.endsWith('/__managed-update'))continue;const path=new URL(url).pathname.slice('/resus-record/'.length);if(path)assert.ok(existsSync(fileURLToPath(new URL(path,root))),`missing cached file ${path}`);}
   const html=readFileSync(new URL('index.html',root),'utf8');
   for(const [,asset]of html.matchAll(/(?:src|href)="([^"#]+\.(?:css|js|mjs))"/g))assert.ok(stored.has(base+asset),asset);
   let response;

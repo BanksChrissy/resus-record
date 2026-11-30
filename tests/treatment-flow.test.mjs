@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
-import {treatmentSheetTypes,normalizeTreatmentWorksheet,treatmentHubHTML,treatmentWorksheetHTML} from '../treatment-sheet.mjs';
+import {treatmentSheetTypes,normalizeTreatmentWorksheet,treatmentHubHTML,treatmentWorksheetHTML,readTreatmentWorksheetForm,addTreatmentWorksheetRow,removeTreatmentWorksheetRow,updateTreatmentWorksheetControls,treatmentWorksheetTimeValue} from '../treatment-sheet.mjs';
+import {effectiveEvents} from '../encounter-workflow.mjs';
 
 const appSource=readFileSync(new URL('../app.mjs',import.meta.url),'utf8');
 function section(first,next){
@@ -18,21 +19,25 @@ const exportSource=appSource.slice(exportStart,exportEnd);
 const storageStart=appSource.indexOf('function storageStatus('),storageEnd=appSource.indexOf('async function initializeSession(',storageStart);
 assert.ok(storageStart>=0&&storageEnd>storageStart,'The production save queue is available');
 const storageSource=appSource.slice(storageStart,storageEnd);
-const production=[section('treatmentWorksheets','assessmentNavigationHTML'),section('effective','activeCPR'),section('append','startRun'),canRecordSource,exportSource].join('\n');
+const production=[section('treatmentWorksheets','assessmentNavigationHTML'),section('effective','activeCPR'),section('append','startRun'),section('handleWorkspaceAction','wireNewWorkspace'),section('reassessRecord','contextReturnHTML'),canRecordSource,exportSource].join('\n');
 
 // Exercise the production lifecycle and audit log. DOM adapters expose only the
 // status, heading and form hooks; this harness does not assert browser layout.
 function mount({events=[],drafts={},active='',end=null,start=1,tab='Timeline',savedState=null}={}){
  let now=600000,nextId=0,nextTimer=0;
  const timers=new Map(),messages=[],snapshots=[],scrolls=[],exports=[];
- const stats={renders:0,refreshes:0,saves:0,focuses:0,downloads:0};
+ const stats={renders:0,refreshes:0,saves:0,focuses:0,downloads:0,pickers:0,focusedFields:[],openedRecords:[],reviews:[]};
  const state=savedState?structuredClone(savedState):{
   run:{Mode:'Adult','Weight (kg)':'80','Weight basis':'Measured','Recorder initials':'RC'},
   events:structuredClone(events),team:[{id:'member',name:'Current recorder',role:'Clinician',color:'#2459A6'}],
   activeActor:'member',worksheetDrafts:structuredClone(drafts),activeTreatmentSheet:active,
-  flowDrafts:{},doseDrafts:{},narrativeDraft:'',quickEvent:null,start,end,tab
+  flowDrafts:{},doseDrafts:{},eventDrafts:{},narrativeDraft:'',quickEvent:null,start,end,tab
  };
- const form={values:{},addEventListener(type,listener){this[type]=listener;}};
+ const controls=new Map();
+ const form={values:{},dataset:{worksheetKind:events.find(e=>e.id===active)?.data.Worksheet||'Intubation'},addEventListener(type,listener){this[type]=listener;},entries(){return Object.entries(this.values);},querySelectorAll(selector){return selector==='input[name],select[name],textarea[name]'?Object.keys(this.values).map(name=>this.elements.namedItem(name)):[];},elements:{namedItem(name){
+  if(!controls.has(name))controls.set(name,{name,get value(){return form.values[name]??'';},set value(value){form.values[name]=value;},setAttribute(){},dispatchEvent(event){form['on'+event.type]?.(event);},showPicker(){stats.pickers++;}});
+  return controls.get(name);
+ }}};
  const nodes={
   '.worksheet-save-state':{textContent:''},
   '[data-worksheet-error]':{textContent:'',scrollIntoView(){}},
@@ -42,8 +47,8 @@ function mount({events=[],drafts={},active='',end=null,start=1,tab='Timeline',sa
  };
  class FixedDate extends Date{static now(){return now;}}
  const context={
-  state,treatmentSheetTypes,normalizeTreatmentWorksheet,treatmentHubHTML,treatmentWorksheetHTML,
-  storageReady:true,storageConflict:false,savePending:0,saveMessage:'Saved on this device',sessionStore:{},
+  state,treatmentSheetTypes,normalizeTreatmentWorksheet,treatmentHubHTML,treatmentWorksheetHTML,readTreatmentWorksheetForm,addTreatmentWorksheetRow,removeTreatmentWorksheetRow,updateTreatmentWorksheetControls,effectiveEvents,effectiveCache:{source:null,length:-1,value:[]},
+  storageReady:true,storageConflict:false,encounterBusy:false,savePending:0,saveMessage:'Saved on this device',sessionStore:{},saveChain:Promise.resolve(),
   worksheetSaveTimer:null,worksheetErrors:new Map(),worksheetPositions:new Map(),quickTaps:new Map(),railSection:'',
   modalContext:null,lastPDF:null,
   Date:FixedDate,crypto:{randomUUID:()=>`created-${++nextId}`},
@@ -51,17 +56,21 @@ function mount({events=[],drafts={},active='',end=null,start=1,tab='Timeline',sa
   $:selector=>nodes[selector]||null,clock:value=>String(value),
   window:{scrollY:0,scrollTo(x,y){this.scrollY=y;scrolls.push([x,y]);}},
   FormData:class{constructor(current){this.values=current.values;}entries(){return Object.entries(this.values);}},
-  structuredClone,Blob,URL:{createObjectURL:()=> 'blob:worksheet-test',revokeObjectURL(){}},
-  document:{createElement:()=>({click(){stats.downloads++;}})},
-  exportPDF:async(saved,effective)=>{exports.push({saved,effective});return new Uint8Array([37,80,68,70]);},
+  structuredClone,Blob,Event,URL:{createObjectURL:()=> 'blob:worksheet-test',revokeObjectURL(){}},
+  document:{createElement:()=>({click(){stats.downloads++;}}),querySelectorAll:()=>[]},
+  exportPDF:async(saved,effective,options)=>{exports.push({saved,effective,options});return new Uint8Array([37,80,68,70]);},
+  flushRecordDrafts:()=>true,reviewUnfinished:async purpose=>{stats.reviews.push(purpose);return true;},
   navigateWorkspace:tab=>{state.tab=tab;},
+  localDateTime:()=>treatmentWorksheetTimeValue('now',{now}),focusField:(target,name)=>stats.focusedFields.push(name),updateChoiceButtons:()=>{},
+  openRecord:id=>stats.openedRecords.push(id),timelineEventLabel:entry=>entry.data.Worksheet||entry.type,
   render:()=>{stats.renders++;context.autosave();},
   refreshTouchChrome:()=>{stats.refreshes++;},
+  updateRecordSaveState:()=>{},updateDraftSaveStates:()=>{},
   autosave:()=>{stats.saves++;snapshots.push(structuredClone(state));},
   toast:message=>messages.push(message),confirm:()=>true,requestWake:()=>{},
   flowEntryHTML:type=>`<section data-legacy-draft="${type}"></section>`,api:{}
  };
- runInNewContext(production+'\napi={start:startTreatmentSheet,open:openTreatmentSheet,capture:captureTreatmentDraft,flush:flushTreatmentDraft,flushAll:flushTreatmentDrafts,status:setTreatmentWorksheetStatus,remove:removeTreatmentSheet,wire:wireTreatmentWorksheet,html:treatmentSheetHTML,effective,current:currentTreatmentWorksheet,saveState:worksheetSaveState,export:downloadPDF};',context);
+ runInNewContext(production+'\napi={start:startTreatmentSheet,open:openTreatmentSheet,capture:captureTreatmentDraft,flush:flushTreatmentDraft,flushAll:flushTreatmentDrafts,status:setTreatmentWorksheetStatus,remove:removeTreatmentSheet,wire:wireTreatmentWorksheet,html:treatmentSheetHTML,effective,current:currentTreatmentWorksheet,saveState:worksheetSaveState,export:downloadPDF,action:handleWorkspaceAction};',context);
  return {state,stats,nodes,form,messages,snapshots,scrolls,exports,timers,context,api:context.api,
   advance:ms=>{now+=ms;},runTimers:()=>{for(const [id,fn] of [...timers]){timers.delete(id);fn();}}
  };
@@ -88,6 +97,16 @@ test('starting a treatment sheet adds one documentation event and repeated taps 
  assert.equal(app.api.start('Intubation').id,entry.id);
  assert.equal(realWorksheets(app).length,1);assert.equal(corrections(app).length,0);
  assert.equal(app.stats.focuses,2);
+});
+
+test('new treatment worksheets wait until the encounter storage transition finishes',()=>{
+ const app=mount({start:null});app.context.encounterBusy=true;
+ assert.equal(app.api.start('Intubation'),false);assert.equal(app.state.events.length,0);
+ assert.match(app.messages.at(-1),/Finishing encounter storage/);
+ app.context.encounterBusy=false;const first=app.api.start('Intubation');assert.ok(first);
+ app.context.encounterBusy=true;
+ assert.equal(app.api.start('Intubation',true),false);
+ assert.equal(realWorksheets(app).length,1);assert.equal(corrections(app).length,0);
 });
 
 test('live input persists raw drafts immediately without rebuilding the active form',()=>{
@@ -179,7 +198,7 @@ test('invalid actual-care time retains the draft and prevents documentation comp
  const reloaded=mount({savedState:app.snapshots.at(-1)});
  assert.equal(reloaded.api.flushAll(),false);
  assert.ok(reloaded.nodes['[data-worksheet-error]'].textContent.length>0);
- assert.match(reloaded.api.saveState(),/review/i);
+ assert.match(reloaded.api.saveState(),/Needs attention/);
 });
 
 test('removing a worksheet preserves its original record and edits in the audit',()=>{
@@ -220,29 +239,32 @@ test('PDF export flushes the last live input into the effective record and audit
  assert.notEqual(exported.saved.run['Run name / number'],app.state.run['Run name / number']);
 });
 
-test('PDF export retains an invalid live draft and opens its worksheet instead of omitting it',async()=>{
+test('choosing to continue an unfinished worksheet during export keeps its invalid draft and opens it',async()=>{
  const app=mount({events:[recordedWorksheet()],active:'',tab:'Timeline'});
  app.api.capture('original',{'Procedure time':'2999-01-01T12:00'});
+ app.context.reviewUnfinished=async purpose=>{app.stats.reviews.push(purpose);app.api.open('original');return false;};
  await app.api.export();
  assert.equal(app.exports.length,0);assert.equal(app.stats.downloads,0);
  assert.equal(app.state.activeTreatmentSheet,'original');assert.equal(app.state.tab,'Management');
  assert.equal(app.state.worksheetDrafts.original['Procedure time'],'2999-01-01T12:00');
  assert.equal(corrections(app).length,0);
- assert.match(app.messages.at(-1),/Review the worksheet draft/i);
+ assert.deepEqual(app.stats.reviews,['export']);
 });
 
-test('save status stays Saving until the newest queued snapshot commits',async()=>{
+test('save status stays Saving through coalesced writes until the newest snapshot commits',async()=>{
  const app=mount({events:[recordedWorksheet()],active:'original'}),writes=[];
- Object.assign(app.context,{saveRevision:0,saveChain:Promise.resolve(),lastSnapshot:'',sessionStore:{
+ Object.assign(app.context,{saveRevision:0,saveChain:Promise.resolve(),lastSnapshot:'',pendingSaveSnapshot:null,saveWriterRunning:false,sessionStore:{
   write(snapshot,revision){return new Promise(resolve=>writes.push({snapshot,revision,resolve}));}
  }});
  runInNewContext(storageSource+'\napi.saveNow=autosave;api.whenSaved=()=>saveChain;api.queueState=()=>({pending:savePending,message:saveMessage,revision:saveRevision});',app.context);
  app.state.run['Run name / number']='First snapshot';app.api.saveNow();
- app.state.run['Run name / number']='Latest snapshot';app.api.saveNow();
- assert.equal(app.api.queueState().pending,2);
+ assert.equal(app.api.queueState().pending,1);
  await new Promise(resolve=>setImmediate(resolve));
  assert.equal(writes.length,1);assert.equal(writes[0].revision,0);
  assert.equal(writes[0].snapshot.run['Run name / number'],'First snapshot');
+ app.state.run['Run name / number']='Intermediate snapshot';app.api.saveNow();
+ app.state.run['Run name / number']='Latest snapshot';app.api.saveNow();
+ assert.equal(app.api.queueState().pending,1);assert.equal(writes.length,1);
  writes[0].resolve(1);
  await new Promise(resolve=>setImmediate(resolve));
  assert.equal(writes.length,2);assert.equal(writes[1].revision,1);
@@ -253,5 +275,102 @@ test('save status stays Saving until the newest queued snapshot commits',async()
  writes[1].resolve(2);await app.api.whenSaved();
  assert.equal(app.api.queueState().pending,0);assert.equal(app.api.queueState().revision,2);
  assert.equal(app.nodes['#save-status'].textContent,'Saved on this device');
- assert.equal(app.nodes['.worksheet-save-state'].textContent,'Saved on this device');
+ assert.equal(app.nodes['.worksheet-save-state'].textContent,'Recorded');
+});
+
+test('acknowledged unfinished export retains the invalid raw draft and the last valid clinical record separately',async()=>{
+ const original=recordedWorksheet('Intubation',{'Tube size (mm ID)':'7'}),app=mount({events:[original],active:'original'});
+ app.api.capture('original',{'Tube size (mm ID)':'1e'});await app.api.export('full');
+ assert.deepEqual(app.stats.reviews,['export']);assert.equal(app.exports.length,1);
+ assert.equal(app.exports[0].saved.worksheetDrafts.original['Tube size (mm ID)'],'1e');
+ assert.equal(app.exports[0].effective.find(entry=>entry.id==='original').data['Tube size (mm ID)'],'7');
+ assert.equal(app.exports[0].options.mode,'full');assert.equal(corrections(app).length,0);
+ assert.equal(app.state.worksheetDrafts.original['Tube size (mm ID)'],'1e');
+});
+
+test('rendered worksheet choice buttons update the live draft and audit without asserting performed care',()=>{
+ const app=mount({events:[recordedWorksheet()],active:'original',tab:'Management'});
+ app.form.values={'Worksheet':'Intubation','Worksheet status':'In progress','Tube type':''};app.api.wire();
+ const button={dataset:{field:'Tube type',value:'Uncuffed'},closest:()=>app.form};
+ assert.match(app.api.html(),/data-action="worksheet-choice" data-field="Tube type"/);
+ assert.equal(app.api.action('worksheet-choice',undefined,button),true);
+ assert.equal(app.form.values['Tube type'],'Uncuffed');
+ assert.equal(app.state.worksheetDrafts.original['Tube type'],'Uncuffed');
+ assert.equal(app.api.current().data['Tube type'],undefined);assert.equal(corrections(app).length,0);
+ assert.equal(app.api.flush(),true);assert.equal(app.api.current().data['Tube type'],'Uncuffed');
+ assert.equal(app.api.current().data['Care status'],'Not recorded');assert.equal(app.api.current().t,1234);
+ button.dataset.value='';app.api.action('worksheet-choice',undefined,button);app.api.flush();
+ assert.equal(app.api.current().data['Tube type'],undefined);
+});
+
+test('Now, Earlier and Not recorded act only on the selected actual-time field',()=>{
+ const app=mount({events:[recordedWorksheet('Intubation',{Attempts:[{id:'a1',Result:'Unsuccessful'}]})],active:'original',tab:'Management'});
+ app.form.values={'Worksheet':'Intubation','Worksheet status':'In progress','Attempts[a1][id]':'a1','Attempts[a1][Time]':'','Attempts[a1][Result]':'Unsuccessful','Procedure time':''};app.api.wire();
+ const button={dataset:{field:'Attempts[a1][Time]'},closest:()=>app.form};
+ app.api.action('worksheet-time-earlier',undefined,button);
+ assert.equal(app.form.values['Attempts[a1][Time]'],'');assert.equal(app.state.worksheetDrafts.original,undefined);assert.equal(app.stats.pickers,1);
+ app.api.action('worksheet-time-now',undefined,button);
+ assert.equal(app.form.values['Attempts[a1][Time]'],treatmentWorksheetTimeValue('now',{now:600000}));
+ assert.equal(app.form.values['Procedure time'],'');assert.equal(app.api.flush(),true);
+ assert.equal(app.api.current().data.Attempts[0].Result,'Unsuccessful');assert.equal(app.api.current().data['Care status'],'Not recorded');
+ assert.equal(app.api.current().t,1234);
+ app.api.action('worksheet-time-clear',undefined,button);assert.equal(app.api.flush(),true);
+ assert.equal(app.api.current().data.Attempts[0].Time,undefined);assert.equal(app.api.current().data.Attempts[0].Result,'Unsuccessful');
+ assert.deepEqual(app.stats.focusedFields,['Attempts[a1][Time]','Attempts[a1][Time]','Attempts[a1][Time]']);
+});
+
+test('adding rows preserves an invalid live draft and records separate rows only after validation succeeds',()=>{
+ const original=recordedWorksheet('Intubation',{'Attempt count':'1','Attempt details':'Historical single-entry detail'});
+ const app=mount({events:[original],active:'original',tab:'Management'});
+ app.form.values={'Worksheet':'Intubation','Worksheet status':'In progress','Tube size (mm ID)':'1e','__rows:Attempts':'1'};
+ assert.equal(app.api.action('add-treatment-attempt','original',{dataset:{},closest:()=>app.form}),true);
+ const rowId=app.state.worksheetDrafts.original.Attempts[0].id;
+ assert.equal(app.state.worksheetDrafts.original['Tube size (mm ID)'],'1e');
+ assert.equal(app.api.flush(),false);assert.equal(corrections(app).length,0);
+ assert.equal(app.state.worksheetDrafts.original.Attempts[0].id,rowId);
+ assert.deepEqual(app.api.current().data,original.data);
+ app.form.values={'Worksheet':'Intubation','Worksheet status':'In progress','Tube size (mm ID)':'7','__rows:Attempts':'1',[`Attempts[${rowId}][id]`]:rowId,[`Attempts[${rowId}][Result]`]:'Unsuccessful'};
+ app.api.wire();app.form.oninput();assert.equal(app.api.flush(),true);
+ assert.equal(app.api.current().data.Attempts[0].Result,'Unsuccessful');assert.equal(app.api.current().data['Attempt count'],'1');
+ app.api.action('add-treatment-reassessment','original',{dataset:{},closest:()=>app.form});assert.equal(app.api.flush(),true);
+ const latest=app.api.current();
+ assert.equal(latest.data.Reassessments.length,1);assert.deepEqual(Object.keys(latest.data.Reassessments[0]),['id']);
+ assert.equal(latest.data['Care status'],'Not recorded');assert.equal(latest.data['Performed by'],undefined);
+ assert.equal(latest.t,original.t);assert.equal(realWorksheets(app).length,1);
+});
+
+test('removing one attempt keeps other rows, old scalar fields and the original audit unchanged',()=>{
+ const original=recordedWorksheet('Procedure',{'Attempt count':'2',Attempts:[{id:'a1',Result:'Earlier result'},{id:'a2',Result:'Later result'}],Reassessments:[{id:'r1','Observed response':'Not assessed'}]});
+ const app=mount({events:[original],active:'original',tab:'Management'}),before=JSON.stringify(app.state.events[0]);
+ app.api.action('remove-treatment-row','original',{dataset:{rowKind:'Attempts',rowId:'a1'}});assert.equal(app.api.flush(),true);
+ const latest=app.api.current();
+ assert.deepEqual(latest.data.Attempts,[{id:'a2',Result:'Later result'}]);
+ assert.equal(latest.data.Reassessments[0]['Observed response'],'Not assessed');assert.equal(latest.data['Attempt count'],'2');
+ assert.equal(JSON.stringify(app.state.events[0]),before);assert.equal(corrections(app).length,1);
+ assert.equal(corrections(app)[0].correctedTime,original.t);
+});
+
+test('source linking and Reassess preserve source identity without copying measurements or asserting a response',()=>{
+ const original=recordedWorksheet(),source={id:'med-1',type:'Medication',t:1000,data:{Drug:'Example',Status:'Not entered'}};
+ const app=mount({events:[source,original],active:'original',tab:'Management'});
+ app.form.values={'Worksheet':'Intubation','Worksheet status':'In progress','__linked-records':'1','linked-record':'med-1'};app.api.wire();app.form.onchange();
+ assert.equal(app.api.flush(),true);assert.deepEqual(app.api.current().data['Linked records'],['med-1']);
+ assert.equal(app.api.current().data.Drug,undefined);assert.equal(app.api.current().data.Status,undefined);
+ app.api.action('open-linked-record','med-1');assert.deepEqual(app.stats.openedRecords,['med-1']);
+ app.api.action('reassess-treatment-sheet','original');app.api.action('reassess-treatment-sheet','original');
+ const draft=app.state.flowDrafts['Clinical reassessment'];
+ assert.deepEqual([...draft['Linked records']],['original']);assert.equal(draft['Problem / intervention reviewed'],'Intubation · recorded 1234');
+ assert.equal(draft.Response,undefined);assert.equal(draft['Current findings / measurements'],undefined);assert.equal(app.state.tab,'Reassessment');
+ assert.equal(realWorksheets(app).length,1);assert.equal(app.state.events.filter(event=>event.type==='Clinical reassessment').length,0);
+});
+
+test('returning to the Treatment library keeps an invalid nested draft available for later correction',()=>{
+ const app=mount({events:[recordedWorksheet()],active:'original',tab:'Management'});
+ app.api.capture('original',{Attempts:[{id:'a1',Time:'2999-01-01T00:00',Operator:'Known operator'}]});
+ app.api.action('worksheet-library');
+ assert.equal(app.state.activeTreatmentSheet,'');assert.equal(app.state.tab,'Management');
+ assert.equal(app.state.worksheetDrafts.original.Attempts[0].Time,'2999-01-01T00:00');assert.equal(corrections(app).length,0);
+ app.api.open('original');
+ assert.match(app.api.html(),/data-field-error="Attempts\[a1\]\[Time\]" role="alert">Time cannot be in the future/);
+ assert.equal(app.state.worksheetDrafts.original.Attempts[0].Operator,'Known operator');
 });
