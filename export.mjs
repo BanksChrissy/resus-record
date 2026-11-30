@@ -1,6 +1,6 @@
 import {runTiming} from './timing.mjs';
 import {VERSION,sources,causes,clock,duration} from './clinical.mjs';
-import {medicationName,medicationPending,medicationBolusEligible} from './medication-entry.mjs';
+import {medicationName,medicationIdentity,medicationPending,medicationBolusEligible} from './medication-entry.mjs';
 export async function exportPDF(state,events){
  const {PDFDocument,StandardFonts,rgb}=window.PDFLib;
  const doc=await PDFDocument.create();doc.setTitle('Clinical Workstation - '+(state.run['Run name / number']||'Run'));doc.setSubject('Clinical encounter record');doc.setCreator('Clinical Workstation '+VERSION);
@@ -26,7 +26,7 @@ export async function exportPDF(state,events){
  if(pending.length)await text(`${pending.length} medication record(s) have details pending. Unknown administration status does not establish that a dose was given.`,{font:bold});
  const incomplete=med.filter(e=>medicationPending(e.data)||(e.data.Delivery==='Bolus'&&!medicationBolusEligible(e.data)));
  if(incomplete.length)await text(`${incomplete.length} administration(s) have incomplete details. Only sufficiently documented administered boluses contribute to totals below.`,{font:bold});
- const totals=Object.create(null);for(const e of med){if(!medicationBolusEligible(e.data))continue;const key=`${medicationName(e.data)} | ${e.data.Context||'Not entered'} | ${e.data['Dose units']}`;if(!totals[key])totals[key]={count:0,total:0};totals[key].count++;totals[key].total+=Number(e.data['Actual dose / rate']);}
+ const totals=Object.create(null);for(const e of med){if(!medicationBolusEligible(e.data))continue;const key=`${medicationIdentity(e.data)} | ${e.data.Context||'Not entered'} | ${e.data['Dose units']}`;if(!totals[key])totals[key]={count:0,total:0};totals[key].count++;totals[key].total+=Number(e.data['Actual dose / rate']);}
  for(const[k,v]of Object.entries(totals))await text(`${k}: ${Number(v.total.toFixed(4))} total; ${v.count} administered bolus(es).`);
  await text('Different units are kept separate. Infusion rates and changes appear in the timeline; rate sums are not administered totals.',{color:muted});
  await heading('Clinical timeline - effective entries');for(const e of events.filter(e=>e.type!=='Debrief')){room(55);await text(`${stamp(e.t)} | ${e.type}${e.correction?' [AMENDED]':''}`,{font:bold,gap:7});await text(`Recorded: ${stamp(e.entered)}${e.mode?' | '+e.mode:''}${e.weight?' | Weight snapshot '+e.weight+' kg ('+e.weightBasis+')':''}`,{size:8,color:muted});await dataRows(e.data);y-=7;}
