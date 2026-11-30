@@ -268,3 +268,16 @@ test('integrated assessment preserves multiple findings and only explicitly hand
   assert.equal(app.state.documentCalls.length,0);
  } finally{app.cleanup();}
 });
+
+test('one-tap present, absent, uncertain and not-assessed states persist without recording automatically', async () => {
+ const app=mount({view:'assessment'});
+ try{
+  await Promise.resolve();await Promise.resolve();await Promise.resolve();
+  app.host.querySelector('[data-ass-gate="lower"]').emit('click');
+  for(const status of ['present','absent','uncertain','']){
+   app.host.querySelector('[data-ass-pick="Bilateral crackles:'+status+'"]').emit('click');
+   assert.equal(app.state.ui.assessment.findings['Bilateral crackles'],status||undefined);
+  }
+  assert.equal(app.state.documentCalls.length,0);assert.equal(app.state.assessmentCalls.length,0);
+ }finally{app.cleanup();}
+});
