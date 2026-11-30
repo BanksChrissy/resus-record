@@ -20,7 +20,7 @@ const icons={
 function icon(name){return '<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[name]+'</svg>';}
 export function touchDockHTML(tab){
  const active=dockGroup(tab);
- const items=[['Assess','data-tab="Diagnostics"'],['Vitals','data-action="quick-vitals"'],['Treat','data-tab="Management"'],['Recheck','data-tab="Reassessment"'],['Record','data-tab="Encounter record"'],['Resus','data-tab="Interventions"'],['More','data-action="flow-more" aria-haspopup="dialog"']];
+ const items=[['Assess','data-tab="Diagnostics"'],['Vitals','data-action="quick-vitals"'],['Treat','data-action="flow-treat" aria-haspopup="dialog"'],['Recheck','data-tab="Reassessment"'],['Record','data-tab="Encounter record"'],['Resus','data-tab="Interventions"'],['More','data-action="flow-more" aria-haspopup="dialog"']];
  return '<nav class="flow-dock" aria-label="Clinical workspaces">'+items.map(([name,attrs])=>'<button type="button" '+attrs+' class="'+(name===active?'flow-active':'')+'" '+(name===active?'aria-current="page"':'')+'>'+icon(name)+'<span>'+name+'</span></button>').join('')+'</nav>';
 }
 export function compactVitalsHTML(events,clock){
@@ -31,7 +31,7 @@ export function compactVitalsHTML(events,clock){
 }
 export function compactContextHTML(state,{offlineReady=false,saveMessage='',showResus=false}={}){
  const run=state.run||{},actor=(state.team||[]).find(m=>m.id===state.activeActor);
- return '<div class="flow-context"><button type="button" class="flow-encounter" data-action="details">'+esc(run['Run name / number']||'Encounter')+' <span aria-hidden="true">⌄</span></button><span class="mode-chip">'+esc(run.Mode||'Adult')+(run['Weight (kg)']?' · '+esc(run['Weight (kg)'])+' kg':'')+'</span><button type="button" class="flow-actor" data-action="flow-team" aria-haspopup="dialog">'+esc(actor?.name||'Performer')+'</button><button type="button" class="flow-log-toggle" data-action="timeline" aria-expanded="'+!state.collapsed+'">'+(state.collapsed?'Timeline':'Hide timeline')+'</button><div class="flow-save"><span id="offline-status">'+(offlineReady?'Offline ready':'Preparing offline access…')+'</span><span id="save-status">'+esc(saveMessage)+'</span></div></div>';
+ return '<div class="flow-context"><button type="button" class="flow-encounter" data-action="details">'+esc(run['Run name / number']||'Encounter')+' <span aria-hidden="true">⌄</span></button><span class="mode-chip">'+esc(run.Mode||'Adult')+(run['Weight (kg)']?' · '+esc(run['Weight (kg)'])+' kg':'')+(state.end?' · Closed':'')+'</span><button type="button" class="flow-actor" data-action="flow-team" aria-haspopup="dialog">'+esc(actor?.name||'Performer')+'</button><button type="button" class="flow-log-toggle" data-action="timeline" aria-expanded="'+!state.collapsed+'">'+(state.collapsed?'Timeline':'Hide timeline')+'</button><div class="flow-save"><span id="offline-status">'+(offlineReady?'Offline ready':'Preparing offline access…')+'</span><span id="save-status">'+esc(saveMessage)+'</span></div></div>';
 }
 export function moreHTML(){
  const sections=[
