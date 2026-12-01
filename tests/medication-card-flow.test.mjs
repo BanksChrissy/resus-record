@@ -124,6 +124,20 @@ test('a card adds one pending named event without a form, assumed administration
  assert.deepEqual(app.routes,[]);assert.equal(app.state.quickEvent,entry.id);assert.ok(app.snapshots.length);assert.match(app.nodes['#med-library-receipt'].innerHTML,/Fentanyl added/);
 });
 
+test('new cards use the current documented weight without applying or discarding an unfinished weight edit',()=>{
+ const app=mount();app.state.weightDraft={weight:'110',basis:'Estimated',source:'Medication calculator'};
+ const entry=app.api.record('Fentanyl');assert.equal(entry.weight,'80');assert.equal(entry.weightBasis,'Measured');assert.equal(entry.data['Weight basis (snapshot)'],'80 kg; Measured');
+ assert.deepEqual(app.state.weightDraft,{weight:'110',basis:'Estimated',source:'Medication calculator'});assert.equal(app.state.run['Weight (kg)'],'80');
+ app.context.updatePatientWeight('90','Estimated',false);app.advance(1000);const next=app.api.record('Fentanyl');
+ assert.equal(next.weight,'90');assert.equal(next.weightBasis,'Estimated');assert.equal(next.data['Weight basis (snapshot)'],'90 kg; Estimated');assert.equal(entry.data['Weight basis (snapshot)'],'80 kg; Measured');
+});
+
+test('an uncommitted weight draft cannot enable a medication card when documented weight is missing',()=>{
+ const app=mount({weight:'',basis:'Unknown'});app.state.weightDraft={weight:'70',basis:'Measured'};
+ assert.equal(app.api.record('Fentanyl'),false);assert.equal(medicationEvents(app).length,0);assert.deepEqual(app.state.weightDraft,{weight:'70',basis:'Measured'});
+ app.context.updatePatientWeight('70','Measured',false);assert.ok(app.api.record('Fentanyl'));assert.equal(medicationEvents(app).length,1);
+});
+
 test('rapid duplicate taps are guarded while deliberate repeats and other cards remain available',()=>{
  const app=mount();assert.ok(app.api.record('Fentanyl'));assert.equal(app.api.record('Fentanyl'),false);
  app.advance(699);assert.equal(app.api.record('Fentanyl'),false);assert.equal(medicationEvents(app).length,1);

@@ -7,7 +7,7 @@ const normalize=(kind,patch={},original={})=>normalizeTreatmentWorksheet(kind,pa
 const event=(kind,patch={})=>({id:'sheet-1',type:'Treatment worksheet',t:now-10000,data:normalize(kind,patch)});
 
 test('new worksheets record only documentation metadata and unknown actual care where applicable',()=>{
- assert.deepEqual(treatmentSheetTypes,['Intubation','Oxygen/ventilation','Vascular access','Procedure','Management plan','Note','Needle decompression','Defibrillation','Synchronized cardioversion','Transcutaneous pacing','12-lead ECG','Supraglottic airway','Hemorrhage control','Splinting / stabilization']);
+ assert.deepEqual(treatmentSheetTypes,['Intubation','Oxygen/ventilation','Vascular access','Procedure','Management plan','Note','Needle decompression','Defibrillation','Synchronized cardioversion','Transcutaneous pacing','12-lead ECG','Supraglottic airway','Hemorrhage control','Splinting / stabilization','Cervical stabilization','First response evaluate / release','Needle cricothyrotomy','Noninvasive ventilation','Patient restraint','Tracheostomy tube replacement','Traction splint','Vagal maneuvers']);
  for(const kind of treatmentSheetTypes){
   const data=normalize(kind);
   assert.deepEqual(data,{Worksheet:kind,'Worksheet status':'In progress',...(kind==='Note'?{}:{'Care status':'Not recorded'})});
@@ -365,7 +365,7 @@ test('in-place adaptive updates retain the same entered control and expose its v
 });
 
 test('the hub groups every worksheet once and keeps category jumps above active work',()=>{
- assert.deepEqual(treatmentSheetCategories.map(category=>[category.label,category.types.length]),[['Cardiac',4],['Airway',3],['Trauma',3],['Access',1],['Other',3]]);
+ assert.deepEqual(treatmentSheetCategories.map(category=>[category.label,category.types.length]),[['Cardiac',5],['Airway & breathing',6],['Trauma',5],['Access',1],['Other care',5]]);
  const grouped=treatmentSheetCategories.flatMap(category=>category.types);
  assert.equal(new Set(grouped).size,treatmentSheetTypes.length);
  assert.deepEqual([...grouped].sort(),[...treatmentSheetTypes].sort());

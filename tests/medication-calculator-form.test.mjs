@@ -9,7 +9,7 @@ import {medicationOptions} from '../med-catalog.mjs';
 import {medicationWeightValid,medicationName,medicationIdentity,medicationPending,normalizeMedicationRecord,prepareMedicationRecord,medicationBolusEligible,medicationUnits,medicationRoutes} from '../medication-entry.mjs';
 
 const appSource=readFileSync(new URL('../app.mjs',import.meta.url),'utf8');
-const modalSource=appSource.slice(appSource.indexOf('function openMedication('),appSource.indexOf('function openCause('));
+const modalSource=appSource.slice(appSource.indexOf('function currentMedicationWeight('),appSource.indexOf('function medReferences('))+'\n'+appSource.slice(appSource.indexOf('function openMedication('),appSource.indexOf('function openCause('));
 const patient={weightKg:'80',weightBasis:'Measured',mode:'Adult'};
 const order={medication:'Norepinephrine (Levophed)',delivery:'Infusion',dose:'0.1',doseUnit:'micrograms',perKg:true,timeUnit:'min',concentrationAmount:'4',concentrationUnit:'mg',concentrationVolume:'250'};
 

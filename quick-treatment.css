@@ -1,0 +1,60 @@
+/* Compact entry keeps the same scalar controls and audit path as full details. */
+.treatment-quick-entry{padding:14px}
+.treatment-quick-entry .worksheet-heading h1{font-size:22px;margin-bottom:4px}
+.treatment-quick-entry .worksheet-meta{gap:8px;font-size:13px}
+.treatment-quick-entry .worksheet-header-actions button{font-size:14px}
+.worksheet-quick-core{margin:8px 0 14px}
+.treatment-quick-entry .worksheet-field-grid{gap:10px 14px;align-items:start}
+.treatment-quick-entry .worksheet-field{gap:4px;font-size:14px}
+.treatment-quick-entry .worksheet-field>small{display:none}
+.treatment-quick-entry .worksheet-field textarea{min-height:70px}
+.treatment-quick-entry .worksheet-field :is(input,select,textarea){padding:9px 10px;font-size:16px}
+.treatment-quick-entry .worksheet-field-error:empty{display:none}
+.treatment-quick-entry .worksheet-status-field{grid-column:1/-1}
+.treatment-quick-entry .worksheet-choice-group,.treatment-quick-entry .treatment-choice-tiles{display:flex;flex-wrap:wrap;gap:5px}
+.treatment-quick-entry .worksheet-choice-group button,.treatment-quick-entry .treatment-choice-button{flex:1 1 110px;min-height:44px;padding:8px 9px;font-size:14px;line-height:1.25}
+.treatment-quick-entry [data-treatment-choice="numeric"] .treatment-choice-button{flex:1 0 45px}
+.treatment-quick-entry .worksheet-choice-group button::before,.treatment-quick-entry .treatment-choice-box{flex-basis:16px;width:16px;height:16px}
+.treatment-quick-entry .treatment-choice-control{display:flex;flex-wrap:wrap;column-gap:10px;align-items:start}
+.treatment-quick-entry .treatment-choice-tiles{flex:1 0 100%}
+.treatment-quick-entry .treatment-choice-tools{order:2;flex:0 0 auto;margin:0;margin-left:auto}
+.treatment-quick-entry .treatment-choice-tools>span{display:none}
+.treatment-quick-entry .treatment-choice-tools button{font-size:13px;padding:7px 8px;min-height:44px}
+.treatment-quick-entry .treatment-choice-selection{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.treatment-quick-entry .treatment-choice-custom{order:1;flex:1;margin:0;border:0;min-width:0}
+.treatment-quick-entry .treatment-choice-custom[open]{flex-basis:100%}
+.treatment-quick-entry .treatment-choice-custom>summary{padding:12px 0;font-size:13px;min-height:44px}
+.treatment-quick-entry .treatment-choice-number{flex-basis:100%;margin-top:6px}
+.treatment-quick-entry .treatment-choice-number input{min-height:44px}
+.treatment-quick-entry .treatment-choice-number button{min-height:44px;padding:8px 10px}
+.treatment-quick-entry .worksheet-choice-clear{align-self:flex-start;min-height:44px;padding:7px 8px;font-size:13px}
+.treatment-quick-entry .worksheet-time-actions{gap:4px}
+.treatment-quick-entry .worksheet-time-actions button{min-height:44px;font-size:13px;padding:7px 9px}
+.treatment-quick-entry .worksheet-repeat-list{margin:10px 0 14px}
+.treatment-quick-entry .worksheet-repeat-list>.worksheet-section-heading{margin:0 0 6px;align-items:center}
+.treatment-quick-entry .worksheet-repeat-list>.worksheet-section-heading h3{font-size:16px}
+.treatment-quick-entry .worksheet-repeat-list>.worksheet-section-heading button{min-height:44px;font-size:14px;padding:8px 10px}
+.treatment-quick-entry .worksheet-repeat-row{padding:10px 12px;margin-top:8px}
+.treatment-quick-entry .worksheet-row-head{min-height:0;margin-bottom:8px}
+.treatment-quick-entry .worksheet-row-head>span{font-size:13px}
+.treatment-quick-entry .worksheet-row-remove{min-height:44px;font-size:13px;padding:7px 9px}
+.treatment-quick-entry .worksheet-more{margin-top:8px}
+.worksheet-quick-more>summary{font-size:14px}
+.worksheet-quick-options{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.worksheet-quick-options button{min-height:44px;font-size:14px}
+.treatment-quick-entry .worksheet-save-footer{margin-top:10px;padding:8px 12px}
+.treatment-quick-entry .worksheet-save-footer .primary{min-width:110px}
+.treatment-quick-entry .worksheet-save-state{font-size:14px;margin:0}
+.treatment-hub .treatment-quick-card,.treatment-hub .treatment-quick-main{min-height:78px}
+.treatment-hub .treatment-quick-main{padding:10px 12px;gap:4px}
+.treatment-hub .treatment-quick-card strong{font-size:15px}
+.treatment-hub .treatment-quick-main>span{font-size:13px}
+@media(min-width:1000px){.treatment-quick-entry .worksheet-field-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){
+ .treatment-quick-entry{padding:10px}
+ .treatment-quick-entry .worksheet-field-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .treatment-quick-entry .worksheet-field.wide{grid-column:1/-1}
+ .treatment-quick-entry .worksheet-choice-group button,.treatment-quick-entry .treatment-choice-button{flex-basis:100px}
+ .treatment-quick-entry .worksheet-repeat-row{padding:8px}
+}
+@media(max-width:440px){.treatment-quick-entry .worksheet-field-grid{grid-template-columns:minmax(0,1fr)}}

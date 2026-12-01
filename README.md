@@ -2,6 +2,16 @@
 
 Tablet-first clinical encounter assessment, reasoning, management, reassessment and documentation. The original resuscitation controls are retained as a dedicated workspace, not the default. The app remains static and local-first, with an autosaved active encounter, recoverable local archives, editable JSON backups, and client-generated PDFs. Clinical data stays out of the service-worker cache.
 
+## Compact treatment entry and ECG lead findings (December 1, 2026)
+
+New treatment worksheets open in **Quick entry**, with only the key fields and an initial blank attempt, delivery, pacing observation or ECG recording ready when that procedure uses a series. The blank row carries only its identifier. All other details remain under a collapsed section; **Full details** and opening the event from the timeline expose the fuller editor. **Done** saves the current entry and returns to the timeline without asserting performed care or marking partial documentation complete. Both views use the same event, scalar fields, row identities, drafts and audit history.
+
+Procedure medication tiles use the current documented encounter weight and its Measured/Estimated basis. A single tap adds a separate incomplete linked medication event and stays on the quick sheet. The event's **Details** button and the timeline open its full editor. Existing medication weight snapshots never change when the patient weight is updated. Uncommitted weight edits remain separate from the documented weight; missing-weight continuation retains the selected drug and procedure.
+
+Each ECG recording includes a 3 × 4 lead grid. Tap any of I, II, III, aVR, aVL, aVF or V1–V6 to select multiple ST, T-wave, QRS or other descriptive findings. The panel stays open for multiple choices; each lead shows its findings and count. Custom wording, separate recordings and per-lead findings persist in both views, backups and PDFs. Empty leads remain unrecorded and no interpretation is inferred.
+
+The procedure catalogue includes cervical stabilization, all three electrical therapies, endotracheal intubation, extraglottic airway, first-response evaluation/release, hemorrhage control, medication administration, needle cricothyrotomy, needle thoracostomy, NIPPV, patient restraint, tracheostomy tube replacement, traction splint, vagal maneuvers and vascular access. Existing general procedure, support, ECG, planning and note worksheets remain available. Offline shell **v50** includes the complete update.
+
 ## Procedure touch controls and dark mode (December 1, 2026)
 
 Intubation and electrical-therapy worksheets use large selectable options for common equipment, techniques, preparation, confirmation findings, rhythms, pad positions and response documentation. Single-choice fields toggle one option; checklists support multiple explicit selections. Optional number buttons fill the selected device setting while retaining direct numeric entry. No option or setting is selected by opening a worksheet. Custom and earlier free text remain editable and survive checklist changes. The same shortcuts are available in the earlier Airway & breathing and Electrical therapy record editors.
