@@ -86,6 +86,7 @@ export function wireECGLeadPickers(root){
    picker.dataset.ecgActiveLead=button.dataset.ecgLead;refreshPicker(picker);
    const details=picker.querySelector('[data-ecg-custom-details]');if(details)details.open=Boolean(ecgLeadFindingState(activeInput()?.value).custom);
    panel?.focus?.({preventScroll:true});
+   panel?.scrollIntoView?.({block:'start'});
   });
   for(const button of options)listen(button,'click',()=>{if(!button.disabled)change(toggleECGLeadFinding(activeInput()?.value,button.dataset.ecgFinding));});
   const clear=picker.querySelector('[data-ecg-clear]');listen(clear,'click',()=>{if(!clear.disabled)change('');});
