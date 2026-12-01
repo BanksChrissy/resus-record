@@ -10,7 +10,7 @@ Procedure medication tiles use the current documented encounter weight and its M
 
 Each ECG recording includes a 3 × 4 lead grid. Tap any of I, II, III, aVR, aVL, aVF or V1–V6 to select multiple ST, T-wave, QRS or other descriptive findings. The panel stays open for multiple choices; each lead shows its findings and count. Custom wording, separate recordings and per-lead findings persist in both views, backups and PDFs. Empty leads remain unrecorded and no interpretation is inferred.
 
-The procedure catalogue includes cervical stabilization, all three electrical therapies, endotracheal intubation, extraglottic airway, first-response evaluation/release, hemorrhage control, medication administration, needle cricothyrotomy, needle thoracostomy, NIPPV, patient restraint, tracheostomy tube replacement, traction splint, vagal maneuvers and vascular access. Existing general procedure, support, ECG, planning and note worksheets remain available. Offline shell **v50** includes the complete update.
+The procedure catalogue includes cervical stabilization, all three electrical therapies, endotracheal intubation, extraglottic airway, first-response evaluation/release, hemorrhage control, medication administration, needle cricothyrotomy, needle thoracostomy, NIPPV, patient restraint, tracheostomy tube replacement, traction splint, vagal maneuvers and vascular access. Existing general procedure, support, ECG, planning and note worksheets remain available. Offline shell **v51** includes the complete update.
 
 ## Procedure touch controls and dark mode (December 1, 2026)
 

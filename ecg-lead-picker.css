@@ -10,7 +10,7 @@
 .ecg-lead-summary{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;line-height:1.4;font-weight:400;color:var(--ui-muted);overflow-wrap:anywhere}
 html[data-theme] .ecg-lead-button[data-has-findings="true"]{border-color:var(--ui-accent);background:var(--ui-selected)}
 html[data-theme] .ecg-lead-button[aria-expanded="true"]{box-shadow:inset 0 -3px var(--ui-accent);border-color:var(--ui-accent)}
-.ecg-lead-options{margin-top:10px;padding:12px;border:1px solid var(--ui-accent);border-radius:8px;background:var(--ui-surface);color:var(--ui-text)}
+.ecg-lead-options{margin-top:10px;padding:12px;border:1px solid var(--ui-accent);border-radius:8px;background:var(--ui-surface);color:var(--ui-text);scroll-margin-top:80px;scroll-margin-bottom:90px}
 .ecg-options-heading{padding-bottom:8px;border-bottom:1px solid var(--ui-line)}
 .ecg-options-heading button,.ecg-options-footer button{min-height:44px;padding:8px 12px;font-size:14px;white-space:normal}
 .ecg-finding-group{margin-top:10px}
