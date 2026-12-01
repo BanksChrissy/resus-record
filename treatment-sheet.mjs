@@ -2,6 +2,8 @@
 // record performed care, an order, a medication administration or a finding.
 import {assessmentToolForType} from './assessment-tools.mjs';
 import {treatmentChoiceControlHTML,updateTreatmentChoiceControls} from './treatment-controls.mjs';
+import {extraTreatmentSheetDefinitions,treatmentQuickOptions,treatmentQuickFieldLabels} from './treatment-catalogue.mjs';
+import {ecgLeadFields,isECGLeadField,ecgLeadPickerHTML,updateECGLeadPickers} from './ecg-lead-picker.mjs';
 
 const textField=(label,extra={})=>({label,type:'text',...extra});
 const area=(label,extra={})=>({label,type:'textarea',wide:true,...extra});
@@ -249,6 +251,8 @@ export const treatmentSheetDefinitions={
  }
 };
 
+Object.assign(treatmentSheetDefinitions,extraTreatmentSheetDefinitions);
+
 // These are documentation choices, not treatment defaults. Existing scalar keys
 // and any custom wording stay compatible with drafts, the audit log and exports.
 const one=choices=>({choices,choiceMode:'single'});
@@ -330,11 +334,11 @@ function treatmentFieldShortcuts(kind,fields){return fields.map(field=>({...fiel
 for(const [kind,sheet] of Object.entries(treatmentSheetDefinitions))for(const part of sheet.sections)part.fields=treatmentFieldShortcuts(kind,part.fields);
 export const treatmentSheetTypes=Object.freeze(Object.keys(treatmentSheetDefinitions));
 export const treatmentSheetCategories=Object.freeze([
- {id:'cardiac',label:'Cardiac',types:['Defibrillation','Synchronized cardioversion','Transcutaneous pacing','12-lead ECG']},
- {id:'airway',label:'Airway',types:['Intubation','Oxygen/ventilation','Supraglottic airway']},
- {id:'trauma',label:'Trauma',types:['Needle decompression','Hemorrhage control','Splinting / stabilization']},
+ {id:'cardiac',label:'Cardiac',types:['Defibrillation','Synchronized cardioversion','Transcutaneous pacing','12-lead ECG','Vagal maneuvers']},
+ {id:'airway',label:'Airway & breathing',types:['Intubation','Supraglottic airway','Oxygen/ventilation','Noninvasive ventilation','Needle cricothyrotomy','Tracheostomy tube replacement']},
+ {id:'trauma',label:'Trauma',types:['Needle decompression','Hemorrhage control','Cervical stabilization','Traction splint','Splinting / stabilization']},
  {id:'access',label:'Access',types:['Vascular access']},
- {id:'other',label:'Other',types:['Procedure','Management plan','Note']}
+ {id:'other',label:'Other care',types:['Patient restraint','First response evaluate / release','Procedure','Management plan','Note']}
 ]);
 const worksheetStatuses=['In progress','Completed'];
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -358,7 +362,7 @@ function enteredTime(value,label,now){
 
 const has=(object,key)=>Object.prototype.hasOwnProperty.call(object||{},key);
 const rowKinds=['Attempts','Reassessments','Deliveries','Pacing observations','ECG recordings','Hemorrhage applications'];
-const interventionKinds=['Intubation','Oxygen/ventilation','Vascular access','Procedure','Needle decompression','Defibrillation','Synchronized cardioversion','Transcutaneous pacing','Supraglottic airway','Hemorrhage control','Splinting / stabilization'];
+const interventionKinds=['Intubation','Oxygen/ventilation','Vascular access','Procedure','Needle decompression','Defibrillation','Synchronized cardioversion','Transcutaneous pacing','Supraglottic airway','Hemorrhage control','Splinting / stabilization',...Object.keys(extraTreatmentSheetDefinitions)];
 const rowFieldName=(rowKind,id,label)=>`${rowKind}[${id}][${label}]`;
 const rowIdValid=id=>typeof id==='string'&&/^[A-Za-z0-9][A-Za-z0-9_.:-]*$/.test(id);
 const genericAttemptFields=()=>[
@@ -416,7 +420,7 @@ const ecgFields=()=>[
  select('Transmission status',['Transmitted','Pending transmission','Transmission failed','Not transmitted','Uncertain']),
  timeField('Transmission time'),textField('Recipient'),area('Receipt / acknowledgement'),
  timeField('Notification time'),textField('Notified clinician / service'),area('Notification details'),
- textField('Tracing / device reference'),textField('Operator')
+ textField('Tracing / device reference'),textField('Operator'),...ecgLeadFields()
 ];
 const hemorrhageFields=()=>[
  timeField('Time',{displayLabel:'Application time'}),select('Method',['Direct pressure','Wound packing','Hemostatic dressing','Tourniquet','Other']),
@@ -564,6 +568,11 @@ export function addTreatmentWorksheetRow(kind,data={},rowKind,{id}={}){
  if(rows.some(row=>row?.id===id))throw Error('That worksheet row already exists.');
  return {...data,[rowKind]:[...rows.map(row=>({...row})),{id}]};
 }
+export function initializeTreatmentWorksheetRows(kind,data={}, {id}={}){
+ const primary=treatmentWorksheetRows(kind).find(row=>row.key!=='Reassessments');
+ if(!primary||data[primary.key]?.length)return data;
+ return addTreatmentWorksheetRow(kind,data,primary.key,{id});
+}
 export function removeTreatmentWorksheetRow(kind,data={},rowKind,rowId){
  definition(kind);
  if(!rowSupported(kind,rowKind))throw Error('This worksheet does not support that row type.');
@@ -623,10 +632,11 @@ export function treatmentHubHTML({worksheets=[],clock,closed=false}={}){
  const active=events.filter(e=>documentationStatus(e.data)!=='Completed'),completed=events.filter(e=>documentationStatus(e.data)==='Completed');
  const categories=treatmentSheetCategories.map(category=>{
   const cards=category.types.map(kind=>{
-   const current=active.some(e=>e.data.Worksheet===kind),sheet=definition(kind);
-   return `<article class="treatment-quick-card" data-tool="treatment" data-category="${category.id}"><button type="button" class="treatment-quick-main" data-action="${current?'new-treatment-sheet':'start-treatment-sheet'}" data-kind="${esc(kind)}" aria-label="Start a new ${esc(kind)} worksheet" ${closed?'disabled':''}><strong>${esc(kind)}</strong><span>${sheet.alias?esc(sheet.alias)+' · ':''}${esc(sheet.description)}</span></button></article>`;
+   const current=active.some(e=>e.data.Worksheet===kind),sheet=definition(kind),option=treatmentQuickOptions.find(option=>option.kind===kind);
+   return `<article class="treatment-quick-card" data-tool="treatment" data-category="${category.id}"><button type="button" class="treatment-quick-main" data-action="${current?'new-treatment-sheet':'start-treatment-sheet'}" data-kind="${esc(kind)}" aria-label="Start a new ${esc(kind)} worksheet" ${closed?'disabled':''}><strong>${esc(option?.label||kind)}</strong><span>${esc(option?.aliases?.join(' · ')||sheet.alias||sheet.description)}</span></button></article>`;
   }).join('');
-  return `<section class="treatment-category" id="treatment-category-${category.id}" data-category="${category.id}"><h3>${esc(category.label)}</h3><div class="treatment-quick-grid">${cards}</div></section>`;
+  const actions=treatmentQuickOptions.filter(option=>option.category===category.id&&option.action).map(option=>`<article class="treatment-quick-card" data-tool="meds" data-category="${category.id}"><button type="button" class="treatment-quick-main" data-action="${esc(option.action)}" ${closed?'disabled':''}><strong>${esc(option.label)}</strong><span>Use current patient weight · tap a medication</span></button></article>`).join('');
+  return `<section class="treatment-category" id="treatment-category-${category.id}" data-category="${category.id}"><h3>${esc(category.label)}</h3><div class="treatment-quick-grid">${cards}${actions}</div></section>`;
  }).join('');
  const jumps=`<nav class="treatment-category-jumps" aria-label="Treatment categories"><a href="#treatment-in-progress">In progress</a>${treatmentSheetCategories.map(category=>`<a href="#treatment-category-${category.id}">${esc(category.label)}</a>`).join('')}</nav>`;
  return `<section class="treatment-hub" data-tool="treatment"><div class="sheet-heading"><div><h1>Treatment</h1><p>Continue a worksheet or start one for a new intervention.</p></div><button type="button" data-action="worksheet-timeline">Timeline</button></div>${jumps}${closed?'<div class="notice"><p>Encounter closed. Existing worksheets remain available for review.</p><button type="button" data-action="reopen">Reopen encounter</button></div>':''}<section class="treatment-sheet-list treatment-active-list" id="treatment-in-progress"><h2>In progress</h2>${active.length?active.map(e=>worksheetRow(e,clock)).join(''):'<p class="muted">No active worksheets.</p>'}</section><section class="treatment-start"><h2>New worksheet</h2>${categories}</section>${completed.length?`<details class="worksheet-more treatment-sheet-list treatment-completed-list"><summary>Completed documentation <span class="worksheet-populated-count">${completed.length}</span></summary>${completed.map(e=>worksheetRow(e,clock)).join('')}</details>`:''}</section>`;
@@ -716,15 +726,26 @@ function moreFieldsHTML(fields,{kind,data,sectionId,completed,issues,label='Addi
  const count=fields.filter(field=>populated(data[field.label])).length,errors=fields.some(field=>issues[field.label]);
  return `<details class="worksheet-more${legacy?' worksheet-legacy-details':''}" ${errors?'open':''}${!fields.length?' hidden':''}><summary>${esc(label)} <span class="worksheet-populated-count" data-populated-count>${populatedLabel(count)}</span></summary>${legacy?'<p class="muted">Earlier single-entry fields are retained. Add new attempts or reassessments below.</p>':''}<div class="worksheet-field-grid" ${adaptive?'data-additional-fields':''}>${fields.map(field=>fieldHTML(field,data[field.label],sectionId+'-'+slug(field.label),completed,{issues,adaptiveMethods:kind==='Oxygen/ventilation'?oxygenFields[field.label]:undefined})).join('')}</div></details>`;
 }
-function repeatRowsHTML(kind,rowKind,data,event,completed,issues){
+const quickRowFields={
+ Intubation:{Attempts:['Device / technique','Result']},
+ 'Needle decompression':{Attempts:['Side','Site','Result','Observed response']},
+ 'Supraglottic airway':{Attempts:['Device / technique','Device size','Result']},
+ 'Defibrillation':{Deliveries:['Delivery status','Time','Energy actually delivered (J)','Pre-delivery rhythm']},
+ 'Synchronized cardioversion':{Deliveries:['Delivery status','Time','Energy actually delivered (J)','Synchronization','Pre-delivery rhythm']},
+ 'Transcutaneous pacing':{'Pacing observations':['Observation type','Rate (beats/min)','Output (mA)','Electrical capture','Mechanical capture']},
+ '12-lead ECG':{'ECG recordings':['Acquisition status','Acquisition time','Transmission status']},
+ 'Hemorrhage control':{'Hemorrhage applications':['Method','Side','Site','Tourniquet application time','Hemostasis observation']}
+};
+function repeatRowsHTML(kind,rowKind,data,event,completed,issues,{quick=false}={}){
  const schema=treatmentWorksheetRows(kind).find(row=>row.key===rowKind);if(!schema)return '';
- const rows=Array.isArray(data[rowKind])?data[rowKind]:[],{label:title,singular,core,fields}=schema;
+ const rows=Array.isArray(data[rowKind])?data[rowKind]:[],{label:title,singular}=schema;
+ const core=quick?(quickRowFields[kind]?.[rowKind]||schema.core):schema.core,fields=schema.fields.filter(field=>!isECGLeadField(field));
  const rowHTML=rows.map((row,index)=>{
   const id=String(row?.id||'invalid-'+index),prefix='worksheet-'+slug(kind)+'-'+slug(rowKind)+'-'+slug(id);
   const renderField=field=>fieldHTML(field,row?.[field.label],prefix+'-'+slug(field.label),completed,{name:rowFieldName(rowKind,id,field.label),issues});
   const extra=fields.filter(field=>!core.includes(field.label)),count=extra.filter(field=>populated(row?.[field.label])).length;
   const enteredStatus=(schema.statusKeys||[]).map(key=>row?.[key]).filter(populated).join(' · ');
-  return `<fieldset class="worksheet-repeat-row worksheet-${slug(singular)}" data-worksheet-row data-row-kind="${esc(rowKind)}" data-row-id="${esc(id)}"><legend>${esc(singular)} ${index+1}</legend><input type="hidden" name="${esc(rowFieldName(rowKind,id,'id'))}" value="${esc(id)}"><div class="worksheet-row-head"><span>${esc(enteredStatus||'Details not recorded')}</span><button type="button" class="worksheet-row-remove" data-action="remove-treatment-row" data-kind="${esc(event.id)}" data-row-kind="${esc(rowKind)}" data-row-id="${esc(id)}" aria-label="Remove ${esc(singular.toLowerCase())} ${index+1}" ${completed?'disabled':''}>Remove row</button></div><div class="worksheet-field-grid">${fields.filter(field=>core.includes(field.label)).map(renderField).join('')}</div>${extra.length?`<details class="worksheet-more" ${extra.some(field=>issues[rowFieldName(rowKind,id,field.label)])?'open':''}><summary>${esc(schema.detailsLabel||'Additional details')} <span class="worksheet-populated-count" data-populated-count>${populatedLabel(count)}</span></summary><div class="worksheet-field-grid">${extra.map(renderField).join('')}</div></details>`:''}</fieldset>`;
+  return `<fieldset class="worksheet-repeat-row worksheet-${slug(singular)}" data-worksheet-row data-row-kind="${esc(rowKind)}" data-row-id="${esc(id)}"><legend>${esc(singular)} ${index+1}</legend><input type="hidden" name="${esc(rowFieldName(rowKind,id,'id'))}" value="${esc(id)}"><div class="worksheet-row-head"><span>${esc(enteredStatus||'Details not recorded')}</span><button type="button" class="worksheet-row-remove" data-action="remove-treatment-row" data-kind="${esc(event.id)}" data-row-kind="${esc(rowKind)}" data-row-id="${esc(id)}" aria-label="Remove ${esc(singular.toLowerCase())} ${index+1}" ${completed?'disabled':''}>Remove row</button></div><div class="worksheet-field-grid">${fields.filter(field=>core.includes(field.label)).map(renderField).join('')}</div>${rowKind==='ECG recordings'?ecgLeadPickerHTML({row,rowId:id,prefix,disabled:completed}):''}${extra.length?`<details class="worksheet-more" ${extra.some(field=>issues[rowFieldName(rowKind,id,field.label)])?'open':''}><summary>${esc(schema.detailsLabel||'Additional details')} <span class="worksheet-populated-count" data-populated-count>${populatedLabel(count)}</span></summary><div class="worksheet-field-grid">${extra.map(renderField).join('')}</div></details>`:''}</fieldset>`;
  }).join('');
  const action=rowKind==='Attempts'?'add-treatment-attempt':rowKind==='Reassessments'?'add-treatment-reassessment':'add-treatment-row';
  return `<div class="worksheet-repeat-list" data-row-list="${esc(rowKind)}"><div class="worksheet-section-heading"><h3>${esc(title)}</h3><button type="button" data-action="${action}" data-kind="${esc(event.id)}" data-row-kind="${esc(rowKind)}" ${completed?'disabled':''}>+ Add ${esc(singular.toLowerCase())}</button></div><input type="hidden" name="__rows:${esc(rowKind)}" value="1"><p class="worksheet-field-error" data-field-error="${esc(rowKind)}" role="alert">${esc(issues[rowKind]||'')}</p>${rowHTML||`<p class="muted">No ${esc(title.toLowerCase())} documented here.</p>`}</div>`;
@@ -771,6 +792,7 @@ function linkedRecordsHTML(kind,data,event,records,completed,clock,issues){
 export function updateTreatmentWorksheetControls(form,{issues={}}={}){
  if(!form?.querySelectorAll)return;
  updateTreatmentChoiceControls(form);
+ updateECGLeadPickers(form);
  const controls=[...form.querySelectorAll('input[name],select[name],textarea[name]')];
  const valueOf=name=>controls.find(control=>control.name===name)?.value??'';
  for(const button of form.querySelectorAll('[data-action="worksheet-choice"]'))button.setAttribute('aria-pressed',String(String(valueOf(button.dataset.field))===button.dataset.value));
@@ -797,17 +819,37 @@ export function updateTreatmentWorksheetControls(form,{issues={}}={}){
  }
 }
 
-export function treatmentWorksheetHTML({kind,data={},event={},saveState='',clock,records=[],issues={},medicationsHTML=''}={}){
+function quickTreatmentWorksheetHTML({kind,data,event,saveState,clock,records,issues,medicationsHTML}){
+ const sheet=definition(kind),schemas=treatmentWorksheetRows(kind),status=documentationStatus(data),completed=status==='Completed',id=event.id||'';
+ const primary=schemas.filter(schema=>schema.key!=='Reassessments');
+ // A serial record already has its own actual time and result. Keep the first
+ // screen focused on that record; broader context is still editable below.
+ const contextOnly=primary.length?['Care status','Procedure time','Care time','Indication / goal','Rhythm / clinical context','Symptoms / acquisition context','Injury / bleeding findings','Device / pads','Access result','Procedure result']:[];
+ const labels=(treatmentQuickFieldLabels[kind]||sheet.quickFields||[]).filter(label=>!contextOnly.includes(label));
+ const quickFields=treatmentWorksheetFields(kind).filter(field=>labels.includes(field.label));
+ const renderField=field=>fieldHTML(field,data[field.label],'quick-'+slug(kind)+'-'+slug(field.label),completed,{issues});
+ const extraSections=sheet.sections.map(section=>{
+  const fields=section.fields.filter(field=>!labels.includes(field.label)),rows=schemas.filter(schema=>schema.section===section.id&&!primary.includes(schema));
+  if(!fields.length&&!rows.length)return '';
+  return `<section class="worksheet-section" id="${treatmentWorksheetSectionId(kind,section.id)}"><div class="worksheet-section-heading"><h2>${esc(section.title)}</h2></div><div class="worksheet-field-grid">${fields.map(renderField).join('')}</div>${rows.map(schema=>repeatRowsHTML(kind,schema.key,data,event,completed,issues)).join('')}</section>`;
+ }).join('');
+ const additionalCount=treatmentWorksheetFields(kind).filter(field=>!labels.includes(field.label)&&populated(data[field.label])).length;
+ const saveLabel=typeof saveState==='string'?saveState:saveState?.message||'';
+ return `<section class="treatment-worksheet treatment-quick-entry" data-tool="treatment" data-worksheet-id="${esc(id)}" data-status="${statusSlug(status)}" data-view="quick"><header class="worksheet-header worksheet-head"><div class="worksheet-heading"><h1>${esc(kind)}</h1><div class="worksheet-meta"><span>Quick entry</span><span>Started ${esc(clockText(clock,event.t))}</span>${completed?'<span class="worksheet-state" data-status="completed">Documentation completed</span>':''}</div><p class="worksheet-error notice danger" data-worksheet-error role="alert"></p></div><div class="worksheet-header-actions"><button type="button" data-action="treatment-view" data-kind="full">Full details</button><button type="button" data-action="worksheet-library">Treatment</button></div></header><form id="treatment-worksheet-form" autocomplete="off" novalidate data-worksheet-id="${esc(id)}" data-worksheet-kind="${esc(kind)}" data-worksheet-view="quick"><input type="hidden" name="Worksheet" value="${esc(kind)}"><input type="hidden" name="Worksheet status" value="${status}">${quickFields.length?`<section class="worksheet-quick-core" aria-label="Quick treatment details"><div class="worksheet-field-grid">${quickFields.map(renderField).join('')}</div></section>`:''}${primary.map(schema=>repeatRowsHTML(kind,schema.key,data,event,completed,issues,{quick:true})).join('')}${medicationsHTML}<details class="worksheet-more worksheet-quick-more" ${Object.keys(issues).length?'open':''}><summary>More details &amp; reassessment <span class="worksheet-populated-count">${populatedLabel(additionalCount)}</span></summary>${extraSections}${linkedRecordsHTML(kind,data,event,records,completed,clock,issues)}<div class="worksheet-quick-options"><button type="button" data-action="${completed?'reopen-treatment-sheet':'finish-treatment-sheet'}" data-kind="${esc(id)}">${completed?'Reopen documentation':'Complete documentation'}</button><button type="button" class="worksheet-remove" data-action="remove-treatment-sheet" data-kind="${esc(id)}">Remove worksheet</button></div></details><footer class="worksheet-actions worksheet-save-footer"><p class="worksheet-save-state" role="status" aria-live="polite">${esc(saveLabel)}</p><div class="worksheet-action-buttons"><button type="button" class="primary" data-action="quick-treatment-done" data-kind="${esc(id)}">Done</button></div></footer></form></section>`;
+}
+
+export function treatmentWorksheetHTML({kind,data={},event={},saveState='',clock,records=[],issues={},medicationsHTML='',view='full'}={}){
+ if(view==='quick')return quickTreatmentWorksheetHTML({kind,data,event,saveState,clock,records,issues,medicationsHTML});
  const sheet=definition(kind),rowSchemas=treatmentWorksheetRows(kind),status=documentationStatus(data),completed=status==='Completed',id=event.id||'';
  const saveLabel=typeof saveState==='string'?saveState:saveState?.message||'';
  const tabs=sheet.sections.map((s,index)=>`<a href="#${treatmentWorksheetSectionId(kind,s.id)}">${esc(s.title)}</a>`+(index===0&&medicationsHTML?'<a href="#worksheet-medications">Medications</a>':'')).join('')+`<a href="#${treatmentWorksheetSectionId(kind,'links')}">Linked records</a>`;
  const sections=sheet.sections.map((s,index)=>{
   const sectionId=treatmentWorksheetSectionId(kind,s.id),legacy=s.fields.filter(field=>(legacyFields[kind]||[]).includes(field.label));
   const regular=s.fields.filter(field=>!legacy.includes(field)),adaptive=kind==='Oxygen/ventilation'&&['support','settings'].includes(s.id);
-  const core=regular.filter(field=>kind==='Oxygen/ventilation'&&oxygenFields[field.label]?oxygenFields[field.label].includes(data['Support method']):(coreFields[kind]?.[s.id]||[]).includes(field.label));
+  const core=regular.filter(field=>kind==='Oxygen/ventilation'&&oxygenFields[field.label]?oxygenFields[field.label].includes(data['Support method']):(coreFields[kind]?.[s.id]||treatmentQuickFieldLabels[kind]||[]).includes(field.label));
   const additional=regular.filter(field=>!core.includes(field));
   const legacyPresent=legacy.some(field=>populated(data[field.label]));
   return `<section class="worksheet-section" id="${sectionId}"><div class="worksheet-section-heading"><h2>${esc(s.title)}</h2></div>${adaptive&&s.id==='settings'&&!data['Support method']?'<p class="muted" data-support-hint>Choose a support method to show its settings. Other settings remain under Additional details.</p>':''}<div class="worksheet-field-grid" ${adaptive?'data-core-fields':''}>${core.map(field=>fieldHTML(field,data[field.label],sectionId+'-'+slug(field.label),completed,{issues,adaptiveMethods:adaptive?oxygenFields[field.label]:undefined})).join('')}</div>${moreFieldsHTML(additional,{kind,data,sectionId,completed,issues,adaptive})}${legacyPresent?moreFieldsHTML(legacy,{kind,data,sectionId:sectionId+'-earlier',completed,issues,label:'Earlier single-entry details',legacy:true}):''}${rowSchemas.filter(schema=>schema.section===s.id).map(schema=>repeatRowsHTML(kind,schema.key,data,event,completed,issues)).join('')}</section>`+(index===0?medicationsHTML:'');
  }).join('');
- return `<section class="treatment-worksheet" data-tool="treatment" data-worksheet-id="${esc(id)}" data-status="${statusSlug(status)}"><header class="worksheet-header worksheet-head"><div class="worksheet-heading"><h1>${esc(kind)}</h1><div class="worksheet-meta"><span>Worksheet started ${esc(clockText(clock,event.t))}</span><span class="worksheet-state" data-status="${statusSlug(status)}">${completed?'Documentation completed':'In progress'}</span></div><p class="worksheet-error notice danger" data-worksheet-error role="alert"></p></div><div class="worksheet-header-actions"><button type="button" data-action="worksheet-timeline" data-kind="${esc(id)}">Timeline</button><button type="button" data-action="worksheet-library" data-kind="${esc(id)}">Treatment</button></div></header><nav class="worksheet-tabs" aria-label="${esc(kind)} worksheet sections">${tabs}</nav><form id="treatment-worksheet-form" autocomplete="off" novalidate data-worksheet-id="${esc(id)}" data-worksheet-kind="${esc(kind)}"><input type="hidden" name="Worksheet" value="${esc(kind)}"><input type="hidden" name="Worksheet status" value="${status}">${sections}${linkedRecordsHTML(kind,data,event,records,completed,clock,issues)}<details class="worksheet-options"><summary>Worksheet details</summary><dl><dt>Worksheet started</dt><dd>${esc(clockText(clock,event.t))}</dd>${data['Worksheet created by']?`<dt>Created by</dt><dd>${esc(data['Worksheet created by'])}</dd>`:''}<dt>Documentation</dt><dd>${status}</dd></dl><p class="muted">${kind==='Note'?'Completing this note closes documentation only.':'Documentation status does not establish that care was performed.'}</p><button type="button" class="worksheet-remove" data-action="remove-treatment-sheet" data-kind="${esc(id)}">Remove worksheet</button></details><footer class="worksheet-actions worksheet-save-footer"><p class="worksheet-save-state" role="status" aria-live="polite">${esc(saveLabel)}</p><div class="worksheet-action-buttons">${completed?`<button type="button" class="worksheet-complete" data-action="reopen-treatment-sheet" data-kind="${esc(id)}">Reopen documentation</button>`:`<button type="button" class="worksheet-complete" data-action="finish-treatment-sheet" data-kind="${esc(id)}">Complete documentation</button>`}</div></footer></form></section>`;
+ return `<section class="treatment-worksheet" data-tool="treatment" data-worksheet-id="${esc(id)}" data-status="${statusSlug(status)}" data-view="full"><header class="worksheet-header worksheet-head"><div class="worksheet-heading"><h1>${esc(kind)}</h1><div class="worksheet-meta"><span>Worksheet started ${esc(clockText(clock,event.t))}</span><span class="worksheet-state" data-status="${statusSlug(status)}">${completed?'Documentation completed':'In progress'}</span></div><p class="worksheet-error notice danger" data-worksheet-error role="alert"></p></div><div class="worksheet-header-actions"><button type="button" data-action="treatment-view" data-kind="quick">Quick entry</button><button type="button" data-action="worksheet-timeline" data-kind="${esc(id)}">Timeline</button><button type="button" data-action="worksheet-library" data-kind="${esc(id)}">Treatment</button></div></header><nav class="worksheet-tabs" aria-label="${esc(kind)} worksheet sections">${tabs}</nav><form id="treatment-worksheet-form" autocomplete="off" novalidate data-worksheet-id="${esc(id)}" data-worksheet-kind="${esc(kind)}"><input type="hidden" name="Worksheet" value="${esc(kind)}"><input type="hidden" name="Worksheet status" value="${status}">${sections}${linkedRecordsHTML(kind,data,event,records,completed,clock,issues)}<details class="worksheet-options"><summary>Worksheet details</summary><dl><dt>Worksheet started</dt><dd>${esc(clockText(clock,event.t))}</dd>${data['Worksheet created by']?`<dt>Created by</dt><dd>${esc(data['Worksheet created by'])}</dd>`:''}<dt>Documentation</dt><dd>${status}</dd></dl><p class="muted">${kind==='Note'?'Completing this note closes documentation only.':'Documentation status does not establish that care was performed.'}</p><button type="button" class="worksheet-remove" data-action="remove-treatment-sheet" data-kind="${esc(id)}">Remove worksheet</button></details><footer class="worksheet-actions worksheet-save-footer"><p class="worksheet-save-state" role="status" aria-live="polite">${esc(saveLabel)}</p><div class="worksheet-action-buttons">${completed?`<button type="button" class="worksheet-complete" data-action="reopen-treatment-sheet" data-kind="${esc(id)}">Reopen documentation</button>`:`<button type="button" class="worksheet-complete" data-action="finish-treatment-sheet" data-kind="${esc(id)}">Complete documentation</button>`}</div></footer></form></section>`;
 }

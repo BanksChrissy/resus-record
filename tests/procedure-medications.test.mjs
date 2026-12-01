@@ -19,9 +19,9 @@ const production=['startProcedureMedication','linkProcedureMedication','openProc
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function worksheet(extra={}){return {id:'airway',type:'Treatment worksheet',t:1234,entered:1240,mode:'Adult',weight:'80',weightBasis:'Measured',data:normalizeTreatmentWorksheet('Intubation',{}, {'Worksheet created by':'Original recorder','Performed by':'Airway clinician','Tube size (mm ID)':'7.5',...extra})};}
 function medication(id,extra={}){return {id,type:'Medication',t:1400,entered:1410,data:prepareMedicationRecord({Drug:'Fentanyl',...extra},80,'Measured')};}
-function mount({weight='80',basis='Measured',events=[worksheet()],drafts={},end=null,savedState=null}={}){
+function mount({weight='80',basis='Measured',events=[worksheet()],drafts={},end=null,savedState=null,view='full'}={}){
  let now=600000,next=0,validRecordDraft=true,otherDraftsValid=true;
- const state=savedState?structuredClone(savedState):{run:{Mode:'Adult','Weight (kg)':weight,'Weight basis':basis,'Recorder initials':'RC'},start:1,end,events:structuredClone(events),team:[],activeActor:'',activeTreatmentSheet:'airway',activeRecordId:'',tab:'Management',worksheetDrafts:structuredClone(drafts),eventDrafts:{},weightDraft:null};
+ const state=savedState?structuredClone(savedState):{run:{Mode:'Adult','Weight (kg)':weight,'Weight basis':basis,'Recorder initials':'RC'},start:1,end,events:structuredClone(events),team:[],activeActor:'',activeTreatmentSheet:'airway',treatmentSheetView:view,activeRecordId:'',tab:'Management',worksheetDrafts:structuredClone(drafts),eventDrafts:{},weightDraft:null};
  const routes=[],snapshots=[],messages=[],opened=[],timers=new Map(),nodes={};
  class FixedDate extends Date{static now(){return now;}}
  const context={state,medicationCatalog,medicationWeightValid,medicationName,medicationPending,prepareMedicationRecord,validWeight,procedureMedicationRecordSeed,toggleProcedureMedicationLink,normalizeTreatmentWorksheet,updateTreatmentWorksheetControls,effectiveEvents,
@@ -62,10 +62,40 @@ test('medication section offers contextual tiles, search and explicit record det
  const closed=procedureMedicationsHTML({kind:'Intubation',worksheetId:'airway',closed:true});assert.match(closed,/add-procedure-medication[^>]+disabled/);
 });
 
+test('compact medication section shows documented weight and keeps detailed linking collapsed',()=>{
+ const html=procedureMedicationsHTML({kind:'Intubation',worksheetId:'airway',records:[medication('chosen')],linkedIds:['chosen'],clock:value=>'T'+value,weight:'80',basis:'Measured',compact:true});
+ assert.match(html,/procedure-medications-compact/);assert.match(html,/80 kg · Measured/);assert.match(html,/Tap to add\./);assert.match(html,/1 added · add another/);
+ assert.match(html,/Details pending · recorded T1400/);assert.match(html,/data-action="edit-procedure-medication" data-kind="chosen"/);
+ assert.match(html,/<details class="procedure-med-available procedure-med-existing"><summary>Link \/ unlink recorded medications/);
+ for(const kind of ['Cervical stabilization','First response evaluate / release','Needle cricothyrotomy','Noninvasive ventilation','Patient restraint','Tracheostomy tube replacement','Traction splint','Vagal maneuvers'])assert.match(procedureMedicationsHTML({kind,worksheetId:'new',compact:true}),/Find another medication/,kind);
+});
+
+test('one quick tap uses documented weight, links an incomplete record and stays on the treatment sheet',()=>{
+ const app=mount({view:'quick'});app.state.weightDraft={weight:'95',basis:'Estimated',source:'Medication calculator'};
+ const entry=app.api.start('Fentanyl');assert.ok(entry);assert.equal(entry.weight,'80');assert.equal(entry.weightBasis,'Measured');assert.equal(entry.data['Weight basis (snapshot)'],'80 kg; Measured');
+ assert.equal(app.state.tab,'Management');assert.equal(app.state.activeRecordId,'');assert.equal(app.state.activeTreatmentSheet,'airway');assert.equal(app.state.treatmentSheetView,'quick');assert.deepEqual(app.opened,[]);
+ assert.deepEqual(app.state.weightDraft,{weight:'95',basis:'Estimated',source:'Medication calculator'});assert.deepEqual([...app.api.current().data['Linked records']],[entry.id]);
+ assert.equal(entry.data.Status,'Not entered');assert.equal(entry.data['Actual dose / rate'],'');assert.equal(entry.data['Administration time'],'');
+ const reloaded=mount({savedState:app.snapshots.at(-1)});assert.equal(reloaded.state.tab,'Management');assert.deepEqual([...reloaded.api.current().data['Linked records']],[entry.id]);
+ assert.equal(reloaded.api.open(entry.id),true);assert.equal(reloaded.state.tab,'Timeline');assert.equal(reloaded.state.procedureMedicationReturn.view,'quick');
+ assert.equal(reloaded.api.close(),true);assert.equal(reloaded.state.tab,'Management');assert.equal(reloaded.state.treatmentSheetView,'quick');
+});
+
+test('quick medication resumes to the same quick worksheet after missing-weight setup and reload',()=>{
+ const app=mount({weight:'',basis:'Unknown',view:'quick'});app.state.weightDraft={weight:'75',basis:'Estimated'};
+ assert.equal(app.api.start('Ketamine (Ketalar)'),false);assert.equal(app.state.events.filter(event=>event.type==='Medication').length,0);
+ assert.equal(app.state.pendingProcedureMedication.view,'quick');assert.equal(app.state.tab,'Patient weight');
+ const reloaded=mount({savedState:app.snapshots.at(-1)});reloaded.context.updatePatientWeight('75','Estimated',false);
+ const pending=reloaded.state.pendingProcedureMedication,entry=reloaded.api.start(pending.name,pending.worksheetId);
+ assert.equal(entry.data.Drug,'Ketamine (Ketalar)');assert.equal(entry.weight,'75');assert.equal(entry.data['Weight basis (snapshot)'],'75 kg; Estimated');
+ assert.equal(reloaded.state.pendingProcedureMedication,null);assert.equal(reloaded.state.tab,'Management');assert.equal(reloaded.state.treatmentSheetView,'quick');assert.equal(reloaded.state.activeRecordId,'');
+ assert.equal(reloaded.state.events.filter(event=>event.type==='Medication').length,1);assert.equal(reloaded.api.start('Ketamine (Ketalar)'),false);
+});
+
 test('missing weight preserves exact requested drug and worksheet across reload before resuming',()=>{
  const app=mount({weight:'',basis:'Unknown'});assert.equal(app.api.start('Etomidate (Amidate)'),false);
  assert.equal(app.state.events.filter(event=>event.type==='Medication').length,0);assert.equal(app.state.tab,'Patient weight');
- assert.deepEqual({...app.state.pendingProcedureMedication},{worksheetId:'airway',name:'Etomidate (Amidate)'});assert.match(app.api.returnHTML(),/Continue Etomidate \(Amidate\)/);
+ assert.deepEqual({...app.state.pendingProcedureMedication},{worksheetId:'airway',name:'Etomidate (Amidate)',view:'full'});assert.match(app.api.returnHTML(),/Continue Etomidate \(Amidate\)/);
  const reloaded=mount({savedState:app.snapshots.at(-1)});reloaded.state.run['Weight (kg)']='75';reloaded.state.run['Weight basis']='Estimated';
  const pending=reloaded.state.pendingProcedureMedication,entry=reloaded.api.start(pending.name,pending.worksheetId);
  assert.equal(entry.data.Drug,'Etomidate (Amidate)');assert.equal(entry.weight,'75');assert.equal(entry.weightBasis,'Estimated');assert.equal(entry.data.Status,'Not entered');

@@ -15,7 +15,8 @@ import {medicationWeightValid,medicationName,medicationIdentity,medicationPendin
 import {procedureMedicationsHTML,procedureMedicationRecordSeed,toggleProcedureMedicationLink,wireProcedureMedicationSearch} from './procedure-medications.mjs';
 import {wireTreatmentChoiceControls} from './treatment-controls.mjs';
 import {procedureEntryFields} from './procedure-entry-options.mjs';
-import {treatmentSheetTypes,treatmentHubHTML,treatmentWorksheetHTML,normalizeTreatmentWorksheet,readTreatmentWorksheetForm,addTreatmentWorksheetRow,removeTreatmentWorksheetRow,updateTreatmentWorksheetControls,treatmentLinkedRecordChoicesHTML} from './treatment-sheet.mjs';
+import {treatmentSheetTypes,treatmentHubHTML,treatmentWorksheetHTML,normalizeTreatmentWorksheet,readTreatmentWorksheetForm,addTreatmentWorksheetRow,initializeTreatmentWorksheetRows,removeTreatmentWorksheetRow,updateTreatmentWorksheetControls,treatmentLinkedRecordChoicesHTML} from './treatment-sheet.mjs';
+import {wireECGLeadPickers} from './ecg-lead-picker.mjs';
 import {effectiveEvents,unfinishedItems,unfinishedSummary,acknowledgeUnfinished,createEncounterBackup,validateEncounterBackup,buildHandoffSummary,formatRecordValue} from './encounter-workflow.mjs';
 import {timelineEventLabel,timelineEventSummary,filterTimelineEvents,timelineControlsHTML,wireTimelineControls,eventDetailHTML,vitalTrendsHTML,wireVitalTrends} from './timeline-ui.mjs';
 import {mountDictation} from './dictation.mjs';
@@ -23,7 +24,7 @@ import {icd10PickerHTML,wireICD10Pickers} from './icd10-picker.mjs';
 import {assessmentTools,assessmentToolForType,assessmentToolFields,assessmentToolHTML,normalizeAssessmentTool,assessmentToolSummary,updateAssessmentToolControls} from './assessment-tools.mjs';
 import {investigationStatuses,readRecordForm,localDateTime,timeControlsHTML,linkedRecordsHTML,linkedRecordChoicesHTML,recordFieldHTML,recordEditorHTML,displayFieldIssues,focusField,validateEnteredTimes,validateRecordNumbers,draftSaveLabel} from './record-editor.mjs';
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const initial=()=>({workstationVersion:6,preferences:{theme:'system',pinnedMeds:[]},eventDrafts:{},modalDrafts:{},vitalsAmendment:null,unfinishedAcknowledgements:{},timelineUi:{filter:'all',query:'',selectedId:''},trendsUi:{variable:'Heart rate (beats/min)',unit:''},assessmentPage:'vitals',activeRecordId:'',handoffDraft:'',handoffReviewedAt:null,worksheetDrafts:{},activeTreatmentSheet:'',pendingProcedureMedication:null,procedureMedicationReturn:null,flowDrafts:{},medEntryDraft:{},medEntryStartedAt:0,run:{'Run name / number':'','Mode':'Adult','Weight (kg)':'','Weight basis':'Unknown','Recorder initials':'','Clinical scope':'General medical'},doseDrafts:{},medLibraryQuery:'',weightDraft:null,vitalsDraft:{},narrativeDraft:'',medicationCalculator:{},diagnosticsUi:{query:'',presentation:'All',selectedId:'',view:'assessment',openSections:{}},team:[],activeActor:'',quickEvent:null,events:[],start:null,end:null,tab:'Timeline',collapsed:true});
+const initial=()=>({workstationVersion:6,preferences:{theme:'system',pinnedMeds:[]},eventDrafts:{},modalDrafts:{},vitalsAmendment:null,unfinishedAcknowledgements:{},timelineUi:{filter:'all',query:'',selectedId:''},trendsUi:{variable:'Heart rate (beats/min)',unit:''},assessmentPage:'vitals',activeRecordId:'',handoffDraft:'',handoffReviewedAt:null,worksheetDrafts:{},activeTreatmentSheet:'',treatmentSheetView:'quick',pendingProcedureMedication:null,procedureMedicationReturn:null,flowDrafts:{},medEntryDraft:{},medEntryStartedAt:0,run:{'Run name / number':'','Mode':'Adult','Weight (kg)':'','Weight basis':'Unknown','Recorder initials':'','Clinical scope':'General medical'},doseDrafts:{},medLibraryQuery:'',weightDraft:null,vitalsDraft:{},narrativeDraft:'',medicationCalculator:{},diagnosticsUi:{query:'',presentation:'All',selectedId:'',view:'assessment',openSections:{}},team:[],activeActor:'',quickEvent:null,events:[],start:null,end:null,tab:'Timeline',collapsed:true});
 let flowOpen=new Set(),viewPositions=new Map(),renderedTab=null,flowSheetTrigger=null,railExpanded='',railSection='',railScroll=0;
 let state=initial(),offlineReady=false,clockAlert=false,wall=Date.now(),mono=performance.now(),wake=null,lastPDF=null,modalContext=null;
 let sessionStore=null,storageReady=false,storageConflict=false,saveRevision=0,savePending=0,saveChain=Promise.resolve(),lastSnapshot='',saveMessage='Opening local save…';
@@ -155,7 +156,7 @@ function updatePatientWeight(weight,basis,refresh=true){
 }
 function calculatorPatient(){return {weightKg:state.run['Weight (kg)'],weightBasis:state.run['Weight basis'],mode:state.run.Mode};}
 function openCalculatorMedication(draft){if(!canRecord())return;if(state.weightDraft){toast('Apply the patient weight before reviewing the medication record.');return;}try{openMedication(medicationCalculatorSeed(draft,calculatorPatient()));}catch(err){toast(err.message);}}
-function currentMedicationWeight(){const d=state.weightDraft;return {weight:d?.weight??state.run['Weight (kg)'],basis:d?.basis??state.run['Weight basis']};}
+function currentMedicationWeight(){return {weight:state.run['Weight (kg)'],basis:state.run['Weight basis']};}
 function medReferences(name){const {weight,basis}=currentMedicationWeight();return medicationReferences(name,state.run.Mode,weight,basis);}
 function medicationRows(name){return medReferences(name).map(r=>`<div class="med-reference-row"><span>${esc(r.label)}</span><strong>${esc(r.display)}${r.routes.length?' · '+esc(r.routes.join(' / ')):''}</strong>${r.formula?`<small>${esc(r.formula)}</small>`:''}${r.volume?`<small>${esc(r.volume)} at ${esc(r.concentration)} ${esc(r.unit)}/mL</small>`:''}${r.note?`<small>${esc(r.note)}</small>`:''}${r.source?`<small class="med-source">${r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.source)}</a>`:esc(r.source)}</small>`:''}</div>`).join('');}
 function medicationCardReceipt(){
@@ -174,8 +175,8 @@ function weightDosePreview(){
  return `<section class="weight-preview"><div class="med-card-tools"><label class="med-search-label">Find medication<input type="search" data-med-search placeholder="Medication or indication" aria-label="Find medication" value="${esc(state.medLibraryQuery||'')}"></label><span class="med-library-result-count" data-med-count>${visible} cards</span></div>${!ready?`<p class="notice">${state.end?'Encounter closed. Reopen from Disposition to add events.':'Enter weight and choose Measured or Estimated to enable Add event.'}</p>`:''}${pins.length?'<p class="med-pinned-heading">Pinned medications first · your chosen order</p>':''}<div class="med-catalog">${cards}<article class="med-reference-card" data-med-card data-med-search-text="${otherSearch}" ${otherHidden?'hidden':''}><div class="med-card-heading"><h3>Other medication / fluid</h3></div><div class="med-card-actions"><button type="button" class="med-card-add" data-action="add-med-event" data-kind="" aria-label="Add unnamed medication event" ${ready?'':'disabled'}>+ Add event</button></div><small>Name and details can be entered from the timeline.</small></article></div><p class="med-library-empty" data-med-empty ${visible?'hidden':''}>No matching medications. Clear the search to see all cards.</p></section>`;
 }
 function patientWeightHTML(){
- const {weight,basis}=currentMedicationWeight(),ready=medicationWeightValid(weight,basis);
- return `<section class="patient-weight medication-library" aria-label="Medication library"><div class="med-library-header"><div><h1>Medications</h1><p>Set weight once. Add an event from a card, then select it in the timeline to fill in details.</p></div><div class="med-library-context"><span>${esc(state.run.Mode)}</span><button type="button" data-tab="Medication calculator">Dose calculator</button><button type="button" data-tab="Timeline">Timeline</button></div></div><form id="patient-weight-form"><label for="patient-weight-kg">Weight (kg)</label><label for="patient-weight-basis">Weight basis</label><input id="patient-weight-kg" name="weight" type="number" min="0.000001" max="500" step="any" inputmode="decimal" placeholder="kg" value="${esc(weight)}" required ${state.end?'disabled':''}><select id="patient-weight-basis" name="basis" required ${state.end?'disabled':''}><option value="">Choose basis</option>${['Measured','Estimated'].map(x=>`<option ${basis===x?'selected':''}>${x}</option>`).join('')}</select><p id="patient-weight-status" role="status">${ready?`Using ${esc(weight)} kg · ${esc(basis)}`:'Weight and basis are required to add medication events.'}</p></form><div id="med-library-receipt" class="med-library-pending" role="status" aria-live="polite">${medicationCardReceipt()}</div>${Object.keys(state.medEntryDraft||{}).length?'<p class="notice">You have an unrecorded medication draft. <button type="button" data-tab="Medication entry">Continue saved draft</button></p>':''}<div id="weight-dose-preview">${weightDosePreview()}</div></section>`;
+ const current=currentMedicationWeight(),ready=medicationWeightValid(current.weight,current.basis),{weight,basis}=state.weightDraft||current;
+ return `<section class="patient-weight medication-library" aria-label="Medication library"><div class="med-library-header"><div><h1>Medications</h1><p>Tap a medication to add its event. Complete details from the timeline.</p></div><div class="med-library-context"><span>${esc(state.run.Mode)}</span><button type="button" data-tab="Medication calculator">Dose calculator</button><button type="button" data-tab="Timeline">Timeline</button></div></div><details class="med-weight-setup" ${!ready||state.weightDraft?'open':''}><summary id="med-weight-summary">${ready?`Using ${esc(current.weight)} kg · ${esc(current.basis)} · change`:'Set patient weight'}</summary><form id="patient-weight-form"><label for="patient-weight-kg">Weight (kg)</label><label for="patient-weight-basis">Weight basis</label><input id="patient-weight-kg" name="weight" type="number" min="0.000001" max="500" step="any" inputmode="decimal" placeholder="kg" value="${esc(weight)}" required ${state.end?'disabled':''}><select id="patient-weight-basis" name="basis" required ${state.end?'disabled':''}><option value="">Choose basis</option>${['Measured','Estimated'].map(x=>`<option ${basis===x?'selected':''}>${x}</option>`).join('')}</select><p id="patient-weight-status" role="status">${ready?`Using documented weight: ${esc(current.weight)} kg · ${esc(current.basis)}`:'Weight and basis are required to add medication events.'}</p></form></details><div id="med-library-receipt" class="med-library-pending" role="status" aria-live="polite">${medicationCardReceipt()}</div>${Object.keys(state.medEntryDraft||{}).length?'<p class="notice">You have an unrecorded medication draft. <button type="button" data-tab="Medication entry">Continue saved draft</button></p>':''}<div id="weight-dose-preview">${weightDosePreview()}</div></section>`;
 }
 function openCatalogMedication(name){
  state.medLibraryQuery=name;const dialog=$('#dialog');if(dialog?.open){dialog.close();modalContext=null;}
@@ -187,7 +188,7 @@ function recordMedicationCard(name,options={}){
  const {weight,basis}=currentMedicationWeight();
  if(!medicationWeightValid(weight,basis)){navigateWorkspace('Patient weight');toast('Enter weight and choose Measured or Estimated first.');$('#patient-weight-kg')?.focus();return false;}
  const data=prepareMedicationRecord({Drug:name||'Not entered','Entry method':'Medication library card','Time certainty':'Not entered','Administration time':'','Administration time status':'Not recorded',...(options.worksheetId?procedureMedicationRecordSeed(name,options.worksheetId):{})},weight,basis);
- updatePatientWeight(weight,basis,false);quickTaps.set(key,now);
+ quickTaps.set(key,now);
  const e=append('Medication',data,now,{},false);state.quickEvent=e.id;refreshTouchChrome();autosave();requestWake();
  const receipt=$('#med-library-receipt');if(receipt)receipt.innerHTML=medicationCardReceipt();
  toast((name||'Medication')+' added · finish details in the timeline');return e;
@@ -207,7 +208,7 @@ function wireMedicationLibrary(){
   clearTimeout(timer);if($('#patient-weight-form')!==form)return;
   const weight=$('#patient-weight-kg').value,basis=$('#patient-weight-basis').value;
   if(!state.weightDraft&&weight===state.run['Weight (kg)']&&basis===state.run['Weight basis'])return;
-  try{updatePatientWeight(weight,basis,false);$('#patient-weight-status').textContent=`Using ${state.run['Weight (kg)']} kg · ${state.run['Weight basis']}`;refreshCards();refreshTouchChrome();}
+  try{updatePatientWeight(weight,basis,false);$('#patient-weight-status').textContent=`Using documented weight: ${state.run['Weight (kg)']} kg · ${state.run['Weight basis']}`;const summary=$('#med-weight-summary');if(summary)summary.textContent=`Using ${state.run['Weight (kg)']} kg · ${state.run['Weight basis']} · change`;refreshCards();refreshTouchChrome();}
   catch(err){$('#patient-weight-status').textContent=err.message;refreshCards();}
  };
  form.oninput=()=>{state.weightDraft={weight:$('#patient-weight-kg').value,basis:$('#patient-weight-basis').value};$('#patient-weight-status').textContent='Updating weight…';autosave();refreshCards();clearTimeout(timer);timer=setTimeout(apply,500);};
@@ -286,7 +287,7 @@ function openForm(type,seed=null,starting=false){if(!['Run details','Debrief','N
 function openMedication(seed={},inline=false){
  if(!canRecord())return;
  const wField='Patient weight (kg)',bField='Patient weight basis';
- const current=state.weightDraft||{weight:state.run['Weight (kg)'],basis:state.run['Weight basis']};
+ const current=currentMedicationWeight();
  const contexts=['Not entered',...Object.keys(drugs)];
  const drugChoices=(context,selected='')=>['Not entered',...new Set([...(selected&&!['Not entered','Other'].includes(selected)?[selected]:[]),...(context==='Not entered'||context==='Cause-specific / fluids'?[...medicationOptions,...(drugs['Cause-specific / fluids']||[])]:drugs[context]||[]),'Other'].filter(x=>x!=='Not entered'))];
  const nextDose=(context,drug)=>context==='Not entered'||['Not entered','Other'].includes(drug)?'':effective().filter(e=>e.type==='Medication'&&e.data.Context===context&&e.data.Drug===drug&&e.data.Status==='Administered'&&e.data.Delivery==='Bolus').length+1;
@@ -375,7 +376,7 @@ function activeRecordHTML(){
 function openRecord(id){
  const entry=effective().find(e=>e.id===id);if(!entry){toast('This record is not on the current clinical timeline. Its history remains in the full audit.');return;}
  if(!storageReady||storageConflict){toast(saveMessage);return;}
- if(entry.type==='Treatment worksheet')return openTreatmentSheet(id);
+ if(entry.type==='Treatment worksheet')return openTreatmentSheet(id,{view:'full'});
  if(entry.type==='Vitals')return openVitalAmendment(id);
  if(assessmentToolForType(entry.type))return openAssessmentRecord(id);
  if(renderedTab)viewPositions.set(renderedTab,window.scrollY);flushTreatmentDrafts();flushRecordDrafts();
@@ -423,7 +424,7 @@ function updateChoiceButtons(form){for(const button of form.querySelectorAll('[d
 function closeRecordEditor(){
  const id=state.activeRecordId,target=state.procedureMedicationReturn?.recordId===id?state.procedureMedicationReturn:null;
  if(target&&id&&!flushRecordDraft(id))return false;flushRecordDrafts();state.activeRecordId='';
- if(target&&currentTreatmentWorksheet(target.worksheetId)){state.procedureMedicationReturn=null;openTreatmentSheet(target.worksheetId);return true;}
+ if(target&&currentTreatmentWorksheet(target.worksheetId)){state.procedureMedicationReturn=null;openTreatmentSheet(target.worksheetId,{view:target.view||'quick'});return true;}
  state.tab='Timeline';render();const row=[...document.querySelectorAll('[data-log-event]')].find(el=>el.dataset.logEvent===id);if(row){row.scrollIntoView({block:'center'});row.querySelector('button,summary')?.focus({preventScroll:true});}return true;
 }
 function openVitalAmendment(id){
@@ -631,22 +632,23 @@ function captureTreatmentDraft(id,values){
  worksheetSaveTimer=setTimeout(()=>{worksheetSaveTimer=null;flushTreatmentDraft(id);},600);
  autosave();updateWorksheetSaveState();return true;
 }
-function openTreatmentSheet(id){
+function openTreatmentSheet(id,{view}={}){
  const event=currentTreatmentWorksheet(id);if(!event)return false;
  if(state.tab==='Management'&&state.activeTreatmentSheet)worksheetPositions.set(state.activeTreatmentSheet,window.scrollY);
- flushTreatmentDrafts();flushRecordDrafts();state.activeTreatmentSheet=id;state.activeRecordId='';state.tab='Management';railSection='';render();
- window.scrollTo(0,worksheetPositions.get(id)||0);const heading=$('.worksheet-head h1');if(heading){heading.setAttribute('tabindex','-1');heading.focus({preventScroll:true});}return event;
+ const sameSheet=state.activeTreatmentSheet===id,nextView=view||(sameSheet?state.treatmentSheetView:'quick')||'quick',viewChanged=nextView!==state.treatmentSheetView;
+ flushTreatmentDrafts();flushRecordDrafts();state.activeTreatmentSheet=id;state.treatmentSheetView=nextView==='full'?'full':'quick';state.activeRecordId='';state.tab='Management';railSection='';render();
+ window.scrollTo(0,viewChanged?0:worksheetPositions.get(id)||0);const heading=$('.worksheet-head h1');if(heading){heading.setAttribute('tabindex','-1');heading.focus({preventScroll:true});}return event;
 }
 function startTreatmentSheet(kind,forceNew=false){
  if(!treatmentSheetTypes.includes(kind))return false;
  const previous=treatmentWorksheets().filter(e=>e.data.Worksheet===kind&&e.data['Worksheet status']!=='Completed').at(-1);
- if(previous&&!forceNew)return openTreatmentSheet(previous.id);
+ if(previous&&!forceNew)return openTreatmentSheet(previous.id,{view:'quick'});
  if(!canRecord())return false;
  const now=Date.now(),key='worksheet:'+kind;if(forceNew&&now-(quickTaps.get(key)||0)<700)return false;
  flushTreatmentDrafts();quickTaps.set(key,now);
  const member=state.team.find(m=>m.id===state.activeActor);
- const data=normalizeTreatmentWorksheet(kind,{}, {'Worksheet created by':member?.name||'Unassigned','Documenter ID':member?.id||'','Recorder initials':state.run['Recorder initials']});
- const event=append('Treatment worksheet',data,now,{},false);state.quickEvent=event.id;requestWake();openTreatmentSheet(event.id);return event;
+ const data=initializeTreatmentWorksheetRows(kind,normalizeTreatmentWorksheet(kind,{}, {'Worksheet created by':member?.name||'Unassigned','Documenter ID':member?.id||'','Recorder initials':state.run['Recorder initials']}),{id:crypto.randomUUID()});
+ const event=append('Treatment worksheet',data,now,{},false);state.quickEvent=event.id;requestWake();openTreatmentSheet(event.id,{view:'quick'});return event;
 }
 function setTreatmentWorksheetStatus(status){
  if(!['In progress','Completed'].includes(status)||!storageReady||storageConflict)return false;
@@ -668,24 +670,28 @@ function wireTreatmentWorksheet(){
  const form=$('#treatment-worksheet-form');if(!form)return;const id=state.activeTreatmentSheet;
  const capture=()=>{captureTreatmentDraft(id,readTreatmentWorksheetForm(form));updateTreatmentWorksheetControls(form);};
  form.oninput=capture;form.onchange=capture;form.onsubmit=e=>{e.preventDefault();capture();flushTreatmentDraft(id);};
- form.addEventListener('focusout',()=>flushTreatmentDraft(id));wireTreatmentChoiceControls(form);wireProcedureMedicationSearch(form);updateWorksheetSaveState();
+ form.addEventListener('focusout',()=>flushTreatmentDraft(id));wireTreatmentChoiceControls(form);wireProcedureMedicationSearch(form);wireECGLeadPickers(form);updateWorksheetSaveState();
 }
 function treatmentSheetHTML(){
- const event=currentTreatmentWorksheet();if(event){const data={...event.data,...state.worksheetDrafts?.[event.id]},records=effective(),patient=currentMedicationWeight();return treatmentWorksheetHTML({kind:event.data.Worksheet,event,data,saveState:worksheetSaveState(event.id),clock,records,issues:worksheetErrors.get(event.id)?.issues||{},medicationsHTML:procedureMedicationsHTML({kind:event.data.Worksheet,worksheetId:event.id,records,linkedIds:data['Linked records'],completed:data['Worksheet status']==='Completed',closed:!!state.end,clock,weight:patient.weight,basis:patient.basis,pendingName:state.pendingProcedureMedication?.worksheetId===event.id?state.pendingProcedureMedication.name:''})});}
+ const event=currentTreatmentWorksheet();if(event){const data={...event.data,...state.worksheetDrafts?.[event.id]},records=effective(),patient=currentMedicationWeight();return treatmentWorksheetHTML({kind:event.data.Worksheet,event,data,view:state.treatmentSheetView||'quick',saveState:worksheetSaveState(event.id),clock,records,issues:worksheetErrors.get(event.id)?.issues||{},medicationsHTML:procedureMedicationsHTML({kind:event.data.Worksheet,worksheetId:event.id,records,linkedIds:data['Linked records'],completed:data['Worksheet status']==='Completed',closed:!!state.end,clock,weight:patient.weight,basis:patient.basis,compact:state.treatmentSheetView!=='full',pendingName:state.pendingProcedureMedication?.worksheetId===event.id?state.pendingProcedureMedication.name:''})});}
  const legacy=['Airway & breathing','Vascular access / procedure','Management plan','Note'].filter(type=>Object.keys(state.flowDrafts?.[type]||{}).length);
  return treatmentHubHTML({worksheets:treatmentWorksheets(),clock,closed:!!state.end})+(legacy.length?'<section class="sheet-card legacy-treatment-drafts"><h2>Saved drafts from the previous layout</h2><p class="muted">These unfinished drafts are still available. Record each one when ready.</p>'+legacy.map(type=>flowEntryHTML(type,true)).join('')+'</section>':'');
 }
 function startProcedureMedication(name,worksheetId=state.activeTreatmentSheet){
  if(!canRecord())return false;
  const worksheet=currentTreatmentWorksheet(worksheetId);if(!worksheet||worksheet.data['Worksheet status']==='Completed'){toast('Reopen the treatment worksheet to add medications.');return false;}
+ const view=(state.pendingProcedureMedication?.worksheetId===worksheet.id?state.pendingProcedureMedication.view:state.treatmentSheetView)==='full'?'full':'quick';
  procedureMedicationRecordSeed(name,worksheet.id);
  const form=$('#treatment-worksheet-form');if(form?.dataset.worksheetId===worksheet.id)captureTreatmentDraft(worksheet.id,readTreatmentWorksheetForm(form));flushTreatmentDrafts();
  const {weight,basis}=currentMedicationWeight();
- if(!medicationWeightValid(weight,basis)){state.pendingProcedureMedication={worksheetId:worksheet.id,name};state.activeTreatmentSheet=worksheet.id;autosave();navigateWorkspace('Patient weight');toast('Enter weight and its basis, then continue '+(name||'the medication')+'.');$('#patient-weight-kg')?.focus();return false;}
+ if(!medicationWeightValid(weight,basis)){state.pendingProcedureMedication={worksheetId:worksheet.id,name,view};state.activeTreatmentSheet=worksheet.id;autosave();navigateWorkspace('Patient weight');toast('Enter weight and its basis, then continue '+(name||'the medication')+'.');$('#patient-weight-kg')?.focus();return false;}
  const medication=recordMedicationCard(name,{worksheetId:worksheet.id});if(!medication)return false;
  const latest=currentTreatmentWorksheet(worksheet.id),data={...latest.data,...state.worksheetDrafts?.[worksheet.id]};
  captureTreatmentDraft(worksheet.id,{...data,'Linked records':[...new Set([...(data['Linked records']||[]),medication.id])]});flushTreatmentDraft(worksheet.id);
- state.pendingProcedureMedication=null;state.procedureMedicationReturn={worksheetId:worksheet.id,recordId:medication.id};state.activeTreatmentSheet=worksheet.id;openRecord(medication.id);return medication;
+ state.pendingProcedureMedication=null;state.activeTreatmentSheet=worksheet.id;
+ if(view==='full'){state.procedureMedicationReturn={worksheetId:worksheet.id,recordId:medication.id,view};openRecord(medication.id);}
+ else{state.procedureMedicationReturn=null;openTreatmentSheet(worksheet.id,{view:'quick'});}
+ return medication;
 }
 function linkProcedureMedication(id,worksheetId=state.activeTreatmentSheet){
  if(!canRecord())return false;
@@ -700,7 +706,7 @@ function linkProcedureMedication(id,worksheetId=state.activeTreatmentSheet){
 }
 function openProcedureMedication(id,worksheetId=state.activeTreatmentSheet){
  const worksheet=currentTreatmentWorksheet(worksheetId),medication=effective().find(record=>record.id===id&&record.type==='Medication');if(!worksheet||!medication)return false;
- state.procedureMedicationReturn={worksheetId:worksheet.id,recordId:id};state.activeTreatmentSheet=worksheet.id;openRecord(id);return true;
+ state.procedureMedicationReturn={worksheetId:worksheet.id,recordId:id,view:state.treatmentSheetView==='full'?'full':'quick'};state.activeTreatmentSheet=worksheet.id;openRecord(id);return true;
 }
 function assessmentNavigationHTML(active){
  const pages=[{id:'vitals',label:'Vitals'},...assessmentTools,{id:'reassessment',label:'Reassessment'},{id:'trends',label:'Trends'}];
@@ -947,6 +953,8 @@ function handleWorkspaceAction(action,kind,button){
  if(action==='close-record-editor')return done(closeRecordEditor);
  if(action==='record-correction')return done(()=>{if(flushRecordDraft(kind))openCorrection(kind);else displayFieldIssues($('#record-editor-form')||$('#assessment-tool-form'),recordErrors.get(kind),{focus:true});});
  if(action==='worksheet-library')return done(()=>{flushTreatmentDrafts();state.activeTreatmentSheet='';state.tab='Management';render();window.scrollTo(0,0);});
+ if(action==='treatment-view')return done(()=>{const form=$('#treatment-worksheet-form');if(form)captureTreatmentDraft(state.activeTreatmentSheet,readTreatmentWorksheetForm(form));openTreatmentSheet(state.activeTreatmentSheet,{view:kind});});
+ if(action==='quick-treatment-done')return done(()=>{const form=$('#treatment-worksheet-form');if(form)captureTreatmentDraft(state.activeTreatmentSheet,readTreatmentWorksheetForm(form));if(!flushTreatmentDraft(state.activeTreatmentSheet)){toast('Review the highlighted value. Your draft is saved.');$('[data-worksheet-error]')?.scrollIntoView({block:'center'});return;}navigateWorkspace('Timeline');});
  if(action==='reassess-treatment-sheet'||action==='reassess-record')return done(()=>reassessRecord(kind));
  if(action==='new-vitals')return done(()=>{if(vitalsEdit)state.eventDrafts[vitalsEdit.event.id]=vitalsEdit.draft;vitalsEdit=null;state.vitalsAmendment=null;state.activeRecordId='';state.tab='Vitals';render();scrollToSheetSection('sheet-vitals');});
  if(action==='record-choice'||action==='worksheet-choice')return done(()=>{const form=button.closest('form'),field=form?.elements.namedItem(button.dataset.field);if(!field)return;field.value=button.dataset.value;field.dispatchEvent(new Event('input',{bubbles:true}));updateChoiceButtons(form);if(action==='worksheet-choice')updateTreatmentWorksheetControls(form);});
@@ -1067,7 +1075,7 @@ window.matchMedia?.('(prefers-color-scheme: dark)')?.addEventListener?.('change'
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){flushTreatmentDrafts();flushRecordDrafts();autosave();}if(document.visibilityState==='visible'){tick();if(state.start&&!state.end)requestWake();}});
 window.addEventListener('pageshow',e=>{if(e.persisted){tick();storageStatus();}});
 $('#app').innerHTML='<p class="notice">Opening saved run…</p>';initializeSession();setInterval(tick,250);
-async function checkOfflineAssets(){try{const cache=await caches.open('resus-shell-v49');const required=['./icd10-picker.mjs','./icd10-picker.css','./icd10-search.mjs','./data/icd10/manifest.json',...Array.from({length:19},(_,i)=>'./data/icd10/codes-'+String(i+1).padStart(2,'0')+'.json'),'./index.html','./app.mjs','./workstation.mjs','./workstation.css','./touch-flow.mjs','./touch-flow.css','./sheet-flow.css','./ux-theme.css','./treatment-sheet.mjs','./assessment-tools.mjs','./medication-entry.mjs','./record-editor.mjs','./encounter-workflow.mjs','./timeline-ui.mjs','./dictation.mjs','./reference-bundle.mjs',...Array.from({length:16},(_,i)=>'./reference-pack/part-'+String(i+1).padStart(2,'0')+'.json')];offlineReady=(await Promise.all(required.map(p=>cache.match(new URL(p,location.href))))).every(Boolean);const status=$('#offline-status');if(status)status.textContent=offlineReady?'Offline ready':'Preparing offline access…';}catch{const status=$('#offline-status');if(status)status.textContent='Offline setup unavailable · keep connected';}}
+async function checkOfflineAssets(){try{const cache=await caches.open('resus-shell-v50');const required=['./treatment-catalogue.mjs','./ecg-lead-picker.mjs','./ecg-lead-picker.css','./quick-treatment.css','./treatment-controls.mjs','./treatment-controls.css','./procedure-medications.mjs','./procedure-medications.css','./icd10-picker.mjs','./icd10-picker.css','./icd10-search.mjs','./data/icd10/manifest.json',...Array.from({length:19},(_,i)=>'./data/icd10/codes-'+String(i+1).padStart(2,'0')+'.json'),'./index.html','./app.mjs','./workstation.mjs','./workstation.css','./touch-flow.mjs','./touch-flow.css','./sheet-flow.css','./ux-theme.css','./treatment-sheet.mjs','./assessment-tools.mjs','./medication-entry.mjs','./record-editor.mjs','./encounter-workflow.mjs','./timeline-ui.mjs','./dictation.mjs','./reference-bundle.mjs',...Array.from({length:16},(_,i)=>'./reference-pack/part-'+String(i+1).padStart(2,'0')+'.json')];offlineReady=(await Promise.all(required.map(p=>cache.match(new URL(p,location.href))))).every(Boolean);const status=$('#offline-status');if(status)status.textContent=offlineReady?'Offline ready':'Preparing offline access…';}catch{const status=$('#offline-status');if(status)status.textContent='Offline setup unavailable · keep connected';}}
 if('serviceWorker'in navigator){
  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(async registration=>{if(registration.waiting)showUpdateReady(registration.waiting);registration.addEventListener('updatefound',()=>{const worker=registration.installing;worker?.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)showUpdateReady(registration.waiting||worker);});});await navigator.serviceWorker.ready;await checkOfflineAssets();}).catch(()=>{const status=$('#offline-status');if(status)status.textContent='Offline setup failed · keep connected';});
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(applyingUpdate){location.reload();return;}checkOfflineAssets();});

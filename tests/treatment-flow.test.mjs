@@ -2,9 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
-import {treatmentSheetTypes,normalizeTreatmentWorksheet,treatmentHubHTML,treatmentWorksheetHTML,readTreatmentWorksheetForm,addTreatmentWorksheetRow,removeTreatmentWorksheetRow,updateTreatmentWorksheetControls,treatmentWorksheetTimeValue} from '../treatment-sheet.mjs';
+import {treatmentSheetTypes,normalizeTreatmentWorksheet,treatmentHubHTML,treatmentWorksheetHTML,readTreatmentWorksheetForm,addTreatmentWorksheetRow,initializeTreatmentWorksheetRows,removeTreatmentWorksheetRow,updateTreatmentWorksheetControls,treatmentWorksheetTimeValue} from '../treatment-sheet.mjs';
 import {effectiveEvents} from '../encounter-workflow.mjs';
 import {wireTreatmentChoiceControls} from '../treatment-controls.mjs';
+import {wireECGLeadPickers} from '../ecg-lead-picker.mjs';
 import {procedureMedicationsHTML,wireProcedureMedicationSearch} from '../procedure-medications.mjs';
 
 const appSource=readFileSync(new URL('../app.mjs',import.meta.url),'utf8');
@@ -49,7 +50,7 @@ function mount({events=[],drafts={},active='',end=null,start=1,tab='Timeline',sa
  };
  class FixedDate extends Date{static now(){return now;}}
  const context={
-  state,wireTreatmentChoiceControls,procedureMedicationsHTML,wireProcedureMedicationSearch,currentMedicationWeight:()=>({weight:state.run['Weight (kg)'],basis:state.run['Weight basis']}),treatmentSheetTypes,normalizeTreatmentWorksheet,treatmentHubHTML,treatmentWorksheetHTML,readTreatmentWorksheetForm,addTreatmentWorksheetRow,removeTreatmentWorksheetRow,updateTreatmentWorksheetControls,effectiveEvents,effectiveCache:{source:null,length:-1,value:[]},
+  state,wireTreatmentChoiceControls,wireECGLeadPickers,procedureMedicationsHTML,wireProcedureMedicationSearch,currentMedicationWeight:()=>({weight:state.run['Weight (kg)'],basis:state.run['Weight basis']}),treatmentSheetTypes,normalizeTreatmentWorksheet,treatmentHubHTML,treatmentWorksheetHTML,readTreatmentWorksheetForm,addTreatmentWorksheetRow,initializeTreatmentWorksheetRows,removeTreatmentWorksheetRow,updateTreatmentWorksheetControls,effectiveEvents,effectiveCache:{source:null,length:-1,value:[]},
   storageReady:true,storageConflict:false,encounterBusy:false,savePending:0,saveMessage:'Saved on this device',sessionStore:{},saveChain:Promise.resolve(),
   worksheetSaveTimer:null,worksheetErrors:new Map(),worksheetPositions:new Map(),quickTaps:new Map(),railSection:'',
   modalContext:null,lastPDF:null,
@@ -86,6 +87,32 @@ const realWorksheets=app=>app.state.events.filter(event=>event.type==='Treatment
 const corrections=app=>app.state.events.filter(event=>event.type==='Correction');
 const addedKinds=['Needle decompression','Defibrillation','Synchronized cardioversion','Transcutaneous pacing','12-lead ECG','Supraglottic airway','Hemorrhage control','Splinting / stabilization'];
 
+test('switching quick and full views preserves raw drafts, and Done saves the same timeline event',()=>{
+ const original=recordedWorksheet('Intubation',{'Patient position':'Ramped','Tube size (mm ID)':'7','Linked records':['old-med']});
+ const app=mount({events:[original],active:'original',tab:'Management'});
+ app.state.treatmentSheetView='quick';app.api.wire();
+ app.form.values={Worksheet:'Intubation','Tube size (mm ID)':'1e','Tube depth (cm)':'22'};
+ app.api.action('treatment-view','full');
+ assert.equal(app.state.treatmentSheetView,'full');assert.equal(app.state.worksheetDrafts.original['Tube size (mm ID)'],'1e');
+ assert.equal(app.api.current().data['Patient position'],'Ramped');assert.equal(app.api.current().t,original.t);
+ app.api.action('treatment-view','quick');
+ assert.equal(app.state.treatmentSheetView,'quick');assert.equal(app.state.worksheetDrafts.original['Tube size (mm ID)'],'1e');
+ app.api.action('quick-treatment-done','original');assert.equal(app.state.tab,'Management');
+ app.form.values['Tube size (mm ID)']='7.5';app.api.action('quick-treatment-done','original');
+ assert.equal(app.state.tab,'Timeline');assert.equal(realWorksheets(app).length,1);
+ assert.equal(app.api.current().data['Tube size (mm ID)'],'7.5');assert.equal(app.api.current().data['Tube depth (cm)'],'22');
+ assert.equal(app.api.current().data['Patient position'],'Ramped');assert.deepEqual(Array.from(app.api.current().data['Linked records']),['old-med']);
+ assert.equal(app.api.current().data['Worksheet status'],'In progress');assert.equal(app.api.current().data['Care status'],'Not recorded');
+ const restored=mount({savedState:app.snapshots.at(-1)});assert.equal(restored.api.current().data['Tube depth (cm)'],'22');
+});
+
+test('opening a treatment timeline record explicitly requests the full editor',()=>{
+ const opened=[],entry=recordedWorksheet('12-lead ECG');
+ const context={effective:()=>[entry],storageReady:true,storageConflict:false,toast:()=>{},openTreatmentSheet:(id,options)=>opened.push({id,...options})};
+ runInNewContext(section('openRecord','captureRecordDraft')+'\nopenRecord("original");',context);
+ assert.deepEqual(opened,[{id:'original',view:'full'}]);
+});
+
 test('starting a treatment sheet adds one documentation event and repeated taps resume it',()=>{
  const app=mount({start:null}),entry=app.api.start('Intubation');
  assert.equal(realWorksheets(app).length,1);
@@ -100,6 +127,8 @@ test('starting a treatment sheet adds one documentation event and repeated taps 
  assert.equal(app.api.start('Intubation').id,entry.id);
  assert.equal(realWorksheets(app).length,1);assert.equal(corrections(app).length,0);
  assert.equal(app.stats.focuses,2);
+ assert.equal(app.state.treatmentSheetView,'quick');
+ assert.deepEqual(Object.keys(entry.data.Attempts[0]),['id']);
 });
 
 test('new treatment choices create and resume independent documentation without recording delivery, acquisition or a procedure',()=>{
@@ -109,7 +138,7 @@ test('new treatment choices create and resume independent documentation without 
   assert.equal(entry.type,'Treatment worksheet');assert.equal(entry.data.Worksheet,kind);assert.equal(entry.data['Worksheet status'],'In progress');
   assert.ok(!entry.data['Care status']||entry.data['Care status']==='Not recorded',kind);
   assert.ok(!entry.data['Performed by']);assert.ok(!entry.data['Procedure time']);assert.ok(!entry.data['Care time']);
-  for(const key of ['Attempts','Deliveries','Pacing observations','ECG recordings'])assert.ok(!entry.data[key]?.length,kind+' '+key);
+  for(const key of ['Attempts','Deliveries','Pacing observations','ECG recordings'])for(const row of entry.data[key]||[])assert.deepEqual(Object.keys(row),['id'],kind+' '+key+' starts with no clinical facts');
   assert.equal(app.api.start(kind).id,entry.id);assert.equal(app.state.activeTreatmentSheet,entry.id);assert.equal(app.state.tab,'Management');
  }
  assert.equal(realWorksheets(app).length,8);assert.equal(corrections(app).length,0);
@@ -122,7 +151,7 @@ test('new treatment choices create and resume independent documentation without 
   reloaded.api.open(ids.get(kind));assert.equal(reloaded.api.status('Completed'),true);
   const data=reloaded.api.current().data;assert.equal(data['Worksheet status'],'Completed');
   assert.ok(!data['Care status']||data['Care status']==='Not recorded');assert.ok(!data['Performed by']);assert.ok(!data['Care time']);
-  assert.ok(!data.Deliveries?.length);assert.ok(!data['ECG recordings']?.length);
+  for(const key of ['Deliveries','ECG recordings'])for(const row of data[key]||[])assert.deepEqual(Object.keys(row),['id']);
  }
 });
 

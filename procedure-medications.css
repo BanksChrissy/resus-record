@@ -28,4 +28,21 @@
 .procedure-med-return button{min-height:48px;white-space:normal}
 .procedure-med-return small{color:var(--ui-muted);font-size:13px;line-height:1.5}
 html[data-theme="dark"] .procedure-medications .procedure-med-link[aria-pressed="true"]{background:var(--ui-selected);border-color:var(--tool-meds);color:var(--ui-text)}
+.procedure-med-weight{color:var(--ui-muted);font-size:14px;font-weight:600;white-space:nowrap}
+.procedure-medications-compact .procedure-med-help{margin:3px 0 9px;font-size:14px}
+.procedure-medications-compact .procedure-med-group{margin:10px 0}
+.procedure-medications-compact .procedure-med-group legend{font-size:14px;margin-bottom:5px}
+.procedure-medications-compact .procedure-med-grid{grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:7px}
+.procedure-medications-compact .procedure-med-add{min-height:52px;gap:2px;padding:8px 10px}
+.procedure-medications-compact .procedure-med-add strong{font-size:14px;line-height:1.3}
+.procedure-medications-compact .procedure-med-all{margin:10px 0 0}
+.procedure-medications-compact .procedure-med-existing{margin-top:8px;padding-top:0}
+.procedure-med-receipts{display:grid;gap:6px;margin-top:10px}
+.procedure-med-quick-record{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 10px;background:var(--ui-raised);border:1px solid var(--ui-line);border-left:3px solid var(--tool-meds);border-radius:6px;min-width:0}
+.procedure-med-quick-record>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.procedure-med-quick-record strong{color:var(--ui-text);font-size:14px;overflow-wrap:anywhere}
+.procedure-med-quick-record small{color:var(--ui-muted);font-size:13px;line-height:1.4}
+.med-weight-setup{border:1px solid var(--ui-line);border-left:3px solid var(--tool-meds);border-radius:7px;background:var(--ui-surface);margin:0 0 12px;padding:0 12px}
+.med-weight-setup>summary{min-height:48px;padding:13px 0;color:var(--ui-text);font-size:14px;font-weight:600;cursor:pointer}
+#tab-content .medication-library .med-weight-setup #patient-weight-form{border:0;margin:0 0 8px;padding:0;background:transparent}
 @media(max-width:520px){.procedure-med-record{flex-wrap:wrap}.procedure-med-record .procedure-med-open{margin-left:auto}.procedure-med-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.procedure-medications .procedure-med-add{padding:10px}.procedure-med-add strong{font-size:14px}}
