@@ -3,6 +3,14 @@ import assert from 'node:assert/strict';
 import {procedureEntryFields} from '../procedure-entry-options.mjs';
 import {recordEditorHTML,recordFieldHTML,validateRecordNumbers,focusField} from '../record-editor.mjs';
 import {toggleTreatmentChoice} from '../treatment-controls.mjs';
+import {shockReference} from '../clinical.mjs';
+
+test('unselected electrical therapy shows no pacing instruction or energy reference',()=>{
+ for(const mode of ['Adult','Pediatric'])for(const therapy of ['',undefined,null,'Unrecognized']){
+  assert.equal(shockReference(mode,80,therapy,1,360),'Choose the electrical therapy to show its reference.');
+ }
+ assert.match(shockReference('Adult',80,'Pacing',1,360),/electrical AND mechanical capture/);
+});
 
 test('quick electrical entries gain tap choices without adding values or changing validation',()=>{
  const definitions=Object.freeze([
