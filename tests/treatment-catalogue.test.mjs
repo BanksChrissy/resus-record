@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {extraTreatmentSheetDefinitions,treatmentQuickOptions,treatmentQuickFieldLabels} from '../treatment-catalogue.mjs';
-import {treatmentSheetDefinitions} from '../treatment-sheet.mjs';
+import {treatmentSheetDefinitions,treatmentSheetTypes} from '../treatment-sheet.mjs';
 
 test('procedure catalogue covers every supplied protocol shortcut without duplicate treatment records for familiar aliases',()=>{
  const kinds=treatmentQuickOptions.filter(option=>!option.action).map(option=>option.kind);
@@ -17,7 +17,8 @@ test('procedure catalogue covers every supplied protocol shortcut without duplic
 
 test('all existing worksheets remain accessible and every quick field belongs to its canonical schema',()=>{
  const definitions={...treatmentSheetDefinitions,...extraTreatmentSheetDefinitions};
- for(const [kind,definition] of Object.entries(definitions)){
+ for(const kind of treatmentSheetTypes){
+  const definition=definitions[kind];
   assert.ok(treatmentQuickOptions.some(option=>option.kind===kind),kind);
   const fields=definition.sections.flatMap(section=>section.fields),labels=fields.map(field=>field.label);
   assert.equal(new Set(labels).size,labels.length,'Duplicate scalar field in '+kind);
