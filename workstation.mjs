@@ -85,8 +85,13 @@ function primarySummary(events,clock){
 function problemSummary(events,clock){
  const probs=clinicalProblems(events);
  if(!probs.length)return blank('No clinician-entered problems. Reference browsing never creates a diagnosis.');
- return '<div class="cw-problems">'+probs.map(p=>'<article><div><strong>'+esc(p.name)+'</strong><small>'+esc(fmtTime(p.event.t,clock))+'</small></div><div class="cw-problem-actions"><span class="cw-state">'+esc(p.status)+'</span>'+button('Update','data-action="update-problem" data-kind="'+esc(p.event.id)+'"','cw-quiet')+'</div></article>').join('')+'</div>';
+ return '<div class="cw-problems">'+probs.map(p=>{
+  const code=value(p.event.data,'ICD-10-CM code'),description=value(p.event.data,'ICD-10-CM description');
+  const coding=code?'<small class="cw-problem-code">ICD-10-CM '+esc(code)+(description?' · '+esc(description):'')+'</small>':'';
+  return '<article><div><strong>'+esc(p.name)+'</strong>'+coding+'<small>'+esc(fmtTime(p.event.t,clock))+'</small></div><div class="cw-problem-actions"><span class="cw-state">'+esc(p.status)+'</span>'+button('Update','data-action="update-problem" data-kind="'+esc(p.event.id)+'"','cw-quiet')+'</div></article>';
+ }).join('')+'</div>';
 }
+export const clinicalProblemListHTML=problemSummary;
 export function encounterOverviewHTML(state,events,clock){
  const closed=!!state.end;
  return '<div class="cw-status-line"><span>'+esc(state.start?(closed?'Encounter closed':'Encounter in progress'):'No encounter opened')+'</span><span>'+events.length+' logged events</span><span>'+esc(state.run?.['Clinical scope']||'Context not selected')+'</span></div>'+

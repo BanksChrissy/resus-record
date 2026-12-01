@@ -80,3 +80,20 @@ test('assessment exports preserve distinct exam times, effective scores, origina
  for(const phrase of ['Amendment audit trail','OUTDATED SCALE ORIGINAL','Replacement fields:','LATEST TIMED SCALE EXAM','Unrecorded drafts - not clinical facts','UNRECORDED SCALE DRAFT','1e'])assert.ok(full.includes(phrase),phrase);
  assert.deepEqual(state,before);
 });
+
+test('all PDF modes retain optional differential codes, free text and uncertainty with the original selection in full audit only',async()=>{
+ const state=fixture(),original=event('problem-source','Clinical problem',{'Problem / working differential':'Breathlessness after exertion',Status:'Under evaluation','ICD-10-CM code':'R05.9','ICD-10-CM description':'Original selected description','ICD-10-CM catalogue':'Supplied FY2027 list'});
+ const replacement={...original.data,'ICD-10-CM code':'R06.02','ICD-10-CM description':'Shortness of breath','Clinician interpretation / rationale':'Differential remains under evaluation'};
+ state.events.push(original,{...event('problem-correction','Correction',{Reason:'Revise optional code'},time+60000),target:original.id,replacement,correctedTime:original.t,voided:false},event('uncoded-problem','Clinical problem',{'Problem / working differential':'Free-text alternative without a code',Status:'Suspected'},time+120000));
+ const before=structuredClone(state),clinical=(await render(state,'clinical')).text,handoff=(await render(state,'handoff')).text,full=(await render(state,'full')).text;
+ for(const output of [clinical,handoff,full]){
+  for(const phrase of ['Breathlessness after exertion','Status: Under evaluation','ICD-10-CM code: R06.02','ICD-10-CM description: Shortness of breath','ICD-10-CM catalogue: Supplied FY2027 list','Differential remains under evaluation','Free-text alternative without a code','Status: Suspected'])assert.ok(output.includes(phrase),phrase);
+  assert.ok(!output.includes('Status: Confirmed'));
+ }
+ for(const output of [clinical,handoff]){
+  assert.ok(!output.includes('R05.9'));assert.ok(!output.includes('Original selected description'));
+ }
+ const audit=full.split('Amendment audit trail')[1];
+ for(const phrase of ['ICD-10-CM code: R05.9','Original selected description','ICD-10-CM code: R06.02','Revise optional code'])assert.ok(audit.includes(phrase),phrase);
+ assert.deepEqual(state,before);
+});

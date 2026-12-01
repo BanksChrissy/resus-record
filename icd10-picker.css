@@ -1,0 +1,25 @@
+/* Optional terminology lookup stays beside the clinician's free-text differential. */
+.icd10-picker{grid-column:1/-1;min-width:0;position:relative;gap:7px}
+.icd10-picker>label{display:block;margin:0;color:var(--ui-text);font-weight:650}
+.icd10-picker>input[data-icd-query]{width:100%;margin:0}
+.icd10-help{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.icd10-help small,.icd10-status,.icd10-source{font-size:12px;font-weight:400;line-height:1.45;color:var(--ui-muted)}
+.icd10-help button,.icd10-results-head button,.icd10-selection button{flex:0 0 auto;min-height:44px;padding:8px 12px;font-size:12px;white-space:normal;background:var(--ui-surface);color:var(--ui-text);border:1px solid var(--ui-line);border-radius:6px}
+.icd10-selection{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;border:1px solid var(--ui-line-strong);border-left:3px solid var(--tool-workup);border-radius:6px;background:var(--ui-raised)}
+.icd10-selection>div{min-width:0;display:flex;flex-direction:column;gap:4px}
+.icd10-selection strong{font-size:14px;line-height:1.4;color:var(--ui-text)}
+.icd10-selection span{font-size:13px;font-weight:400;line-height:1.45;overflow-wrap:anywhere;color:var(--ui-muted)}
+.icd10-results{border:1px solid var(--ui-line-strong);border-radius:7px;overflow:hidden;background:var(--ui-surface);box-shadow:0 3px 10px var(--ui-shadow)}
+.icd10-results-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-bottom:1px solid var(--ui-line);background:var(--ui-raised)}
+.icd10-results-head strong{font-size:13px;color:var(--ui-text)}
+.icd10-results [role="listbox"]{max-height:330px;overflow:auto;overscroll-behavior:contain}
+.icd10-results button[role="option"]{display:grid;grid-template-columns:minmax(65px,90px) minmax(0,1fr);align-items:start;gap:10px;width:100%;min-height:54px;padding:11px 12px;margin:0;border:0;border-bottom:1px solid var(--ui-line);border-radius:0;text-align:left;font-weight:400;background:var(--ui-surface);color:var(--ui-text);font-size:14px;line-height:1.45}
+.icd10-results button[role="option"]:last-child{border-bottom:0}
+.icd10-results button[role="option"] strong{font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+.icd10-results button[role="option"] span{min-width:0;overflow-wrap:anywhere}
+.icd10-results button[role="option"]:hover,.icd10-results button[role="option"][aria-selected="true"]{background:var(--ui-selected);box-shadow:inset 3px 0 var(--ui-accent)}
+.icd10-results .icd10-source{display:block;padding:8px 12px;border-top:1px solid var(--ui-line)}
+.icd10-results [data-icd-retry]{margin:8px 12px 12px;min-height:44px}
+.icd10-picker [hidden]{display:none!important}
+.icd10-status:empty,.icd10-source:empty{display:none}
+@media(max-width:520px){.icd10-selection{align-items:flex-start;flex-wrap:wrap}.icd10-selection button{margin-left:auto}.icd10-results button[role="option"]{grid-template-columns:70px minmax(0,1fr);gap:8px}.icd10-results [role="listbox"]{max-height:280px}}
