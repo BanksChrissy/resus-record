@@ -81,6 +81,7 @@ export function doseReference(group,drug,mode,weight,doseNo=1){
 }
 export function volumeFor(dose,concentration){const d=Number(dose),c=Number(concentration);return Number.isFinite(d)&&d>0&&Number.isFinite(c)&&c>0?d/c:null;}
 export function shockReference(mode,weight,therapy,number,adultMaximum){
+ if(!['Defibrillation','Synchronized cardioversion','Pacing'].includes(therapy))return 'Choose the electrical therapy to show its reference.';
  if(mode!=='Pediatric')return therapy==='Defibrillation'?'LIFEPAK 15 biphasic: adult VF/pulseless VT manufacturer sequence 200 → 300 → 360 J. Maximum 360 J. Confirm local protocol and response before selecting each energy; the app does not advance the sequence.':therapy==='Synchronized cardioversion'?'LIFEPAK 15 · AHA 2025: AF / atrial flutter initial 200 J biphasic; narrow-complex tachycardia / monomorphic VT initial 100 J synchronized. Check SYNC and QRS markers each time. Polymorphic VT requires unsynchronized high-energy defibrillation.':'Record electrical AND mechanical capture.';
  if(therapy==='Pacing')return 'Record electrical AND mechanical capture; use the treating team’s settings.';
  if(!validWeight(weight))return 'Enter weight in kg before calculating pediatric energy.';
