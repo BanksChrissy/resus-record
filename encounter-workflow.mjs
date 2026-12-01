@@ -3,6 +3,7 @@ import {gates,normalizeAssessment} from './assessment-data.mjs';
 import {activeObservationCount,observationSignature} from './touch-flow.mjs';
 import {policySheetTypes,policyDocumentationGaps} from './policy-variance.mjs';
 import {assessmentTools,assessmentToolForType,assessmentToolSummary} from './assessment-tools.mjs';
+import {differentialDraftPending} from './differential-state.mjs';
 
 // These helpers describe documentation. They never supply a clinical finding,
 // administration status, result, operator or treatment time.
@@ -97,6 +98,8 @@ export function unfinishedItems(state={},events=effectiveEvents(state.events||[]
   const item={id:'event:'+event.id,kind:draft?'amendment':(old?.kind||'recorded'),title:eventTitle(event),reason:[...new Set(reasons)].join(' '),action:eventAction(event),eventId:event.id,time:event.t,draft:!!draft||!!old?.draft,recorded:true,draftKind:draftKind||old?.draftKind||'',draftSources,...extra};
   add(item,{eventId:event.id,data:event.data,drafts:draftSources,reason:item.reason});
  }
+ const differentialDraft=differentialDraftPending(state);
+ if(differentialDraft)add({id:'draft:differential-findings',kind:'draft',title:'Findings & differential draft',reason:'The current observation selection has not been recorded.',action:'open-differential-draft',tab:'Vitals',section:'sheet-assessment-differential',draft:true,recorded:false},differentialDraft);
  for(const event of events){
   const data=event.data||{},tool=assessmentToolForType(event.type);
   if(event.type==='Medication'&&medicationPending(data))addEvent(event,medicationReason(data));
@@ -157,7 +160,7 @@ export function acknowledgeUnfinished(state,id,reason,at=Date.now()){
  return {...state.unfinishedAcknowledgements,[id]:{fingerprint:item.fingerprint,reason:String(reason).trim(),at}};
 }
 
-const internalFields=new Set(['Team member ID','Team color','Documenter ID','Assessment tool ID','Quick entry','Details status','Details reviewed','Entry method','Missing values']);
+const internalFields=new Set(['Finding-state snapshot','Team member ID','Team color','Documenter ID','Assessment tool ID','Quick entry','Details status','Details reviewed','Entry method','Missing values']);
 export function clinicalDataEntries(data={}, {includeInternal=false}={}){
  return Object.entries(data).filter(([key,value])=>present(value)&&(includeInternal||(!internalFields.has(key)&&!key.startsWith('_'))));
 }
@@ -256,7 +259,7 @@ export function validateEncounterState(state){
   if(!plain(state[key]))invalid(key+' must be an object.');
   for(const [id,draft] of Object.entries(state[key]))if(!originalIds.has(id)||!plain(draft))invalid(key+' contains an invalid event draft.');
  }
- for(const key of ['flowDrafts','modalDrafts','vitalsDraft','medEntryDraft','medicationCalculator','diagnosticsUi','unfinishedAcknowledgements','timelineUi','trendsUi'])if(state[key]!==undefined&&!plain(state[key]))invalid(key+' must be an object.');
+ for(const key of ['flowDrafts','modalDrafts','vitalsDraft','medEntryDraft','medicationCalculator','diagnosticsUi','differentialUi','unfinishedAcknowledgements','timelineUi','trendsUi'])if(state[key]!==undefined&&!plain(state[key]))invalid(key+' must be an object.');
  for(const key of ['flowDrafts','modalDrafts'])for(const [type,draft] of Object.entries(state[key]||{}))if(!type.trim()||type.length>200||!plain(draft))invalid(key+' contains an invalid form draft.');
  if(state.vitalsAmendment!==undefined&&state.vitalsAmendment!==null&&(!plain(state.vitalsAmendment)||!originalIds.has(state.vitalsAmendment.eventId)||!plain(state.vitalsAmendment.draft)))invalid('vital amendment is invalid.');
  if(state.narrativeDraft!==undefined&&typeof state.narrativeDraft!=='string')invalid('narrative draft must be text.');

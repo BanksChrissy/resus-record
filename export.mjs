@@ -2,6 +2,7 @@ import {runTiming} from './timing.mjs';
 import {VERSION,sources,causes,duration} from './clinical.mjs';
 import {medicationName,medicationIdentity,medicationPending,medicationBolusEligible} from './medication-entry.mjs';
 import {effectiveEvents,buildHandoffSummary,clinicalDataEntries,formatRecordValue,focusedAssessmentDraft} from './encounter-workflow.mjs';
+import {differentialDraftPending} from './differential-state.mjs';
 
 export async function exportPDF(state,events=effectiveEvents(state.events||[]),{mode='clinical'}={}){
  if(!['clinical','full','handoff'].includes(mode))throw Error('Choose clinical, full or handoff for the PDF export.');
@@ -144,6 +145,7 @@ export async function exportPDF(state,events=effectiveEvents(state.events||[]),{
    const value=state[key];if(value!==undefined&&value!==null&&(typeof value==='string'?value.trim():Object.keys(value).length))drafts[key]=value;
   }
   const focused=focusedAssessmentDraft(state);if(focused)drafts['Focused assessment draft']={gates:focused.gates,findings:focused.findings};
+  const differential=differentialDraftPending(state);if(differential)drafts['Findings & differential draft']=differential;
   if(Object.keys(drafts).length){await heading('Unrecorded drafts - not clinical facts');await text('These saved drafts were not submitted as clinical entries. They do not establish findings, administration or performed care.',{size:9,color:muted});await dataRows(drafts,{includeInternal:true});}
  }else if(!handoffOnly)await text('Choose Full record with audit to include all original records, amendment history and saved unrecorded drafts.',{size:9,color:muted});
  await heading('Reference version');await text(VERSION);

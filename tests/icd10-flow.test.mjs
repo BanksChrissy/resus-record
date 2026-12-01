@@ -28,6 +28,7 @@ function mount({events=[],draft={},savedState=null}={}){
  const state=savedState?structuredClone(savedState):{events:structuredClone(events),run:{Mode:'Adult','Recorder initials':'NEW'},team:[],flowDrafts:{'Clinical problem':structuredClone(draft)},eventDrafts:{},modalDrafts:{},doseDrafts:{},start:1,end:null,activeRecordId:''};
  const snapshots=[],opened=[],messages=[],form={values:structuredClone(state.flowDrafts['Clinical problem']||{}),getAttribute:name=>name==='data-flow-form'?'Clinical problem':null,querySelector:()=>null,contains:()=>true};
  const context={state,api:{},esc,icd10PickerHTML,recordFieldHTML,recordEditorHTML,linkedRecordsHTML,clinicalProblemListHTML,
+  differentialSummaryMountHTML:()=>'',refreshDifferentialPanel:()=>{},
   f:(label,type='text',options=null,required=false,extra={})=>({label,type,options,required,...extra}),
   sel:(label,options,required=false)=>({label,type:'select',options,required}),area:label=>({label,type:'textarea'}),
   effective:()=>effectiveEvents(state.events),clock:String,readRecordForm:target=>structuredClone(target.values),
