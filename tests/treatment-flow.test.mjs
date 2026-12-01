@@ -4,6 +4,8 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {treatmentSheetTypes,normalizeTreatmentWorksheet,treatmentHubHTML,treatmentWorksheetHTML,readTreatmentWorksheetForm,addTreatmentWorksheetRow,removeTreatmentWorksheetRow,updateTreatmentWorksheetControls,treatmentWorksheetTimeValue} from '../treatment-sheet.mjs';
 import {effectiveEvents} from '../encounter-workflow.mjs';
+import {wireTreatmentChoiceControls} from '../treatment-controls.mjs';
+import {procedureMedicationsHTML,wireProcedureMedicationSearch} from '../procedure-medications.mjs';
 
 const appSource=readFileSync(new URL('../app.mjs',import.meta.url),'utf8');
 function section(first,next){
@@ -47,7 +49,7 @@ function mount({events=[],drafts={},active='',end=null,start=1,tab='Timeline',sa
  };
  class FixedDate extends Date{static now(){return now;}}
  const context={
-  state,treatmentSheetTypes,normalizeTreatmentWorksheet,treatmentHubHTML,treatmentWorksheetHTML,readTreatmentWorksheetForm,addTreatmentWorksheetRow,removeTreatmentWorksheetRow,updateTreatmentWorksheetControls,effectiveEvents,effectiveCache:{source:null,length:-1,value:[]},
+  state,wireTreatmentChoiceControls,procedureMedicationsHTML,wireProcedureMedicationSearch,currentMedicationWeight:()=>({weight:state.run['Weight (kg)'],basis:state.run['Weight basis']}),treatmentSheetTypes,normalizeTreatmentWorksheet,treatmentHubHTML,treatmentWorksheetHTML,readTreatmentWorksheetForm,addTreatmentWorksheetRow,removeTreatmentWorksheetRow,updateTreatmentWorksheetControls,effectiveEvents,effectiveCache:{source:null,length:-1,value:[]},
   storageReady:true,storageConflict:false,encounterBusy:false,savePending:0,saveMessage:'Saved on this device',sessionStore:{},saveChain:Promise.resolve(),
   worksheetSaveTimer:null,worksheetErrors:new Map(),worksheetPositions:new Map(),quickTaps:new Map(),railSection:'',
   modalContext:null,lastPDF:null,

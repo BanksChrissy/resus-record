@@ -2,6 +2,14 @@
 
 Tablet-first clinical encounter assessment, reasoning, management, reassessment and documentation. The original resuscitation controls are retained as a dedicated workspace, not the default. The app remains static and local-first, with an autosaved active encounter, recoverable local archives, editable JSON backups, and client-generated PDFs. Clinical data stays out of the service-worker cache.
 
+## Procedure touch controls and dark mode (December 1, 2026)
+
+Intubation and electrical-therapy worksheets use large selectable options for common equipment, techniques, preparation, confirmation findings, rhythms, pad positions and response documentation. Single-choice fields toggle one option; checklists support multiple explicit selections. Optional number buttons fill the selected device setting while retaining direct numeric entry. No option or setting is selected by opening a worksheet. Custom and earlier free text remain editable and survive checklist changes. The same shortcuts are available in the earlier Airway & breathing and Electrical therapy record editors.
+
+Procedure medication cards open separate, incomplete medication records and keep links to their originating worksheet. The medication editor returns to that same procedure, and already recorded medications can be linked through selectable cards. Weight and its Measured/Estimated basis remain required for creating a medication event. Selecting a drug supplies no administration status, actual dose, route or administration time.
+
+Record and Resus now use the dark palette throughout narrative cards, quick-action panels, disclosures, device guidance and timers. Selected, active, due and disabled states retain readable text and explicit status cues. Offline shell v48 includes the controls and medication workflow; use **Save drafts & update** when offered.
+
 ## Optional ICD-10 differentials (December 1, 2026)
 
 **Workup → Differentials** combines a freely typed problem with optional ICD-10 suggestions. Enter two or more letters, diagnosis words in any order, or a code with or without its decimal. Selecting a match attaches the source code, description, and catalogue version without changing clinical status or the clinician's wording. An exact code query expands into its supplied description. Suggestions never select themselves on blur or Enter without an explicitly highlighted result. No match, a dismissed list, or a failed catalogue load still permits recording free text.
@@ -10,7 +18,7 @@ Removing a code retains the differential. Editing its wording clears the attache
 
 The catalogue contains **74,114 selectable entries** extracted from the supplied workbook's active **Valid ICD10 FY2027 & NF Exclude** sheet. The companion Numbers document identifies the same FY2027 table layout. The importer excludes historical change sheets and the **NOINJ** reporting sentinel, preserves supplied descriptions and NF EXCL flags, and uses the short description for seven missing long descriptions. NF EXCL flags do not filter clinical suggestions. This is the supplied **Section 111 reporting list**, which is not the complete ICD-10-CM catalogue; absence from this list does not invalidate a free-text differential. [CMS source scope](https://www.cms.gov/medicare/coordination-benefits-recovery/overview/icd-code-lists).
 
-`data/icd10/manifest.json` records the input checksum, source sheet, import decisions, and per-part checksums. `scripts/extract-icd10.py` rebuilds the data from the supplied XLSX using Python's standard library. The optional search loads locally on demand, never sends search text to a server, and is included in offline shell v47. Wait for **Offline ready** after updating to use code lookup without a connection.
+`data/icd10/manifest.json` records the input checksum, source sheet, import decisions, and per-part checksums. `scripts/extract-icd10.py` rebuilds the data from the supplied XLSX using Python's standard library. The optional search loads locally on demand, never sends search text to a server, and is included in offline shell v48. Wait for **Offline ready** after updating to use code lookup without a connection.
 
 ## Current touch workflow (November 30, 2026)
 
@@ -24,7 +32,7 @@ Treatment fields save as they are edited. Raw drafts persist immediately; valida
 
 Unfinished treatment worksheets appear with other pending entries. Saved treatment drafts from the previous layout remain available in a recovery section until recorded. Clinical PDF export includes the latest validated fields and unresolved documentation. Full audit export additionally includes original records, corrections, and clearly labelled unrecorded drafts. Both distinguish record creation from actual care time.
 
-The rail's **Night mode / Light mode** switch changes appearance without rebuilding the open form. Initial appearance follows the device preference; an explicit selection persists across reloads and new encounters. Distinct tool colors, selected-state markers, visible labels, touch-sized controls, safe-area spacing, and horizontally scrollable section shortcuts support tablet use. The save indicator stays in its saving state until the latest queued snapshot is written. Offline shell v47 includes all workflow modules and the optional ICD-10 catalogue. Subsequent releases offer **Save drafts & update**; the current form is saved before activation and reload.
+The rail's **Night mode / Light mode** switch changes appearance without rebuilding the open form. Initial appearance follows the device preference; an explicit selection persists across reloads and new encounters. Distinct tool colors, selected-state markers, visible labels, touch-sized controls, safe-area spacing, and horizontally scrollable section shortcuts support tablet use. The save indicator stays in its saving state until the latest queued snapshot is written. Offline shell v48 includes all workflow modules and the optional ICD-10 catalogue. Subsequent releases offer **Save drafts & update**; the current form is saved before activation and reload.
 
 ## Continuous record and recovery update (November 30, 2026)
 

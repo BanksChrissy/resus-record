@@ -1,6 +1,7 @@
 // Documentation worksheets only. Opening or completing a worksheet does not
 // record performed care, an order, a medication administration or a finding.
 import {assessmentToolForType} from './assessment-tools.mjs';
+import {treatmentChoiceControlHTML,updateTreatmentChoiceControls} from './treatment-controls.mjs';
 
 const textField=(label,extra={})=>({label,type:'text',...extra});
 const area=(label,extra={})=>({label,type:'textarea',wide:true,...extra});
@@ -247,6 +248,86 @@ export const treatmentSheetDefinitions={
   ]
  }
 };
+
+// These are documentation choices, not treatment defaults. Existing scalar keys
+// and any custom wording stay compatible with drafts, the audit log and exports.
+const one=choices=>({choices,choiceMode:'single'});
+const many=choices=>({choices,choiceMode:'multiple'});
+const presets=values=>({presets:values,hint:'Tap the actual value or enter another. No value is selected automatically.'});
+const positionChoices=one(['Supine','Head-elevated','Ramped','Sniffing position','Cervical precautions']);
+const preoxygenationChoices=many(['Nasal cannula','Non-rebreather mask','Bag-mask ventilation','Bag-mask with PEEP','Noninvasive ventilation','High-flow nasal oxygen','Apneic oxygenation']);
+const airwayPreparationChoices=many(['Suction checked','Oxygen available','Bag-mask checked','Laryngoscope checked','Tube / cuff checked','Backup airway ready','Capnography ready','Monitoring applied']);
+const confirmationChoices=many(['Waveform capnography','Direct visualization','Bilateral chest rise','Bilateral breath sounds','Ultrasound','Chest X-ray']);
+const ventilationChoices=one(['Bag-mask ventilation','Bag-mask with PEEP','Volume control','Pressure control','SIMV','Pressure support','PRVC']);
+const padDeviceChoices=one(['LIFEPAK 15','LIFEPAK 20','LIFEPAK 35','ZOLL X Series','ZOLL R Series','Philips monitor']);
+const padPositionChoices=one(['Anterolateral','Anteroposterior']);
+const safetyChoices=many(['Pads applied','Pad contact checked','Patient / team clear','Oxygen source clear','Monitoring reviewed']);
+const postRhythmChoices=one(['Sinus rhythm','Sinus tachycardia','Sinus bradycardia','Atrial fibrillation','Atrial flutter','VT','VF','Asystole','PEA','Paced rhythm','Uncertain']);
+const commonTreatmentChoices={
+ 'Patient position':positionChoices,'Preoxygenation method':preoxygenationChoices,
+ 'Airway assessment / concerns':many(['Limited mouth opening','Limited neck movement','Blood / vomit','Secretions','Trauma / anatomic concern']),
+ 'Preparation / equipment checks':airwayPreparationChoices,
+ 'Hemodynamic preparation':many(['Blood pressure reviewed','Vascular access checked','Fluid plan reviewed','Vasoactive plan reviewed','Monitoring applied']),
+ 'Laryngoscope / device':one(['Direct laryngoscope','Video: standard geometry','Video: hyperangulated','Flexible endoscope']),
+ 'Blade / size':one(['Macintosh 2','Macintosh 3','Macintosh 4','Miller 0','Miller 1','Miller 2','Miller 3']),
+ 'Adjunct / technique details':many(['Bougie','Stylet','External laryngeal manipulation','Suction','Magill forceps']),
+ 'Tube size (mm ID)':presets(['3','3.5','4','4.5','5','5.5','6','6.5','7','7.5','8','8.5']),
+ 'Confirmation methods':confirmationChoices,
+ 'Tube securement':one(['Commercial tube holder','Tape','Ties']),
+ 'Ventilation mode / device':ventilationChoices,'Ventilation mode':ventilationChoices,
+ 'Device / pads':padDeviceChoices,'Pad position':padPositionChoices,
+ 'Energy actually delivered (J)':presets(['50','70','100','120','150','200','300','360']),
+ 'Rate (beats/min)':presets(['50','60','70','80','90','100']),
+ 'Output (mA)':presets(['20','40','60','80','100','120','140','160']),
+ 'Post-delivery rhythm':postRhythmChoices,
+ 'Pulse / response':one(['Pulse palpable','No palpable pulse','Pulse uncertain']),
+ 'Mechanical capture / perfusion evidence':many(['Pulse matches pacing rate','Blood pressure obtained','Pleth waveform matches pacing','Perfusion reassessed']),
+ 'Work of breathing':one(['Normal effort','Increased effort','Reduced effort','Apnea','Uncertain']),
+ 'Mask seal / leak':one(['Good seal','Leak present','Intermittent leak','Uncertain']),
+ 'Seal / leak':one(['Good seal','Leak present','Intermittent leak','Uncertain']),
+ 'Securement':one(['Commercial holder','Tape','Ties','Dressing']),
+ 'Quality limitations':many(['Motion artifact','Baseline wander','Poor electrode contact','Electrical interference','Incomplete leads']),
+ 'Complications / action':many(['Hypoxemia','Hypotension','Bleeding','Equipment issue','Displacement','Escalated for assistance'])
+};
+const specificTreatmentChoices={
+ Intubation:{
+  'Indication / goal':many(['Airway protection','Ventilatory failure','Oxygenation failure','Cardiac arrest','Anticipated deterioration']),
+  'Device / technique':one(['Direct laryngoscopy','Video laryngoscopy','Flexible endoscopy']),
+  Result:one(['Tube inserted; confirmation pending','Unsuccessful','Aborted'])
+ },
+ 'Supraglottic airway':{
+  'Indication / goal':many(['Ventilation support','Oxygenation support','Cardiac arrest','Rescue airway']),
+  'Preparation / checks':airwayPreparationChoices,
+  'Device / technique':one(['i-gel','King LT','Laryngeal mask airway','LMA Supreme','Air-Q']),
+  'Device size':one(['1','1.5','2','2.5','3','4','5']),Result:one(['Inserted; confirmation pending','Unsuccessful','Aborted'])
+ },
+ Defibrillation:{
+  'Indication / goal':one(['Ventricular fibrillation','Pulseless ventricular tachycardia','Refractory shockable rhythm']),
+  'Rhythm / clinical context':one(['VF','Pulseless VT','Uncertain']),
+  'Preparation / safety checks':safetyChoices,'Pre-delivery rhythm':one(['VF','Pulseless VT','Uncertain'])
+ },
+ 'Synchronized cardioversion':{
+  'Indication / goal':one(['Tachyarrhythmia with instability','Planned cardioversion']),
+  'Rhythm / clinical context':one(['SVT','Atrial fibrillation','Atrial flutter','VT with pulse','Uncertain']),
+  'Preparation / safety checks':many([...safetyChoices.choices,'Synchronization markers checked']),
+  'Pre-delivery rhythm':one(['SVT','Atrial fibrillation','Atrial flutter','VT with pulse','Uncertain'])
+ },
+ 'Transcutaneous pacing':{
+  'Indication / goal':one(['Bradycardia with poor perfusion','High-grade AV block','Backup pacing']),
+  'Preparation / checks':safetyChoices
+ },
+ 'Oxygen/ventilation':{
+  'Indication / goal':many(['Hypoxemia','Increased work of breathing','Hypoventilation','Apnea','Ventilation support']),
+  'Interface / device':one(['Nasal cannula','Simple mask','Non-rebreather mask','Bag-mask','NIV mask','Endotracheal tube','Supraglottic airway'])
+ },
+ 'Needle decompression':{
+  Site:one(['2nd ICS, midclavicular','4th ICS, anterior axillary','5th ICS, anterior axillary','5th ICS, midaxillary']),
+  Result:one(['Catheter placed','Unsuccessful','Aborted']),
+  'Catheter securement':one(['Tape','Dressing','Commercial securement'])
+ }
+};
+function treatmentFieldShortcuts(kind,fields){return fields.map(field=>({...field,...commonTreatmentChoices[field.label],...specificTreatmentChoices[kind]?.[field.label]}));}
+for(const [kind,sheet] of Object.entries(treatmentSheetDefinitions))for(const part of sheet.sections)part.fields=treatmentFieldShortcuts(kind,part.fields);
 export const treatmentSheetTypes=Object.freeze(Object.keys(treatmentSheetDefinitions));
 export const treatmentSheetCategories=Object.freeze([
  {id:'cardiac',label:'Cardiac',types:['Defibrillation','Synchronized cardioversion','Transcutaneous pacing','12-lead ECG']},
@@ -294,6 +375,10 @@ const sideField=()=>select('Side',['Left','Right','Midline','Other']);
 const responseChoice=()=>select('Observed response',['Improved','Unchanged','Worsened','Mixed / uncertain','Not assessed']);
 const captureField=label=>select(label,['Present','Absent','Intermittent','Uncertain','Not assessed']);
 function attemptFields(kind){
+ if(kind==='Intubation')return [
+  timeField('Time'),textField('Operator'),textField('Device / technique',{displayLabel:'Technique'}),textField('Blade / size'),
+  textField('Adjunct / technique details'),textField('Result'),area('Details')
+ ];
  if(kind==='Needle decompression')return [
   timeField('Time'),sideField(),textField('Site',{hint:'Actual needle insertion site; no site is assumed.'}),
   textField('Device / technique',{displayLabel:'Needle / catheter device'}),textField('Catheter size / length',{hint:'Include gauge and length units for the device used.'}),
@@ -348,7 +433,7 @@ export function treatmentWorksheetRows(kind){
  definition(kind);const rows=[];
  if(attemptSections[kind])rows.push({
   key:'Attempts',label:'Attempts',singular:'Attempt',section:attemptSections[kind],fields:attemptFields(kind),
-  core:kind==='Needle decompression'?['Time','Side','Site','Device / technique','Result','Air release','Observed response']:kind==='Supraglottic airway'?['Time','Device / technique','Device size','Result']:['Time','Result'],
+  core:kind==='Needle decompression'?['Time','Side','Site','Device / technique','Result','Air release','Observed response']:kind==='Supraglottic airway'?['Time','Device / technique','Device size','Result']:kind==='Intubation'?['Time','Device / technique','Blade / size','Result']:['Time','Result'],
   detailsLabel:'Operator, device & details',statusKeys:['Result']
  });
  if(['Defibrillation','Synchronized cardioversion'].includes(kind))rows.push({
@@ -379,7 +464,7 @@ export function treatmentWorksheetRows(kind){
   }
   rows.push({key:'Reassessments',label:'Reassessments',singular:'Reassessment',section:reassessmentSections[kind],fields,core,detailsLabel:'Assessor, support & next step',statusKeys:['Observed response']});
  }
- return rows;
+ return rows.map(row=>({...row,fields:treatmentFieldShortcuts(kind,row.fields)}));
 }
 const rowSupported=(kind,rowKind)=>treatmentWorksheetRows(kind).some(row=>row.key===rowKind);
 function rowFields(rowKind,kind){
@@ -549,9 +634,9 @@ export function treatmentHubHTML({worksheets=[],clock,closed=false}={}){
 
 const coreFields={
  Intubation:{
-  preparation:['Care status','Procedure time','Indication / goal','Preoxygenation method'],
+  preparation:['Care status','Procedure time','Indication / goal','Patient position','Preoxygenation method','Preparation / equipment checks'],
   attempt:['Tube size (mm ID)','Tube type'],
-  confirmation:['Tube position status','Waveform capnography','ETCO2 (mm Hg)','Tube depth (cm)'],
+  confirmation:['Tube position status','Confirmation methods','Waveform capnography','ETCO2 (mm Hg)','Tube depth (cm)','Depth landmark','Tube securement'],
   ventilation:['Ventilation mode / device','FiO2 (%)','SpO2 (%)']
  },
  'Oxygen/ventilation':{
@@ -570,13 +655,13 @@ const coreFields={
  },
  Note:{note:['Note title','Note category','Care time','Clinical note']},
  'Needle decompression':{setup:['Care status','Procedure time','Indication / goal'],attempts:[],reassessment:['Recurrence of concerning findings','Catheter reassessment']},
- Defibrillation:{setup:['Care status','Procedure time','Indication / goal'],deliveries:[],reassessment:[]},
- 'Synchronized cardioversion':{setup:['Care status','Procedure time','Indication / goal'],deliveries:[],reassessment:[]},
- 'Transcutaneous pacing':{setup:['Care status','Care time','Device / pads'],observations:[],reassessment:[]},
+ Defibrillation:{setup:['Care status','Procedure time','Indication / goal','Preparation / safety checks'],deliveries:[],reassessment:[]},
+ 'Synchronized cardioversion':{setup:['Care status','Procedure time','Indication / goal','Preparation / safety checks'],deliveries:[],reassessment:[]},
+ 'Transcutaneous pacing':{setup:['Care status','Care time','Indication / goal','Device / pads','Preparation / checks'],observations:[],reassessment:[]},
  '12-lead ECG':{setup:['Care status','Procedure time','Indication / goal'],recordings:[],followup:['Communication / action','Ongoing concerns / next step']},
  'Supraglottic airway':{
-  setup:['Care status','Procedure time','Indication / goal'],attempts:[],
-  confirmation:['Position / ventilation status','Waveform capnography','ETCO2 (mm Hg)','Seal / leak'],
+  setup:['Care status','Procedure time','Indication / goal','Patient position','Preoxygenation method'],attempts:[],
+  confirmation:['Position / ventilation status','Confirmation methods','Waveform capnography','ETCO2 (mm Hg)','Seal / leak'],
   reassessment:['Ventilation mode / device','SpO2 (%)','Tolerance']
  },
  'Hemorrhage control':{setup:['Care status','Care time','Injury / bleeding findings'],applications:[],reassessment:['Continued / recurrent bleeding']},
@@ -611,10 +696,11 @@ function fieldHTML(field,value,id,disabled,{name=field.label,issues={},adaptiveM
  const current=value??field.defaultValue??'',label=field.displayLabel||field.label,error=issues[name]||'';
  const common=`id="${esc(id)}" name="${esc(name)}" aria-label="${esc(label)}" aria-invalid="${error?'true':'false'}" aria-describedby="${esc(id)}-error${field.hint?' '+esc(id)+'-hint':''}" ${disabled?'disabled':''}`;
  let control;
- if(field.type==='select'){
+ if(field.choices?.length||field.presets?.length)control=treatmentChoiceControlHTML(field,current,{id,name,disabled,error});
+ else if(field.type==='select'){
   const options=field.options.includes(String(current))?field.options:[String(current),...field.options];
   const choices=field.options.filter(option=>option&&option!=='Not recorded');
-  if(field.quick!==false&&choices.length<=4){
+  if(field.quick!==false&&choices.length<=8){
    control=`<input ${common} type="hidden" value="${esc(current)}" data-worksheet-choice><div class="worksheet-choice-group" role="group" aria-label="${esc(label)}">${choices.map(option=>`<button type="button" data-action="worksheet-choice" data-field="${esc(name)}" data-value="${esc(option)}" aria-pressed="${String(current)===option}" ${disabled?'disabled':''}>${esc(option)}</button>`).join('')}</div><button type="button" class="worksheet-choice-clear" data-action="worksheet-choice" data-field="${esc(name)}" data-value="" aria-pressed="${!populated(current)}" ${disabled?'disabled':''}>Not recorded</button>${current&&!field.options.includes(String(current))?`<small class="worksheet-invalid-value">Entered value: ${esc(current)}</small>`:''}`;
   }else control=`<select ${common}>${options.map(option=>`<option value="${esc(option)}" ${String(current)===option?'selected':''}>${esc(option||'Not recorded')}</option>`).join('')}</select>`;
  }else if(field.type==='textarea')control=`<textarea ${common} rows="${field.rows||3}">${esc(current)}</textarea>`;
@@ -684,6 +770,7 @@ function linkedRecordsHTML(kind,data,event,records,completed,clock,issues){
 // hidden value while showing only settings relevant to an explicitly selected device.
 export function updateTreatmentWorksheetControls(form,{issues={}}={}){
  if(!form?.querySelectorAll)return;
+ updateTreatmentChoiceControls(form);
  const controls=[...form.querySelectorAll('input[name],select[name],textarea[name]')];
  const valueOf=name=>controls.find(control=>control.name===name)?.value??'';
  for(const button of form.querySelectorAll('[data-action="worksheet-choice"]'))button.setAttribute('aria-pressed',String(String(valueOf(button.dataset.field))===button.dataset.value));
@@ -710,17 +797,17 @@ export function updateTreatmentWorksheetControls(form,{issues={}}={}){
  }
 }
 
-export function treatmentWorksheetHTML({kind,data={},event={},saveState='',clock,records=[],issues={}}={}){
+export function treatmentWorksheetHTML({kind,data={},event={},saveState='',clock,records=[],issues={},medicationsHTML=''}={}){
  const sheet=definition(kind),rowSchemas=treatmentWorksheetRows(kind),status=documentationStatus(data),completed=status==='Completed',id=event.id||'';
  const saveLabel=typeof saveState==='string'?saveState:saveState?.message||'';
- const tabs=sheet.sections.map(s=>`<a href="#${treatmentWorksheetSectionId(kind,s.id)}">${esc(s.title)}</a>`).join('')+`<a href="#${treatmentWorksheetSectionId(kind,'links')}">Linked records</a>`;
- const sections=sheet.sections.map(s=>{
+ const tabs=sheet.sections.map((s,index)=>`<a href="#${treatmentWorksheetSectionId(kind,s.id)}">${esc(s.title)}</a>`+(index===0&&medicationsHTML?'<a href="#worksheet-medications">Medications</a>':'')).join('')+`<a href="#${treatmentWorksheetSectionId(kind,'links')}">Linked records</a>`;
+ const sections=sheet.sections.map((s,index)=>{
   const sectionId=treatmentWorksheetSectionId(kind,s.id),legacy=s.fields.filter(field=>(legacyFields[kind]||[]).includes(field.label));
   const regular=s.fields.filter(field=>!legacy.includes(field)),adaptive=kind==='Oxygen/ventilation'&&['support','settings'].includes(s.id);
   const core=regular.filter(field=>kind==='Oxygen/ventilation'&&oxygenFields[field.label]?oxygenFields[field.label].includes(data['Support method']):(coreFields[kind]?.[s.id]||[]).includes(field.label));
   const additional=regular.filter(field=>!core.includes(field));
   const legacyPresent=legacy.some(field=>populated(data[field.label]));
-  return `<section class="worksheet-section" id="${sectionId}"><div class="worksheet-section-heading"><h2>${esc(s.title)}</h2></div>${adaptive&&s.id==='settings'&&!data['Support method']?'<p class="muted" data-support-hint>Choose a support method to show its settings. Other settings remain under Additional details.</p>':''}<div class="worksheet-field-grid" ${adaptive?'data-core-fields':''}>${core.map(field=>fieldHTML(field,data[field.label],sectionId+'-'+slug(field.label),completed,{issues,adaptiveMethods:adaptive?oxygenFields[field.label]:undefined})).join('')}</div>${moreFieldsHTML(additional,{kind,data,sectionId,completed,issues,adaptive})}${legacyPresent?moreFieldsHTML(legacy,{kind,data,sectionId:sectionId+'-earlier',completed,issues,label:'Earlier single-entry details',legacy:true}):''}${rowSchemas.filter(schema=>schema.section===s.id).map(schema=>repeatRowsHTML(kind,schema.key,data,event,completed,issues)).join('')}</section>`;
+  return `<section class="worksheet-section" id="${sectionId}"><div class="worksheet-section-heading"><h2>${esc(s.title)}</h2></div>${adaptive&&s.id==='settings'&&!data['Support method']?'<p class="muted" data-support-hint>Choose a support method to show its settings. Other settings remain under Additional details.</p>':''}<div class="worksheet-field-grid" ${adaptive?'data-core-fields':''}>${core.map(field=>fieldHTML(field,data[field.label],sectionId+'-'+slug(field.label),completed,{issues,adaptiveMethods:adaptive?oxygenFields[field.label]:undefined})).join('')}</div>${moreFieldsHTML(additional,{kind,data,sectionId,completed,issues,adaptive})}${legacyPresent?moreFieldsHTML(legacy,{kind,data,sectionId:sectionId+'-earlier',completed,issues,label:'Earlier single-entry details',legacy:true}):''}${rowSchemas.filter(schema=>schema.section===s.id).map(schema=>repeatRowsHTML(kind,schema.key,data,event,completed,issues)).join('')}</section>`+(index===0?medicationsHTML:'');
  }).join('');
  return `<section class="treatment-worksheet" data-tool="treatment" data-worksheet-id="${esc(id)}" data-status="${statusSlug(status)}"><header class="worksheet-header worksheet-head"><div class="worksheet-heading"><h1>${esc(kind)}</h1><div class="worksheet-meta"><span>Worksheet started ${esc(clockText(clock,event.t))}</span><span class="worksheet-state" data-status="${statusSlug(status)}">${completed?'Documentation completed':'In progress'}</span></div><p class="worksheet-error notice danger" data-worksheet-error role="alert"></p></div><div class="worksheet-header-actions"><button type="button" data-action="worksheet-timeline" data-kind="${esc(id)}">Timeline</button><button type="button" data-action="worksheet-library" data-kind="${esc(id)}">Treatment</button></div></header><nav class="worksheet-tabs" aria-label="${esc(kind)} worksheet sections">${tabs}</nav><form id="treatment-worksheet-form" autocomplete="off" novalidate data-worksheet-id="${esc(id)}" data-worksheet-kind="${esc(kind)}"><input type="hidden" name="Worksheet" value="${esc(kind)}"><input type="hidden" name="Worksheet status" value="${status}">${sections}${linkedRecordsHTML(kind,data,event,records,completed,clock,issues)}<details class="worksheet-options"><summary>Worksheet details</summary><dl><dt>Worksheet started</dt><dd>${esc(clockText(clock,event.t))}</dd>${data['Worksheet created by']?`<dt>Created by</dt><dd>${esc(data['Worksheet created by'])}</dd>`:''}<dt>Documentation</dt><dd>${status}</dd></dl><p class="muted">${kind==='Note'?'Completing this note closes documentation only.':'Documentation status does not establish that care was performed.'}</p><button type="button" class="worksheet-remove" data-action="remove-treatment-sheet" data-kind="${esc(id)}">Remove worksheet</button></details><footer class="worksheet-actions worksheet-save-footer"><p class="worksheet-save-state" role="status" aria-live="polite">${esc(saveLabel)}</p><div class="worksheet-action-buttons">${completed?`<button type="button" class="worksheet-complete" data-action="reopen-treatment-sheet" data-kind="${esc(id)}">Reopen documentation</button>`:`<button type="button" class="worksheet-complete" data-action="finish-treatment-sheet" data-kind="${esc(id)}">Complete documentation</button>`}</div></footer></form></section>`;
 }
