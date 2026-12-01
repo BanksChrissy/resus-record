@@ -46,7 +46,7 @@ export async function exportPDF(state,events=effectiveEvents(state.events||[]),{
  async function heading(s){room(105);y-=10;await text(s,{size:15,font:bold,gap:10});}
  function teamColor(hex){if(!/^#[0-9a-f]{6}$/i.test(hex||''))return muted;return rgb(parseInt(hex.slice(1,3),16)/255,parseInt(hex.slice(3,5),16)/255,parseInt(hex.slice(5,7),16)/255);}
  const stamp=value=>typeof value==='number'&&Number.isFinite(value)?new Date(value).toLocaleString('en-GB',{hour12:false})+' ('+Intl.DateTimeFormat().resolvedOptions().timeZone+')':'Not recorded';
- const title=event=>event.type==='Treatment worksheet'?(event.data.Worksheet||'Treatment')+' worksheet':event.type==='Medication'?(medicationName(event.data)||'Medication'):event.type==='Lab / investigation'?(event.data['Test / investigation']||'Investigation'):event.type;
+ const title=event=>['Treatment worksheet','Operations worksheet'].includes(event.type)?(event.data.Worksheet||'Clinical')+' worksheet':event.type==='Medication'?(medicationName(event.data)||'Medication'):event.type==='Lab / investigation'?(event.data['Test / investigation']||'Investigation'):event.type;
  const rawOriginals=(state.events||[]).filter(event=>event.type!=='Correction'),originalsById=new Map(rawOriginals.map(event=>[event.id,event])),sourceNumbers=new Map(rawOriginals.map((event,index)=>[event.id,'E'+(index+1)]));
  for(const event of events)if(!sourceNumbers.has(event.id))sourceNumbers.set(event.id,'E'+(sourceNumbers.size+1));
  const eventLabels=new Map([...rawOriginals,...events].map(event=>[event.id,`[${sourceNumbers.get(event.id)}] ${title(event)} - ${stamp(event.t)}`]));
@@ -115,9 +115,11 @@ export async function exportPDF(state,events=effectiveEvents(state.events||[]),{
    await heading('Treatment documentation');await text(`${worksheets.length} worksheet(s); ${worksheets.filter(event=>event.data['Worksheet status']!=='Completed').length} still in progress.`);
    await text('Worksheet timestamps show when documentation was opened. Actual care status, procedure or care time, and operator are recorded separately. Completing documentation does not establish that care was performed.',{size:9,color:muted});
   }
+  const operations=events.filter(event=>event.type==='Operations worksheet');
+  if(operations.length){await heading('Operations documentation');await text(`${operations.length} worksheet(s); ${operations.filter(event=>event.data['Worksheet status']!=='Completed').length} still in progress.`);await text('Worksheet opening and completion record documentation only. Decisions, actual actions, consultation, witnessing and official submission are recorded separately.',{size:9,color:muted});}
   await heading('Clinical timeline - effective entries');
   for(const event of events.filter(event=>event.type!=='Debrief')){
-   room(55);await text(`${stamp(event.t)} | ${event.type==='Treatment worksheet'?title(event):event.type}${event.correction?' [AMENDED]':''} [${sourceNumbers.get(event.id)}]`,{font:bold,gap:7});
+   room(55);await text(`${stamp(event.t)} | ${['Treatment worksheet','Operations worksheet'].includes(event.type)?title(event):event.type}${event.correction?' [AMENDED]':''} [${sourceNumbers.get(event.id)}]`,{font:bold,gap:7});
    await text(`Recorded: ${stamp(event.entered??event.t)}${event.mode?' | '+event.mode:''}${event.weight?' | Weight snapshot '+event.weight+' kg ('+event.weightBasis+')':''}`,{size:8,color:muted});
    await dataRows(event.data);y-=7;
   }

@@ -14,9 +14,9 @@ function answers(id,maximum=false){
 }
 const reasonFor=(id,label)=>assessmentToolFields(id).find(field=>field.reasonFor===label).label;
 
-test('five separate tool types expose reusable field definitions with no normal default',()=>{
- assert.deepEqual(assessmentTools.map(tool=>tool.id),['nihss','race','mse','gcs','rass']);
- assert.equal(new Set(assessmentTools.map(tool=>tool.eventType)).size,5);
+test('six separate tool types expose reusable field definitions with no normal default',()=>{
+ assert.deepEqual(assessmentTools.map(tool=>tool.id),['nihss','apgar','race','mse','gcs','rass']);
+ assert.equal(new Set(assessmentTools.map(tool=>tool.eventType)).size,6);
  for(const tool of assessmentTools){
   assert.equal(assessmentToolForType(tool.eventType).id,tool.id);
   const fields=assessmentToolFields(tool.id);assert.equal(new Set(fields.map(field=>field.label)).size,fields.length);
@@ -52,6 +52,52 @@ test('NIHSS UN is limited to the permitted items, needs its reason, and never co
  assert.throws(()=>normalizeAssessmentTool('nihss',{...answers('nihss'),[language.label]:'UN · Intubated'}),error=>error.field===language.label);
  const face=fields.find(field=>field.label.includes('Facial palsy'));assert.match(option(face,2),/near-complete lower-face paralysis/);assert.match(option(face,3),/one or both sides/);
  assert.match(fields.find(field=>field.label.includes('Best gaze')).hint,/Horizontal gaze only/);
+});
+
+test('Apgar totals require all five explicit findings and retain interval and concurrent support context',()=>{
+ const fields=scored('apgar');assert.equal(fields.length,5);
+ for(const field of fields)assert.deepEqual(field.options.map(value=>value.split(' · ')[0]),['','0','1','2']);
+ const minimum=normalizeAssessmentTool('apgar',answers('apgar'));
+ assert.equal(minimum['Apgar total'],'0');assert.equal(minimum['Assessment time'],'');
+ assert.equal(minimum['Apgar interval after birth'],undefined);
+ const values={...answers('apgar',true),'Apgar interval after birth':'5 minutes','Resuscitation during Apgar assessment':'Receiving resuscitation','Apgar interval / concurrent support notes':'Assisted ventilation in progress','Apgar total':'1'};
+ const complete=normalizeAssessmentTool('apgar',values);assert.equal(complete['Apgar total'],'10');assert.equal(complete['Assessment completion'],'Complete');
+ assert.equal(complete['Apgar interval after birth'],'5 minutes');assert.equal(complete['Apgar interval / concurrent support notes'],values['Apgar interval / concurrent support notes']);
+ for(const field of fields){
+  const partial=normalizeAssessmentTool('apgar',{...complete,[field.label]:''});
+  assert.equal(partial['Apgar total'],undefined);assert.equal(assessmentToolSummary('apgar',partial).answered,4);
+  assert.throws(()=>normalizeAssessmentTool('apgar',{...complete,[field.label]:'3 · Other'}),error=>error.field===field.label);
+ }
+ assert.match(fields.find(field=>field.label==='Apgar P · Pulse').options[3],/At least 100/);
+ assert.throws(()=>normalizeAssessmentTool('apgar',{'Apgar interval after birth':'1 minute','Resuscitation during Apgar assessment':'Receiving resuscitation'}),/at least one assessment finding/);
+ assert.equal(normalizeAssessmentTool('apgar',{'Apgar total':'10'},{allowEmpty:true})['Apgar total'],undefined);
+});
+
+test('NIHSS and Apgar expose every scored meaning as a tap choice with one raw scalar control and explicit clearing',()=>{
+ for(const id of ['nihss','apgar']){
+  const html=assessmentToolHTML({toolId:id});
+  for(const field of scored(id)){
+   const label=field.label.replaceAll('&','&amp;');
+   assert.equal(html.split('name="'+label+'"').length-1,1);
+   assert.match(html,new RegExp('<input type="hidden" name="'+label.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'"'));
+   for(const value of field.options)assert.ok(html.includes('data-field="'+label+'" data-value="'+value.replaceAll('&','&amp;')+'"'),field.label+' '+value);
+  }
+  assert.match(html,/assessment-choice-score/);assert.match(html,/data-assessment-next/);
+  assert.doesNotMatch(html,/<select[^>]+name="(?:NIHSS|Apgar)/);
+ }
+ const raw='<script>old imported value</script>',html=assessmentToolHTML({toolId:'nihss',values:{'NIHSS 1a · Level of consciousness':raw}});
+ assert.doesNotMatch(html,/<script>/);assert.match(html,/Saved entry: &lt;script&gt;old imported value&lt;\/script&gt;/);
+ assert.match(html,/value="&lt;script&gt;old imported value&lt;\/script&gt;"/);
+});
+
+test('Next unscored item follows explicit Apgar findings and disappears only after all five are numeric',()=>{
+ const fields=assessmentToolFields('apgar'),controls=Object.fromEntries(fields.map(field=>[field.label,{value:''}])),next={hidden:false,setAttribute(key,value){this[key]=value;}};
+ const form={dataset:{tool:'apgar'},elements:{namedItem:name=>controls[name]},querySelector:selector=>selector==='[data-assessment-next]'?next:null,querySelectorAll:()=>[]};
+ updateAssessmentToolControls(form);assert.equal(next.href,'#assessment-item-apgar-a-appearance');assert.equal(next.hidden,false);
+ controls['Apgar A · Appearance'].value='0 · Blue or pale throughout';updateAssessmentToolControls(form);assert.equal(next.href,'#assessment-item-apgar-p-pulse');
+ for(const [key,value]of Object.entries(answers('apgar',true)))controls[key].value=value;
+ assert.equal(updateAssessmentToolControls(form).score,10);assert.equal(next.hidden,true);
+ controls['Apgar P · Pulse'].value='';assert.equal(updateAssessmentToolControls(form).score,null);assert.equal(next.hidden,false);assert.equal(next.href,'#assessment-item-apgar-p-pulse');
 });
 
 test('GCS preserves E/V/M and removes a stale total when a component is blank or NT',()=>{

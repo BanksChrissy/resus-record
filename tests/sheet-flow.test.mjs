@@ -5,7 +5,9 @@ import {runInNewContext} from 'node:vm';
 import {VITAL_NUMBERS,GCS_CHOICES,RASS_CHOICES,gcsTotal,normalizeVitals} from '../clinical.mjs';
 import {touchDockHTML,dockGroup,railGroups,sheetDestination} from '../touch-flow.mjs';
 import {workspaceNames,isResuscitationWorkspace} from '../workstation.mjs';
-import {treatmentSheetTypes,treatmentHubHTML,treatmentWorksheetHTML} from '../treatment-sheet.mjs';
+import {treatmentSheetTypes,clinicalWorksheetTypes,operationsWorksheetTypes,treatmentHubHTML,treatmentWorksheetHTML} from '../treatment-sheet.mjs';
+import {operationsHubHTML} from '../operations-catalogue.mjs';
+import {POLICY_VARIANCE,CONTROLLED_RECONCILIATION,policyQuickOptions,policyContextSeed} from '../policy-variance.mjs';
 import {procedureMedicationsHTML} from '../procedure-medications.mjs';
 import {recordFieldHTML,linkedRecordsHTML,validateEnteredTimes,fieldIssues} from '../record-editor.mjs';
 import {effectiveEvents} from '../encounter-workflow.mjs';
@@ -44,14 +46,14 @@ function mount({events=[],draft={},edit=null,savedState=null,end=null,tab='Vital
  runInNewContext(vitalsSource+source('openVitalAmendment','reassessRecord')+source('navigateWorkspace','wire')+source('handleWorkspaceAction','wireNewWorkspace')+'\nvitalsEdit=edit;api.html=vitalsHTML;api.record=recordVitals;api.edit=()=>vitalsEdit;api.wire=wireVitals;api.open=openVitalAmendment;api.navigate=navigateWorkspace;api.action=handleWorkspaceAction;',context);
  return {state,writes,routes,messages,snapshots,stats,form,nodes,errors,context,now,api:context.api};
 }
-test('right rail opens seven direct tools without dropdowns or a separate reassessment tool',()=>{
+test('right rail opens eight direct tools including single Procedures and Operations options without dropdowns',()=>{
  const nav=touchDockHTML('Timeline');
- assert.equal((nav.match(/data-tool=/g)||[]).length,7);assert.ok(!nav.includes('data-action="flow-more"'));
+ assert.equal((nav.match(/data-tool=/g)||[]).length,8);assert.ok(!nav.includes('data-action="flow-more"'));
  assert.match(nav,/flow-dock flow-rail/);
- for(const route of ['Timeline','Diagnostics','Vitals','Patient weight','Management','Encounter record','Interventions']){
+ for(const route of ['Timeline','Diagnostics','Vitals','Patient weight','Management','Operations','Encounter record','Interventions']){
   assert.ok(workspaceNames.includes(route));assert.ok(nav.includes('data-tab="'+route+'"'));
  }
- assert.deepEqual([...nav.matchAll(/class="rail-label">([^<]+)</g)].map(match=>match[1]),['Timeline','Workup','Assessment','Meds','Treatment','Record','Resus','Night mode']);
+ assert.deepEqual([...nav.matchAll(/class="rail-label">([^<]+)</g)].map(match=>match[1]),['Timeline','Workup','Assessment','Meds','Procedures','Operations','Record','Resus','Night mode']);
  assert.match(nav,/data-tab="Patient weight" data-tool="meds"/);
  assert.ok(!nav.includes('data-rail-parent'));assert.ok(!nav.includes('data-rail-child'));assert.ok(!nav.includes('aria-expanded'));
  assert.ok(!nav.includes('data-tab="Reassessment"'));assert.ok(!nav.includes('Recheck'));
@@ -186,17 +188,19 @@ test('workup retains section submissions and the legacy medication draft remains
  assert.ok(app.includes("state.medEntryStartedAt=0;navigateWorkspace('Timeline')"));
 });
 
-test('Treatment routes to the worksheet hub or active editor and exposes only existing legacy drafts',()=>{
+test('Procedures and Operations route to their own hubs or matching active editors and retain existing legacy drafts',()=>{
  const source=app.slice(app.indexOf('function treatmentSheetHTML('),app.indexOf('function assessmentNavigationHTML('));
- function render({active=null,drafts={},legacy={}}={}){
-  const legacyForms=[],context={state:{end:null,worksheetDrafts:drafts,flowDrafts:legacy},currentTreatmentWorksheet:()=>active,
+ function render({active=null,drafts={},legacy={},tab='Management'}={}){
+  const legacyForms=[],context={state:{tab,end:null,worksheetDrafts:drafts,flowDrafts:legacy},currentTreatmentWorksheet:()=>active,
    treatmentWorksheets:()=>active?[active]:[],worksheetSaveState:()=> 'Saved on this device',clock:String,
    effective:()=>active?[active]:[],worksheetErrors:new Map(),currentMedicationWeight:()=>({weight:'',basis:'Unknown'}),procedureMedicationsHTML,
-   treatmentHubHTML,treatmentWorksheetHTML,flowEntryHTML:(type,continuous)=>{legacyForms.push({type,continuous});return '<form data-legacy="'+type+'"></form>';},api:{}};
+   treatmentHubHTML,treatmentWorksheetHTML,clinicalWorksheetTypes,operationsWorksheetTypes,operationsHubHTML,POLICY_VARIANCE,CONTROLLED_RECONCILIATION,policyQuickOptions,policyContextSeed,flowEntryHTML:(type,continuous)=>{legacyForms.push({type,continuous});return '<form data-legacy="'+type+'"></form>';},api:{}};
   runInNewContext(source+'\napi.html=treatmentSheetHTML();',context);return {html:context.api.html,legacyForms};
  }
  const fresh=render();
  for(const type of treatmentSheetTypes)assert.ok(fresh.html.includes('data-action="start-treatment-sheet" data-kind="'+type+'"'),type);
+ assert.match(fresh.html,/<h1>Procedures<\/h1>/);assert.doesNotMatch(fresh.html,/class="operations-hub/);
+ for(const type of operationsWorksheetTypes)assert.ok(!fresh.html.includes('data-action="start-treatment-sheet" data-kind="'+type+'"'),type+' is only under Operations');
  assert.ok(!fresh.html.includes('id="treatment-worksheet-form"'));assert.deepEqual(fresh.legacyForms,[]);
  const active={id:'active',type:'Treatment worksheet',t:123,data:{Worksheet:'Intubation','Worksheet status':'In progress','Care status':'Not recorded'}};
  const editor=render({active,drafts:{active:{'Tube size (mm ID)':'7.5'}}});
@@ -206,6 +210,15 @@ test('Treatment routes to the worksheet hub or active editor and exposes only ex
  const recovered=render({legacy:{'Airway & breathing':{Details:'Preserved draft'},'Vascular access / procedure':{},Note:{'Clinical note':'Existing note'}}});
  assert.ok(recovered.html.includes('legacy-treatment-drafts'));
  assert.deepEqual(recovered.legacyForms,[{type:'Airway & breathing',continuous:true},{type:'Note',continuous:true}]);
+ const operations=render({tab:'Operations'});assert.match(operations.html,/<h1>Operations<\/h1>/);
+ for(const kind of operationsWorksheetTypes)assert.equal(operations.html.split('data-action="start-treatment-sheet" data-kind="'+kind+'"').length-1,1,kind);
+ assert.doesNotMatch(operations.html,/id="treatment-worksheet-form"|data-kind="Intubation"/);assert.deepEqual(operations.legacyForms,[]);
+ const otherTool=render({tab:'Operations',active});assert.match(otherTool.html,/<h1>Operations<\/h1>/);assert.doesNotMatch(otherTool.html,/id="treatment-worksheet-form"/);
+ const communication={id:'operations-active',type:'Operations worksheet',t:456,data:{Worksheet:'Communications','Worksheet status':'In progress'}};
+ const operationEditor=render({tab:'Operations',active:communication,drafts:{'operations-active':{'Contact / service':'Preserved raw contact'}}});
+ assert.match(operationEditor.html,/id="treatment-worksheet-form"/);assert.match(operationEditor.html,/data-tool="operations"/);assert.match(operationEditor.html,/value="Preserved raw contact"/);
+ assert.doesNotMatch(operationEditor.html,/procedure-medications|class="operations-hub/);
+ const procedureReturn=render({tab:'Management',active:communication});assert.match(procedureReturn.html,/<h1>Procedures<\/h1>/);assert.doesNotMatch(procedureReturn.html,/id="treatment-worksheet-form"|data-action="open-treatment-sheet" data-kind="operations-active"/);
 });
 
 test('direct tools retain legacy routing, subsection anchors and selected state',()=>{
@@ -216,7 +229,10 @@ test('direct tools retain legacy routing, subsection anchors and selected state'
  assert.equal(dockGroup('Patient weight'),'Meds');
  assert.equal(dockGroup('Reassessment'),'Vitals');
  assert.equal(dockGroup('Management'),'Treat');
+ assert.equal(dockGroup('Operations'),'Operations');
  assert.deepEqual(railGroups.find(group=>group.id==='Treat').children,[]);
+ assert.deepEqual(railGroups.find(group=>group.id==='Operations').children,[]);
+ assert.match(touchDockHTML('Operations'),/data-tool="operations"[^>]*aria-current="page"/);
  const meds=touchDockHTML('Patient weight','Meds');
  assert.match(meds,/data-tool="meds"[^>]*aria-current="page"/);
  assert.match(touchDockHTML('Medication calculator'),/data-tool="meds"[^>]*aria-current="page"/);

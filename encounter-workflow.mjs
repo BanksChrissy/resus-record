@@ -1,6 +1,7 @@
 import {medicationName,medicationPending} from './medication-entry.mjs';
 import {gates,normalizeAssessment} from './assessment-data.mjs';
 import {activeObservationCount,observationSignature} from './touch-flow.mjs';
+import {policySheetTypes,policyDocumentationGaps} from './policy-variance.mjs';
 import {assessmentTools,assessmentToolForType,assessmentToolSummary} from './assessment-tools.mjs';
 
 // These helpers describe documentation. They never supply a clinical finding,
@@ -46,12 +47,12 @@ const flowDestinations={
 function eventTitle(event){
  const data=event.data||{};
  return event.type==='Medication'?(medicationName(data)||'Medication'):
-  event.type==='Treatment worksheet'?(data.Worksheet||'Treatment')+' worksheet':
+  ['Treatment worksheet','Operations worksheet'].includes(event.type)?(data.Worksheet||'Clinical')+' worksheet':
   event.type==='Lab / investigation'?(data['Test / investigation']||'Investigation'):
   event.type==='Clinical problem'?(data['Problem / working differential']||'Clinical problem'):
   event.type==='Vitals'?'Vital set':assessmentToolForType(event.type)?.title||event.type;
 }
-function eventAction(event){return event.type==='Medication'?'edit-med-event':event.type==='Treatment worksheet'?'open-treatment-sheet':event.type==='Vitals'?'edit-vitals':'edit-event';}
+function eventAction(event){return event.type==='Medication'?'edit-med-event':['Treatment worksheet','Operations worksheet'].includes(event.type)?'open-treatment-sheet':event.type==='Vitals'?'edit-vitals':'edit-event';}
 function medicationReason(data){
  const missing=[];
  if(!medicationName(data))missing.push('medication name');
@@ -99,11 +100,12 @@ export function unfinishedItems(state={},events=effectiveEvents(state.events||[]
  for(const event of events){
   const data=event.data||{},tool=assessmentToolForType(event.type);
   if(event.type==='Medication'&&medicationPending(data))addEvent(event,medicationReason(data));
-  else if(event.type==='Treatment worksheet'&&data['Worksheet status']!=='Completed')addEvent(event,'Worksheet documentation is still in progress.');
+  else if(['Treatment worksheet','Operations worksheet'].includes(event.type)&&data['Worksheet status']!=='Completed')addEvent(event,'Worksheet documentation is still in progress.');
   else if(tool&&!assessmentToolSummary(tool.id,data).complete)addEvent(event,'Assessment documentation is incomplete.',{extra:{toolId:tool.id}});
   else if(event.type==='Lab / investigation'){
    const reason=investigationReason(data);if(reason)addEvent(event,reason);
   }else if(data['Quick entry']&&data['Details status']!=='Added')addEvent(event,'This recorded quick event still needs its known details reviewed.');
+  if(event.type==='Operations worksheet'&&policySheetTypes.includes(data.Worksheet)){const gaps=policyDocumentationGaps(data.Worksheet,data);if(gaps.length)addEvent(event,'Documentation follow-up: '+gaps.join('; ')+'.');}
  }
  for(const [formType,draft] of Object.entries(state.flowDrafts||{})){
   const tool=assessmentToolForType(formType);
@@ -190,6 +192,7 @@ export function buildHandoffSummary(state={},events=effectiveEvents(state.events
  add('problems','Recorded clinical problems',[...problems.values()].map(event=>handoffItem(event)));
  add('medications','Medication records',events.filter(event=>event.type==='Medication').map(event=>handoffItem(event,eventTitle(event),['Drug','Other drug / fluid','Status','Context','Delivery','Administration time','Administration time status','Actual dose / rate','Dose units','Route','Ordered dose / rate','Indication / reason withheld','Response / reassessment','Safety concern / adverse event','Performed by','Time certainty','Linked records'])));
  add('treatment','Treatment documentation',events.filter(event=>['Treatment worksheet','Airway & breathing','Vascular access / procedure','Management plan'].includes(event.type)&&!(event.type==='Treatment worksheet'&&event.data.Worksheet==='12-lead ECG')).map(event=>handoffItem(event)));
+ add('operations','Operations documentation',events.filter(event=>event.type==='Operations worksheet').map(event=>handoffItem(event)));
  add('investigations','Investigation records',events.filter(event=>event.type==='Lab / investigation'||(event.type==='Treatment worksheet'&&event.data.Worksheet==='12-lead ECG')).map(event=>handoffItem(event)));
  const reassessment=latest('Clinical reassessment');if(reassessment)add('reassessment','Latest reassessment',[handoffItem(reassessment)]);
  const handoff=latest('Handoff / closure');if(handoff)add('handoff','Recorded disposition / handoff',[handoffItem(handoff)]);

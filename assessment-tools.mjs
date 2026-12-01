@@ -14,6 +14,7 @@ const reasonFields=fields=>fields.filter(field=>field.untestable).map(field=>are
 
 export const assessmentTools=Object.freeze([
  {id:'nihss',label:'NIHSS',title:'NIH Stroke Scale',eventType:'NIHSS assessment'},
+ {id:'apgar',label:'Apgar',title:'Apgar score',eventType:'Apgar assessment'},
  {id:'race',label:'RACE',title:'Rapid Arterial oCclusion Evaluation',eventType:'RACE assessment'},
  {id:'mse',label:'MSE',title:'Mental status examination',eventType:'Mental status examination'},
  {id:'gcs',label:'GCS',title:'Glasgow Coma Scale',eventType:'GCS assessment'},
@@ -40,6 +41,17 @@ const nihss=[
  scoreField('NIHSS 10 · Dysarthria',['0 · Clear articulation','1 · Slurred but understandable','2 · Unintelligible or absent articulation','UN · Intubation or physical speech barrier'],{untestable:true,hint:'UN requires intubation or another physical barrier to speech, with the reason recorded.'}),
  scoreField('NIHSS 11 · Extinction / inattention',['0 · Absent','1 · One modality','2 · Profound one-sided or multimodal inattention'])
 ];
+// Five observed components, not a treatment algorithm. Missing findings remain
+// blank; the interval is entered explicitly and never inferred from record time.
+const apgar=[
+ scoreField('Apgar A · Appearance',['0 · Blue or pale throughout','1 · Pink body, blue extremities','2 · Pink throughout']),
+ scoreField('Apgar P · Pulse',['0 · Absent','1 · Below 100 beats/min','2 · At least 100 beats/min']),
+ scoreField('Apgar G · Grimace',['0 · No response to stimulation','1 · Grimace / weak response','2 · Cries or pulls away with stimulation']),
+ scoreField('Apgar A · Activity',['0 · Limp','1 · Some flexion','2 · Active movement / well-flexed limbs']),
+ scoreField('Apgar R · Respiration',['0 · Absent','1 · Slow or irregular breathing / weak cry','2 · Breathing well / strong cry'])
+];
+const apgarInterval=select('Apgar interval after birth',['1 minute','5 minutes','10 minutes','15 minutes','20 minutes','Other / not known']);
+const apgarContext=[select('Resuscitation during Apgar assessment',['No resuscitation','Receiving resuscitation','Unknown']),area('Apgar interval / concurrent support notes',{hint:'Record a different interval, support being provided or factors affecting this assessment. Link the recorded interventions below.'})];
 const raceSide=select('RACE motor side',['Right-sided weakness','Left-sided weakness','No motor impairment','Bilateral / uncertain'],{hint:'Right-sided weakness or no motor impairment uses aphasia. Left-sided weakness uses agnosia. An uncertain branch has no complete total.'});
 const race=[
  scoreField('RACE facial palsy',['0 · Symmetric','1 · Mild asymmetry','2 · Complete facial asymmetry',unable],{untestable:true}),
@@ -62,10 +74,10 @@ const mse=[
  area('Information source / interpreter'),area('Baseline / confounders'),area('Direct statements / supporting examples')
 ];
 const common=[{label:'Assessment time',type:'datetime-local'},select('Time certainty',['Actual','Estimated']),area('Assessment context'),area('Assessment limitations'),{label:'Recorder initials',type:'text'}];
-const scoredByTool={nihss,race,gcs,rass};
-const totals={nihss:'NIHSS total',race:'RACE total',gcs:'GCS total',rass:'RASS score'};
-const maxima={nihss:42,race:9,gcs:15,rass:4};
-const derivedKeys=new Set(['NIHSS total','RACE total','GCS total','RASS score','RASS total','MSE total','MSE score','Assessment score','Assessment total','Assessment completion','Assessment tool','Assessment tool ID','Assessment time status']);
+const scoredByTool={nihss,apgar,race,gcs,rass};
+const totals={nihss:'NIHSS total',apgar:'Apgar total',race:'RACE total',gcs:'GCS total',rass:'RASS score'};
+const maxima={nihss:42,apgar:10,race:9,gcs:15,rass:4};
+const derivedKeys=new Set(['NIHSS total','Apgar total','RACE total','GCS total','RASS score','RASS total','MSE total','MSE score','Assessment score','Assessment total','Assessment completion','Assessment tool','Assessment tool ID','Assessment time status']);
 const branchFor=values=>values['RACE motor side']==='Left-sided weakness'?'agnosia':['Right-sided weakness','No motor impairment'].includes(values['RACE motor side'])?'aphasia':null;
 const activeScores=(id,values)=>id==='race'?race.filter(field=>!field.branch||field.branch===branchFor(values)):scoredByTool[id]||[];
 const numericChoice=(field,value)=>field.options.includes(value)&&/^[+-]?\d+ · /.test(value)?Number.parseInt(value,10):null;
@@ -76,7 +88,7 @@ const mseDomains=()=>mse.filter(field=>field.domain);
 export function assessmentToolFields(id){
  toolFor(id);let fields;
  if(id==='mse')fields=mse;
- else fields=[...(id==='race'?[raceSide]:[]),...scoredByTool[id],...reasonFields(scoredByTool[id]),...(id==='gcs'?[{label:'Pupils',type:'text'},area('Other neurological observations')]:[])];
+ else fields=[...(id==='race'?[raceSide]:id==='apgar'?[apgarInterval]:[]),...scoredByTool[id],...reasonFields(scoredByTool[id]),...(id==='gcs'?[{label:'Pupils',type:'text'},area('Other neurological observations')]:id==='apgar'?apgarContext:[])];
  return [...fields,...common].map(field=>({...field,...(field.options?{options:[...field.options]}:{})}));
 }
 
@@ -129,6 +141,7 @@ export function normalizeAssessmentTool(id,values={}, {allowEmpty=false}={}){
 
 const sources={
  nihss:[['NINDS · full NIHSS instructions and examination materials','https://www.ninds.nih.gov/sites/default/files/2025-03/KnowStroke_NIHStrokeScale_March2025_508c.pdf']],
+ apgar:[['AAP / ACOG · Apgar score and concurrent resuscitation documentation','https://publications.aap.org/pediatrics/article/136/4/819/73821/The-Apgar-Score'],['Ghana Health Service · Apgar component table (WHO-hosted, PDF page 65)','https://platform.who.int/docs/default-source/mca-documents/policy-documents/operational-guidance/GHA-CC-10-02-OPERATIONALGUIDANCE-eng-National-Safe-Motherhood-Protocol.pdf#page=65']],
  race:[['RACE creators · assessment table','https://racescale.org/how-to-use/table/'],['New Jersey EMS · RACE instruction sheet','https://www.nj.gov/health/ems/documents/education/RACE%20Scale_ED%20Info%20Sheet_Jun21_Final.pdf']],
  gcs:[['Glasgow Coma Scale · structured assessment aid','https://www.glasgowcomascale.org/downloads/GCS-Assessment-Aid-English.pdf?v=3'],['GCS · untestable components and limitations','https://www.glasgowcomascale.org/faq/']],
  rass:[['Virginia Commonwealth University · RASS assessment table','https://techtransfer.research.vcu.edu/technologies/biomedical/richmond-agitation-sedation-scale-rass.html']],
@@ -136,6 +149,7 @@ const sources={
 };
 const guidance={
  nihss:'Use the official administration sequence, scoring rules and examination materials. UN is available only for the specified physical limitations and requires a reason. A missing or untestable item has no numeric contribution and prevents a complete total.',
+ apgar:'Record the five observed components for this assessment and select its interval after birth. Each assessment has its own event; previous findings are not copied into a new score. Note concurrent resuscitation and relevant limitations. Apgar does not determine the initial need for resuscitation or predict an individual infant’s outcome.',
  race:'Assess facial, arm, leg and head/gaze findings, then the appropriate cortical branch. Right-sided weakness or no motor impairment uses aphasia; left-sided weakness uses agnosia. Bilateral or uncertain motor findings leave the branch unresolved. Only one cortical branch contributes.',
  gcs:'Document eye, verbal and motor responses separately. Use NT when an interfering factor prevents assessment, with the reason recorded. NT is not a score of 1; a combined total is shown only when all three responses are numeric.',
  rass:'Observe first, then use the prescribed verbal and physical assessment sequence. Sustained eye contact to voice is distinguished from brief contact; response without eye contact is separate. Use the source table. NT is an unassessable entry, not a score of -5.',
@@ -144,11 +158,17 @@ const guidance={
 const progressText=(id,summary,values)=>id==='mse'?`${summary.domainsDocumented} descriptive domain${summary.domainsDocumented===1?'':'s'} entered · no numeric score`:id==='race'&&contradictoryRaceSide(values)?'Review the motor side: it conflicts with the recorded motor impairment.':summary.complete?'All required numeric items entered':'A total requires a numeric response for every scored item.';
 function summaryHTML(id,values){
  const summary=assessmentToolSummary(id,values);
- return `<div class="assessment-score-preview" data-assessment-preview data-complete="${summary.complete}" role="status" aria-live="polite"><strong data-assessment-score>${esc(summary.label)}</strong><span data-assessment-progress>${esc(progressText(id,summary,values))}</span></div>`;
+ return `<div class="assessment-score-preview" data-assessment-preview data-complete="${summary.complete}" role="status" aria-live="polite"><strong data-assessment-score>${esc(summary.label)}</strong><span data-assessment-progress>${esc(progressText(id,summary,values))}</span>${['nihss','apgar'].includes(id)?`<a class="assessment-next-item" data-assessment-next href="#${scoreItemId(summary.missing[0]||scoredByTool[id][0].label)}" ${summary.complete?'hidden':''}>Next unscored item ↓</a>`:''}</div>`;
 }
-function renderItem(field,values){
+const scoreItemId=label=>'assessment-item-'+label.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/-$/,'');
+function tapFieldHTML(field,value=''){
+ const actual=text(value),label=field.label,id=scoreItemId(label),options=field.options.filter(Boolean),unknown=actual!==''&&!options.includes(actual);
+ const button=(option,clear=false)=>{const parts=option.split(' · '),score=!clear&&parts.length>1?parts.shift():'';return `<button type="button" class="${clear?'assessment-tap-clear':'assessment-tap-choice'}" data-action="record-choice" data-field="${esc(label)}" data-value="${esc(option)}" aria-label="${esc((clear?'Not recorded':option)+': '+label)}" aria-pressed="${actual===option}">${score?`<b class="assessment-choice-score" aria-hidden="true">${esc(score)}</b>`:''}<span>${esc(clear?'Not recorded':score?parts.join(' · '):option)}</span>${clear?'':'<span class="assessment-choice-mark" aria-hidden="true">✓</span>'}</button>`;};
+ return `<div class="field assessment-tap-field" data-editor-field="${esc(label)}"><div class="assessment-tap-heading"><span class="field-label" id="${id}-label">${esc(label)}</span>${button('',true)}</div><input type="hidden" name="${esc(label)}" aria-label="${esc(label)}" data-field-label="${esc(label)}" value="${esc(actual)}"><div class="assessment-tap-options" role="group" aria-labelledby="${id}-label">${options.map(option=>button(option)).join('')}</div><p class="assessment-tap-unrecognized" data-assessment-unrecognized="${esc(label)}" ${unknown?'':'hidden'}>${unknown?'Saved entry: '+esc(actual)+'. Choose a listed finding to update it.':''}</p><small class="field-error" data-field-error="${esc(label)}" role="alert"></small></div>`;
+}
+function renderItem(field,values,{tap=false}={}){
  const hasReason=!!field.untestable,untestable=isUntestable(field,values[field.label]);
- return `<section class="assessment-tool-item" data-score-item="${esc(field.label)}">${recordFieldHTML(field,values[field.label]??'')}${field.hint?`<p class="assessment-item-hint">${esc(field.hint)}</p>`:''}${hasReason?`<div class="assessment-untestable-reason" data-score-reason-for="${esc(field.label)}" ${untestable?'':'hidden'}>${recordFieldHTML(area(reasonLabel(field)),values[reasonLabel(field)]??'')}</div>`:''}</section>`;
+ return `<section class="assessment-tool-item" id="${scoreItemId(field.label)}" tabindex="-1" data-score-item="${esc(field.label)}">${tap?tapFieldHTML(field,values[field.label]??''):recordFieldHTML(field,values[field.label]??'')}${field.hint?`<p class="assessment-item-hint">${esc(field.hint)}</p>`:''}${hasReason?`<div class="assessment-untestable-reason" data-score-reason-for="${esc(field.label)}" ${untestable?'':'hidden'}>${recordFieldHTML(area(reasonLabel(field)),values[reasonLabel(field)]??'')}</div>`:''}</section>`;
 }
 export function assessmentToolHTML({toolId,values={},entry=null,records=[],clock=time=>new Date(time).toLocaleTimeString(),closed=false,saveState='New assessment',attribution='',mode=''}={}){
  const tool=toolFor(toolId),fields=assessmentToolFields(toolId),editing=!!entry,locked=closed&&!editing;
@@ -159,10 +179,10 @@ export function assessmentToolHTML({toolId,values={},entry=null,records=[],clock
  }else if(toolId==='race'){
   const branch=branchFor(values);
   items=`<div class="assessment-score-grid">${race.filter(field=>!field.branch).map(field=>renderItem(field,values)).join('')}</div><section class="assessment-race-side">${recordFieldHTML(raceSide,values[raceSide.label]??'')}<p class="assessment-item-hint">${esc(raceSide.hint)}</p></section>${race.filter(field=>field.branch).map(field=>`<div data-race-branch="${field.branch}" ${branch===field.branch?'':'hidden'}>${renderItem(field,values)}</div>`).join('')}<p class="assessment-branch-note" data-race-branch-note ${branch?'hidden':''}>Choose the motor findings to identify the applicable cortical assessment. No complete score is available while the branch is unresolved.</p>`;
- }else items=`<div class="assessment-score-grid">${scoredByTool[toolId].map(field=>renderItem(field,values)).join('')}</div>`;
- const context=fields.filter(field=>!field.scored&&!field.reasonFor&&!field.domain&&!['RACE motor side','MSE documentation status','Assessment time','Time certainty','Recorder initials'].includes(field.label));
+ }else items=(toolId==='apgar'?`<section class="assessment-apgar-interval">${tapFieldHTML(apgarInterval,values[apgarInterval.label]??'')}</section>`:'')+`<div class="assessment-score-grid ${toolId==='apgar'?'assessment-apgar-grid':''}">${scoredByTool[toolId].map(field=>renderItem(field,values,{tap:['nihss','apgar'].includes(toolId)})).join('')}</div>`;
+ const context=fields.filter(field=>!field.scored&&!field.reasonFor&&!field.domain&&!['RACE motor side','Apgar interval after birth','MSE documentation status','Assessment time','Time certainty','Recorder initials'].includes(field.label));
  const history=editing?`<details class="record-history"><summary>Record history &amp; corrections</summary><p>Original record ${esc(clock(entry.entered??entry.t))}${entry.correction?' · amended':''}. Earlier values remain in the full audit.</p><button type="button" data-action="record-correction" data-kind="${esc(entry.id)}">Correct event time / remove from timeline</button></details>`:'';
- return `<section class="sheet-card continuous-record-editor assessment-tool-page" data-assessment-tool="${toolId}"><form id="assessment-tool-form" data-tool="${toolId}" ${editing?`data-record-id="${esc(entry.id)}"`:''} autocomplete="off" novalidate><div class="sheet-heading"><div><h1>${esc(tool.title)}</h1><p>${editing?'Recorded '+esc(clock(entry.t)):'New assessment · findings start blank'}</p></div><div class="sheet-heading-actions">${editing?`<button type="button" data-action="new-assessment" data-kind="${toolId}">New ${tool.label}</button>`:''}<button type="button" data-tab="Timeline">Timeline</button></div></div>${locked?'<p class="notice">Encounter closed. Reopen the encounter to record a new assessment.</p>':''}${mode==='Pediatric'?'<p class="notice assessment-developmental-note">Consider age, development, baseline ability and communication when assessing this child. Record limitations; do not assume adult responses or score thresholds apply.</p>':''}<p class="record-editor-error" data-record-error role="alert"></p>${summaryHTML(toolId,values)}<details class="assessment-tool-instructions"><summary>Instructions &amp; sources</summary><p>${esc(guidance[toolId])}</p><div class="assessment-tool-sources">${sources[toolId].map(([title,url])=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(title)} ↗</a>`).join('')}</div>${['nihss','race'].includes(toolId)?'<p>Totals describe the recorded assessment; they do not select treatment, activate a pathway or choose a destination.</p>':''}</details><fieldset class="assessment-tool-fields" ${locked?'disabled':''}>${attribution}<div class="assessment-tool-time">${recordFieldHTML(common[0],values['Assessment time']??'')}${recordFieldHTML(common[1],values['Time certainty']??'')}</div>${items}<details class="record-additional assessment-tool-context"><summary>Context, limitations &amp; additional observations</summary><div class="form-grid">${context.map(field=>recordFieldHTML(field,values[field.label]??'')).join('')}${recordFieldHTML(common.at(-1),values['Recorder initials']??'')}</div></details>${linkedRecordsHTML({records,links:values['Linked records']||[],currentId:entry?.id||'',clock})}</fieldset>${history}<footer class="sheet-save record-editor-footer assessment-tool-footer"><span class="record-save-state" ${editing?'':'data-draft-save-state'} role="status">${esc(saveState)}</span><div class="secondary-actions">${editing?`<button type="button" data-action="reassess-record" data-kind="${esc(entry.id)}">Reassess this event</button>`:''}<button class="primary" type="submit" ${locked?'disabled':''}>${editing?'Save &amp; return':'Record '+tool.label}</button></div></footer></form></section>`;
+ return `<section class="sheet-card continuous-record-editor assessment-tool-page" data-assessment-tool="${toolId}"><form id="assessment-tool-form" data-tool="${toolId}" ${editing?`data-record-id="${esc(entry.id)}"`:''} autocomplete="off" novalidate><div class="sheet-heading"><div><h1>${esc(tool.title)}</h1><p>${editing?'Recorded '+esc(clock(entry.t)):'New assessment · findings start blank'}</p></div><div class="sheet-heading-actions">${editing?`<button type="button" data-action="new-assessment" data-kind="${toolId}">New ${tool.label}</button>`:''}<button type="button" data-tab="Timeline">Timeline</button></div></div>${locked?'<p class="notice">Encounter closed. Reopen the encounter to record a new assessment.</p>':''}${mode==='Pediatric'&&toolId!=='apgar'?'<p class="notice assessment-developmental-note">Consider age, development, baseline ability and communication when assessing this child. Record limitations; do not assume adult responses or score thresholds apply.</p>':''}<p class="record-editor-error" data-record-error role="alert"></p>${summaryHTML(toolId,values)}<details class="assessment-tool-instructions"><summary>Instructions &amp; sources</summary><p>${esc(guidance[toolId])}</p><div class="assessment-tool-sources">${sources[toolId].map(([title,url])=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(title)} ↗</a>`).join('')}</div>${['nihss','race'].includes(toolId)?'<p>Totals describe the recorded assessment; they do not select treatment, activate a pathway or choose a destination.</p>':''}</details><fieldset class="assessment-tool-fields" ${locked?'disabled':''}>${attribution}<div class="assessment-tool-time">${recordFieldHTML(common[0],values['Assessment time']??'')}${recordFieldHTML(common[1],values['Time certainty']??'')}</div>${items}<details class="record-additional assessment-tool-context"><summary>Context, limitations &amp; additional observations</summary><div class="form-grid">${context.map(field=>recordFieldHTML(field,values[field.label]??'')).join('')}${recordFieldHTML(common.at(-1),values['Recorder initials']??'')}</div></details>${linkedRecordsHTML({records,links:values['Linked records']||[],currentId:entry?.id||'',clock})}</fieldset>${history}<footer class="sheet-save record-editor-footer assessment-tool-footer"><span class="record-save-state" ${editing?'':'data-draft-save-state'} role="status">${esc(saveState)}</span><div class="secondary-actions">${editing?`<button type="button" data-action="reassess-record" data-kind="${esc(entry.id)}">Reassess this event</button>`:''}<button class="primary" type="submit" ${locked?'disabled':''}>${editing?'Save &amp; return':'Record '+tool.label}</button></div></footer></form></section>`;
 }
 
 export function updateAssessmentToolControls(form){
@@ -173,6 +193,8 @@ export function updateAssessmentToolControls(form){
  const score=form.querySelector('[data-assessment-score]'),progress=form.querySelector('[data-assessment-progress]');
  if(score)score.textContent=summary.label;
  if(progress)progress.textContent=progressText(id,summary,values);
+ const next=form.querySelector('[data-assessment-next]');if(next){next.hidden=summary.complete;if(summary.missing[0])next.setAttribute('href','#'+scoreItemId(summary.missing[0]));}
+ for(const row of form.querySelectorAll('[data-assessment-unrecognized]')){const field=assessmentToolFields(id).find(item=>item.label===row.dataset.assessmentUnrecognized),value=values[field?.label]||'',unknown=!!field&&value!==''&&!field.options.includes(value);row.hidden=!unknown;row.textContent=unknown?'Saved entry: '+value+'. Choose a listed finding to update it.':'';}
  for(const row of form.querySelectorAll('[data-score-reason-for]')){const field=(scoredByTool[id]||[]).find(item=>item.label===row.dataset.scoreReasonFor);row.hidden=!field||!isUntestable(field,values[field.label]);}
  if(id==='race'){
   const branch=branchFor(values);for(const row of form.querySelectorAll('[data-race-branch]'))row.hidden=row.dataset.raceBranch!==branch;

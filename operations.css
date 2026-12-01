@@ -1,0 +1,38 @@
+/* Operations shares the touch worksheet layout and semantic night colors. */
+:root{--tool-operations:#226c88}
+html[data-theme="dark"]{--tool-operations:#8fcce2}
+[data-tool="operations"]{--tool-accent:var(--tool-operations)}
+.operations-hub .operations-quick-card{border-top-color:var(--tool-operations)}
+.operations-hub .operations-resume-card{border-left-color:var(--tool-operations)}
+.operations-category{scroll-margin-top:84px}
+.operations-category>h3{font-size:16px;color:var(--ui-text);margin:18px 0 8px}
+.operations-category-jumps{display:flex;flex-wrap:wrap;gap:7px;padding:6px 0 12px;margin-bottom:10px;border-bottom:1px solid var(--ui-line)}
+.operations-category-jumps a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:9px 12px;border:1px solid var(--ui-line);border-radius:6px;background:var(--ui-surface);color:var(--ui-text);font-size:14px;font-weight:650;text-decoration:none}
+.operations-category-jumps a:hover{background:var(--ui-hover)}
+.operations-hub .operations-quick-grid{margin:8px 0 20px;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.operations-hub .operations-quick-card,.operations-hub .operations-quick-main{min-height:84px}
+.operations-hub .operations-quick-main{padding:11px 13px}
+.operations-hub .operations-quick-main>strong{font-size:15px;overflow-wrap:anywhere}
+.operations-hub .operations-quick-main>span{font-size:13px;color:var(--ui-muted);line-height:1.4}
+.operations-hub .operations-resume-card>span:first-child{display:flex;flex-direction:column;gap:4px}
+#operations-in-progress{scroll-margin-top:84px}
+@media(max-width:600px){
+ .operations-category-jumps{gap:5px}
+ .operations-category-jumps a{padding:8px 10px;font-size:13px}
+ .operations-hub .operations-quick-grid{grid-template-columns:minmax(0,1fr)}
+ .operations-hub .operations-quick-card,.operations-hub .operations-quick-main{min-height:76px}
+}
+
+/* Sources and policy details stay optional while retaining readable follow-up. */
+.operations-source-guide,.policy-source-guide{margin:14px 0;padding:12px 14px;border:1px solid var(--ui-line);border-radius:8px;background:var(--ui-surface);color:var(--ui-text)}
+.operations-source-guide>summary,.policy-source-guide>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--ui-text)}
+.operations-source-guide p,.policy-source-guide p{color:var(--ui-muted);font-size:14px;line-height:1.6;margin:9px 0}
+.operations-source-guide a,.policy-source-guide a{display:inline-flex;align-items:center;min-height:44px;margin:3px 12px 3px 0;color:var(--ui-link);text-decoration:underline;text-underline-offset:3px}
+.policy-brief{margin:0;padding:12px 16px;font-size:13px;line-height:1.5;color:var(--ui-muted);border-bottom:1px solid var(--ui-line)}
+.policy-review{margin:14px 0;padding:14px;border:1px solid var(--ui-line);border-left:4px solid var(--tool-operations);border-radius:6px;background:var(--ui-raised);color:var(--ui-text)}
+.policy-review p,.policy-review li{font-size:13px;line-height:1.5;color:var(--ui-muted)}
+.policy-review ul{margin:10px 0;padding-left:21px}
+.policy-review li+li{margin-top:5px}
+.record-policy-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.record-policy-actions button{min-height:44px;padding:9px 13px;border:1px solid var(--ui-line);border-radius:6px;background:var(--ui-surface);color:var(--ui-text)}
+.record-policy-actions button:hover{background:var(--ui-hover)}

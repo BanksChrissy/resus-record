@@ -1,4 +1,5 @@
 import {medicationName,medicationPending} from './medication-entry.mjs';
+import {policyDocumentationGaps} from './policy-variance.mjs';
 import {RASS_CHOICES} from './clinical.mjs';
 import {assessmentToolForType,assessmentToolFields,assessmentToolSummary} from './assessment-tools.mjs';
 
@@ -14,7 +15,7 @@ const defaultClock=value=>{const t=finiteTime(value);return t===null?'Time not r
 
 export const timelineFilters=Object.freeze([
  {id:'all',label:'All'},{id:'meds',label:'Meds'},{id:'assessments',label:'Assessments'},
- {id:'treatments',label:'Treatments'},{id:'notes',label:'Notes'},{id:'unfinished',label:'Unfinished'}
+ {id:'treatments',label:'Procedures'},{id:'operations',label:'Operations'},{id:'notes',label:'Notes'},{id:'unfinished',label:'Unfinished'}
 ]);
 const filterID=value=>timelineFilters.some(f=>f.id===value)?value:'all';
 const internalKeys=new Set(['Team member ID','Team color','Assessment tool ID','Quick entry','Details status','Details reviewed','Entry method','Entry timing','Recorder initials','Worksheet','Worksheet status','Worksheet created by','Worksheet started','Worksheet completed at','Worksheet reopened at']);
@@ -28,7 +29,8 @@ const assessmentScores={
  nihss:{field:'NIHSS total',label:'NIHSS',min:0,max:42},
  race:{field:'RACE total',label:'RACE',min:0,max:9},
  gcs:{field:'GCS total',label:'GCS',min:3,max:15},
- rass:{field:'RASS score',label:'RASS',min:-5,max:4}
+ rass:{field:'RASS score',label:'RASS',min:-5,max:4},
+ apgar:{field:'Apgar total',label:'Apgar',min:0,max:10}
 };
 function recordedAssessmentScore(toolId,data,legacy=false){
  const definition=assessmentScores[toolId];if(!definition)return {raw:'',value:null};
@@ -46,6 +48,7 @@ export function timelineCategory(event={}){
  if(assessmentToolForType(type))return 'assessments';
  if(type==='Treatment worksheet'&&kind==='12-lead ECG')return 'assessments';
  if(type==='Medication')return 'meds';
+ if(type==='Operations worksheet')return 'operations';
  if(type==='Narrative'||type==='Note'||kind==='Note'||/Handoff|Debrief|Communication|Run details|Encounter/.test(type))return 'notes';
  if(type==='Treatment worksheet'||/Airway|Vascular|Procedure|Management|Electrical|CPR|Compressor|ROSC|Rearrest/.test(type))return 'treatments';
  if(/Vitals|assessment|survey|history|investigation|Clinical problem|Reversible|Rhythm|Pulse/i.test(type))return 'assessments';
@@ -54,6 +57,7 @@ export function timelineCategory(event={}){
 
 export function eventUnfinished(event={}){
  if(event.type==='Medication')return medicationPending(event.data||{});
+ if(event.type==='Operations worksheet')return event.data?.['Worksheet status']!=='Completed'||policyDocumentationGaps(event.data?.Worksheet,event.data||{}).length>0;
  if(event.type==='Treatment worksheet')return event.data?.['Worksheet status']!=='Completed';
  const tool=assessmentToolForType(event.type);if(tool)return !assessmentToolSummary(tool.id,event.data||{}).complete;
  return !!event.data?.['Quick entry']&&event.data?.['Details status']!=='Added';
@@ -66,7 +70,7 @@ export function timelineEventLabel(event={}){
  if(kind==='Note'||event.type==='Note')return short(d['Note title']||d.Title||'Clinical note',100);
  if(kind==='Procedure'||event.type==='Vascular access / procedure')return short(d.Procedure||d['Procedure name']||kind||event.type,100);
  if(kind==='Vascular access')return known(d['Access type'])?d['Access type']:'Vascular access';
- if(event.type==='Treatment worksheet')return kind||'Treatment worksheet';
+ if(['Treatment worksheet','Operations worksheet'].includes(event.type))return kind||event.type;
  if(event.type==='Electrical therapy')return known(d.Therapy)?d.Therapy:'Electrical therapy';
  return text(event.type)||'Recorded event';
 }
@@ -82,7 +86,8 @@ export function timelineEventSummary(event={}){
    else if(tool.id==='rass'&&known(d.RASS))parts.push('RASS '+short(d.RASS));
    else parts.push('Total not recorded');
   }
-  const omit=new Set(['Assessment tool','Assessment completion','Assessment time','Assessment time status','Time certainty','Performed by','Team role','Missing values','MSE documentation status',...Object.values(assessmentScores).map(s=>s.field)]);
+  if(tool.id==='apgar')add('Apgar interval after birth','Interval');
+  const omit=new Set(['Apgar interval after birth','Assessment tool','Assessment completion','Assessment time','Assessment time status','Time certainty','Performed by','Team role','Missing values','MSE documentation status',...Object.values(assessmentScores).map(s=>s.field)]);
   const observations=clinicalEntries(d).filter(([key])=>!omit.has(key)&&!(tool.id==='rass'&&key==='RASS'));
   if(tool.id==='mse'){
    const domains=new Set(assessmentToolFields('mse').filter(field=>field.domain).map(field=>field.label));
@@ -91,6 +96,12 @@ export function timelineEventSummary(event={}){
   parts.push(...observations.slice(0,tool.id==='mse'?3:1).map(([key,value])=>key+': '+short(displayValue(value),80)));
   if(eventUnfinished(event))parts.push('Documentation incomplete');
   return parts.join(' · ');
+ }
+ if(event.type==='Operations worksheet'){
+  const preferred=['Situation','Action status','Medical control status','Waste status','Medication / product','Volume comparison result','Communication status','Review status','Care decision','Decision status','Transfer status','Disposition','Review / referral status','Destination','Brief factual account / rationale','Brief factual account / concern'];
+  for(const key of preferred)if(parts.length<3)add(key);
+  if(!parts.length)parts.push(...clinicalEntries(d).filter(([key])=>!['Worksheet created by','Performed by','Recorder initials'].includes(key)).slice(0,2).map(([key,value])=>key+': '+short(displayValue(value),80)));
+  parts.push(d['Worksheet status']==='Completed'?'Documentation complete':'Documentation in progress');const gaps=policyDocumentationGaps(d.Worksheet,d);if(gaps.length)parts.push(gaps.length+' follow-up item'+(gaps.length===1?'':'s'));return parts.join(' · ');
  }
  if(event.type==='Medication'){
   parts.push(known(d.Status)?d.Status:'Status pending');

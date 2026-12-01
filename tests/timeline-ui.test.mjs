@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {timelineCategory,eventUnfinished,timelineEventLabel,timelineEventSummary,filterTimelineEvents,timelineControlsHTML,eventDetailHTML,vitalTrendModel,vitalTrendsHTML,wireTimelineControls,wireVitalTrends} from '../timeline-ui.mjs';
 
+import {assessmentToolFields,normalizeAssessmentTool} from '../assessment-tools.mjs';
+
 const event=(id,type,data={},t=1000)=>({id,type,data,t,entered:t});
 const administered=event('med','Medication',{Drug:'Epinephrine',Status:'Administered',Context:'Cardiac arrest',Delivery:'Bolus','Actual dose / rate':'1','Dose units':'mg',Route:'IV'});
 
@@ -29,7 +31,8 @@ test('unfinished status follows actual medication completeness and supports call
  assert.match(html,/data-timeline-filter="meds" aria-pressed="true"/);
  assert.match(html,/value="&lt;script&gt;"/);
  assert.match(html,/0 of 2 events/);
- assert.equal((html.match(/data-timeline-filter=/g)||[]).length,6);
+ assert.equal((html.match(/data-timeline-filter=/g)||[]).length,7);
+ assert.match(html,/data-timeline-filter="operations"/);
 });
 
 test('row labels and summaries expose actual clinical content without implying performed care',()=>{
@@ -261,4 +264,16 @@ test('timeline and trend control listeners preserve input and deliver caller-own
  const dispose=wireVitalTrends(trendRoot,{onChange:v=>changes.push(v)});
  listeners.get('change')({target:{matches:selector=>selector.includes('variable')}});
  assert.deepEqual(changes.at(-1),{variable:'glucose',unit:undefined});dispose();
+});
+
+
+test('Apgar timeline labels distinguish independently scored birth intervals',()=>{
+ const findings=Object.fromEntries(assessmentToolFields('apgar').filter(field=>field.scored).map(field=>[field.label,field.options.find(option=>option.startsWith('2 ·'))]));
+ const first=event('apgar-1','Apgar assessment',normalizeAssessmentTool('apgar',{...findings,'Apgar interval after birth':'1 minute'}));
+ const later=event('apgar-5','Apgar assessment',normalizeAssessmentTool('apgar',{...findings,'Apgar interval after birth':'5 minutes'}));
+ assert.equal(timelineCategory(first),'assessments');
+ assert.match(timelineEventSummary(first),/Apgar 10\/10 · Interval: 1 minute/);
+ assert.match(timelineEventSummary(later),/Apgar 10\/10 · Interval: 5 minutes/);
+ assert.equal(eventUnfinished(first),false);
+ assert.equal(first.data['Apgar interval after birth'],'1 minute');
 });

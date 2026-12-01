@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
-import {assessmentTools,assessmentToolForType,assessmentToolHTML,normalizeAssessmentTool,updateAssessmentToolControls} from '../assessment-tools.mjs';
+import {assessmentTools,assessmentToolForType,assessmentToolFields,assessmentToolHTML,normalizeAssessmentTool,updateAssessmentToolControls} from '../assessment-tools.mjs';
 import {effectiveEvents,unfinishedItems} from '../encounter-workflow.mjs';
 import {timelineEventLabel,timelineEventSummary,filterTimelineEvents,eventDetailHTML} from '../timeline-ui.mjs';
 import {validateEnteredTimes,validateRecordNumbers,fieldIssues} from '../record-editor.mjs';
@@ -61,7 +61,7 @@ function mount({events=[],flowDrafts={},eventDrafts={},vitalsDraft={},savedState
   for(const match of html.matchAll(/<(select|textarea)\b([^>]*)>([\s\S]*?)<\/\1>|<(input)\b([^>]*)>/g)){
    const tag=match[1]||match[4],raw=match[2]||match[5],body=match[3]||'',a=attrs(raw);if(!a.name)continue;
    const options=tag==='select'?[...body.matchAll(/<option\b([^>]*)>([\s\S]*?)<\/option>/g)].map(([,raw,label])=>({value:attrs(raw).value??decode(label),selected:/\bselected\b/.test(raw)})):[];
-   const control={name:a.name,type:a.type||tag,value:tag==='textarea'?decode(body):tag==='select'?(options.find(o=>o.selected)||options[0])?.value||'':a.value||'',checked:/\bchecked\b/.test(raw),disabled:/\bdisabled\b/.test(raw),dataset:{},required:/\brequired\b/.test(raw)};
+   const control={name:a.name,type:a.type||tag,value:tag==='textarea'?decode(body):tag==='select'?(options.find(o=>o.selected)||options[0])?.value||'':a.value||'',checked:/\bchecked\b/.test(raw),disabled:/\bdisabled\b/.test(raw),dataset:{},required:/\brequired\b/.test(raw),dispatchEvent(event){form['on'+event.type]?.(event);}};
    controls.push(control);elements[a.name]??=control;
   }
   return form;
@@ -75,7 +75,7 @@ function mount({events=[],flowDrafts={},eventDrafts={},vitalsDraft={},savedState
   storageReady:true,storageConflict:false,encounterBusy:false,sessionStore:store,saveMessage:'Saved on this device',savePending:0,saveRevision:0,lastSnapshot:'',
   recordErrors:new Map(),recordSaveTimer:null,effectiveCache:{source:null,length:-1,value:[]},expandedLogEvents:new Set(),vitalsEdit:null,fields:{},
   renderedTab:'Vitals',viewPositions:new Map(),railSection:'',dictationMount:{stop(){stats.stops++;}},
-  Date:FixedDate,crypto:{randomUUID:()=>`created-${++nextId}`},structuredClone,
+  Date:FixedDate,Event,crypto:{randomUUID:()=>`created-${++nextId}`},structuredClone,
   setTimeout:fn=>{const id=++nextTimer;timers.set(id,fn);return id;},clearTimeout:id=>timers.delete(id),
   FormData:class{constructor(form){this.form=form;}entries(){return this.form.controls.filter(c=>!c.disabled&&(c.type!=='checkbox'||c.checked)).map(c=>[c.name,c.value]);}},
   f,area:label=>f(label,'textarea'),esc,clock:value=>String(value),$:(selector)=>nodes[selector]||null,
@@ -101,6 +101,7 @@ function mount({events=[],flowDrafts={},eventDrafts={},vitalsDraft={},savedState
  return {context,api:context.api,snapshots,messages,routes,errors,stats,timers,
   get state(){return context.state;},get form(){return nodes['#assessment-tool-form'];},get html(){return lastHTML;},get now(){return now;},
   input(values){const form=nodes['#assessment-tool-form'];assert.ok(form,'Assessment form is mounted');for(const [key,value]of Object.entries(values)){if(key==='Linked records'){for(const control of form.controls.filter(c=>c.name===key))control.checked=value.includes(control.value);}else{assert.ok(form.elements.namedItem(key),'Rendered field '+key);form.elements.namedItem(key).value=value;}}form.oninput();},
+  tap(field,value){const form=nodes['#assessment-tool-form'];assert.ok(form,'Assessment form is mounted');const option=[...lastHTML.matchAll(/<button\b([^>]*)>/g)].map(([,raw])=>attrs(raw)).find(a=>a['data-action']==='record-choice'&&a['data-field']===field&&a['data-value']===value);assert.ok(option,'Rendered tap choice '+field+' = '+value);return context.api.action('record-choice','',{dataset:{field,value},closest:selector=>selector==='form'?form:null});},
   submit(){const form=nodes['#assessment-tool-form'];assert.ok(form,'Assessment form is mounted');form.onsubmit({preventDefault(){}});},
   render:()=>context.render(),advance:ms=>{now+=ms;}
  };
@@ -108,7 +109,7 @@ function mount({events=[],flowDrafts={},eventDrafts={},vitalsDraft={},savedState
 
 test('Assessment pages retain independent raw drafts across navigation and actual session hydration without creating events',async()=>{
  const x=mount({vitalsDraft:{'Heart rate (beats/min)':'-','NIHSS total':'1e'}}),navigation=x.api.navigation('gcs');
- for(const page of ['vitals','nihss','race','mse','gcs','rass','reassessment','trends'])assert.equal((navigation.match(new RegExp('data-kind="'+page+'"','g'))||[]).length,1,page);
+ for(const page of ['vitals','nihss','apgar','race','mse','gcs','rass','reassessment','trends'])assert.equal((navigation.match(new RegExp('data-kind="'+page+'"','g'))||[]).length,1,page);
  x.api.page('gcs');x.input({'GCS eye':'3 · To sound','Assessment context':'Unsaved GCS context'});
  x.api.page('rass');x.input({RASS:'-1 · Drowsy'});
  x.api.page('mse');x.input({Speech:'Unrecorded speech observation'});
@@ -119,6 +120,45 @@ test('Assessment pages retain independent raw drafts across navigation and actua
  const restored=mount({savedState:x.snapshots.at(-1)});await restored.api.initialize();
  assert.equal(restored.state.tab,'Vitals');assert.equal(restored.state.assessmentPage,'gcs');assert.equal(restored.form.elements['GCS eye'].value,'3 · To sound');
  assert.deepEqual(structuredClone(restored.state.flowDrafts),structuredClone(x.state.flowDrafts));assert.deepEqual(structuredClone(restored.state.vitalsDraft),structuredClone(x.state.vitalsDraft));assert.equal(restored.state.events.length,0);
+});
+
+test('NIHSS tap choices autosave raw findings and preserve UN explanations through reload',async()=>{
+ const x=mount();x.api.page('nihss');
+ x.tap('NIHSS 1a · Level of consciousness','0 · Alert');
+ x.tap('NIHSS 5a · Left arm','UN · Amputation or shoulder fusion');
+ assert.equal(x.state.flowDrafts['NIHSS assessment']['NIHSS 1a · Level of consciousness'],'0 · Alert');
+ assert.equal(x.state.events.length,0);x.submit();
+ assert.equal(x.errors.at(-1).field,'NIHSS 5a · Left arm — untestable reason');assert.equal(x.state.events.length,0);
+ const restored=mount({savedState:x.snapshots.at(-1)});await restored.api.initialize();
+ assert.equal(restored.form.elements['NIHSS 5a · Left arm'].value,'UN · Amputation or shoulder fusion');
+ restored.input({'NIHSS 5a · Left arm — untestable reason':'Existing shoulder fusion'});restored.submit();
+ const event=restored.state.events.find(event=>event.type==='NIHSS assessment');
+ assert.equal(event.data['NIHSS 5a · Left arm — untestable reason'],'Existing shoulder fusion');
+ assert.equal(event.data['NIHSS total'],undefined);assert.equal(event.data['Assessment time'],'');
+ assert.deepEqual(restored.messages.filter(message=>/not defined/.test(message)),[]);
+});
+
+test('Apgar taps record separate intervals and clearing an amended finding removes the total without changing prior data',()=>{
+ const x=mount(),fields=assessmentToolFields('apgar').filter(field=>field.scored);
+ x.api.page('apgar');x.tap('Apgar interval after birth','1 minute');
+ for(const field of fields)x.tap(field.label,field.options.find(option=>option.startsWith('2 · ')));
+ x.tap(fields[0].label,fields[0].options.find(option=>option.startsWith('0 · ')));x.submit();
+ const first=x.state.events.find(event=>event.type==='Apgar assessment');
+ assert.equal(first.data['Apgar total'],'8');assert.equal(first.data['Apgar interval after birth'],'1 minute');
+ assert.equal(first.data['Assessment time'],'');assert.equal(first.data['Assessment time status'],'Not recorded');
+ x.api.page('apgar');for(const field of fields)assert.equal(x.form.elements[field.label].value,'');
+ assert.equal(x.form.elements['Apgar interval after birth'].value,'');
+ x.advance(4*60000);x.tap('Apgar interval after birth','5 minutes');
+ for(const field of fields)x.tap(field.label,field.options.find(option=>option.startsWith('2 · ')));x.submit();
+ const recorded=x.state.events.filter(event=>event.type==='Apgar assessment');
+ assert.equal(recorded.length,2);assert.deepEqual(recorded.map(event=>event.data['Apgar total']),['8','10']);
+ assert.deepEqual(recorded.map(event=>event.data['Apgar interval after birth']),['1 minute','5 minutes']);
+ x.api.open(first.id);x.tap('Apgar P · Pulse','');x.submit();
+ const amended=x.api.effective().find(event=>event.id===first.id);
+ assert.equal(amended.data['Apgar total'],undefined);assert.equal(amended.data['Assessment completion'],'In progress');
+ assert.equal(amended.t,first.t);assert.equal(first.data['Apgar total'],'8');
+ assert.equal(x.api.effective().find(event=>event.id===recorded[1].id).data['Apgar total'],'10');
+ assert.deepEqual(x.messages.filter(message=>/not defined/.test(message)),[]);
 });
 
 test('an explicit new assessment submits its own event with creation and examination time kept distinct',()=>{
@@ -150,7 +190,7 @@ test('opening a scale timeline record routes to its own page and New assessment 
  x.api.open(original.id);assert.equal(x.form.elements['GCS eye'].value,'4 · Spontaneous');assert.deepEqual(x.state.flowDrafts['GCS assessment'],draft);assert.deepEqual(x.state.events,before);
 });
 
-test('all five assessment timeline cards open their own recorded page in one action without an expansion step',()=>{
+test('all six assessment timeline cards open their own recorded page in one action without an expansion step',()=>{
  const assessments=assessmentTools.map((tool,index)=>({id:'assessment-'+tool.id,type:tool.eventType,t:1000+index,entered:1000+index,data:{'Assessment context':'Recorded '+tool.label+' observation','Assessment time status':'Not recorded'}}));
  const other=[
   {id:'vitals-card',type:'Vitals',t:500,data:{'Heart rate (beats/min)':'80'}},
@@ -161,7 +201,7 @@ test('all five assessment timeline cards open their own recorded page in one act
  const draft={'GCS eye':'2 · To pressure'},x=mount({events:[...other,...assessments],flowDrafts:{'GCS assessment':draft}});
  x.state.timelineUi={filter:'all',query:'',selectedId:''};x.state.tab='Timeline';
  const before=structuredClone(x.state.events),html=x.api.list();
- assert.equal(assessmentTools.length,5);
+ assert.equal(assessmentTools.length,6);
  for(const record of assessments){
   const card=new RegExp('<article\\b[^>]*data-log-event="'+record.id+'"[^>]*>([\\s\\S]*?)<\\/article>').exec(html)?.[1];
   assert.ok(card,'One-tap card for '+record.type);assert.ok(!card.includes('<details'));assert.ok(!card.includes('<summary'));assert.ok(!card.includes('Open record sheet'));

@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
-import {treatmentSheetTypes,normalizeTreatmentWorksheet,treatmentHubHTML,treatmentWorksheetHTML,readTreatmentWorksheetForm,addTreatmentWorksheetRow,initializeTreatmentWorksheetRows,removeTreatmentWorksheetRow,updateTreatmentWorksheetControls,treatmentWorksheetTimeValue} from '../treatment-sheet.mjs';
+import {treatmentSheetTypes,clinicalWorksheetTypes,operationsWorksheetTypes,normalizeTreatmentWorksheet,treatmentHubHTML,treatmentWorksheetHTML,readTreatmentWorksheetForm,addTreatmentWorksheetRow,initializeTreatmentWorksheetRows,removeTreatmentWorksheetRow,updateTreatmentWorksheetControls,treatmentWorksheetTimeValue} from '../treatment-sheet.mjs';
+import {operationsHubHTML} from '../operations-catalogue.mjs';
+import {POLICY_VARIANCE,CONTROLLED_RECONCILIATION,policyQuickOptions,policyContextSeed} from '../policy-variance.mjs';
 import {effectiveEvents} from '../encounter-workflow.mjs';
 import {wireTreatmentChoiceControls} from '../treatment-controls.mjs';
 import {wireECGLeadPickers} from '../ecg-lead-picker.mjs';
@@ -22,7 +24,7 @@ const exportSource=appSource.slice(exportStart,exportEnd);
 const storageStart=appSource.indexOf('function storageStatus('),storageEnd=appSource.indexOf('async function initializeSession(',storageStart);
 assert.ok(storageStart>=0&&storageEnd>storageStart,'The production save queue is available');
 const storageSource=appSource.slice(storageStart,storageEnd);
-const production=[section('treatmentWorksheets','assessmentNavigationHTML'),section('effective','activeCPR'),section('append','startRun'),section('handleWorkspaceAction','wireNewWorkspace'),section('reassessRecord','contextReturnHTML'),canRecordSource,exportSource].join('\n');
+const production=[section('treatmentWorksheets','assessmentNavigationHTML'),section('effective','activeCPR'),section('append','startRun'),section('handleWorkspaceAction','wireNewWorkspace'),section('reassessRecord','contextReturnHTML'),section('openRecord','captureRecordDraft').replace('function openRecord(','function openTimelineRecord('),canRecordSource,exportSource].join('\n');
 
 // Exercise the production lifecycle and audit log. DOM adapters expose only the
 // status, heading and form hooks; this harness does not assert browser layout.
@@ -50,7 +52,7 @@ function mount({events=[],drafts={},active='',end=null,start=1,tab='Timeline',sa
  };
  class FixedDate extends Date{static now(){return now;}}
  const context={
-  state,wireTreatmentChoiceControls,wireECGLeadPickers,procedureMedicationsHTML,wireProcedureMedicationSearch,currentMedicationWeight:()=>({weight:state.run['Weight (kg)'],basis:state.run['Weight basis']}),treatmentSheetTypes,normalizeTreatmentWorksheet,treatmentHubHTML,treatmentWorksheetHTML,readTreatmentWorksheetForm,addTreatmentWorksheetRow,initializeTreatmentWorksheetRows,removeTreatmentWorksheetRow,updateTreatmentWorksheetControls,effectiveEvents,effectiveCache:{source:null,length:-1,value:[]},
+  state,wireTreatmentChoiceControls,wireECGLeadPickers,procedureMedicationsHTML,wireProcedureMedicationSearch,currentMedicationWeight:()=>({weight:state.run['Weight (kg)'],basis:state.run['Weight basis']}),treatmentSheetTypes,clinicalWorksheetTypes,operationsWorksheetTypes,operationsHubHTML,POLICY_VARIANCE,CONTROLLED_RECONCILIATION,policyQuickOptions,policyContextSeed,normalizeTreatmentWorksheet,treatmentHubHTML,treatmentWorksheetHTML,readTreatmentWorksheetForm,addTreatmentWorksheetRow,initializeTreatmentWorksheetRows,removeTreatmentWorksheetRow,updateTreatmentWorksheetControls,effectiveEvents,effectiveCache:{source:null,length:-1,value:[]},
   storageReady:true,storageConflict:false,encounterBusy:false,savePending:0,saveMessage:'Saved on this device',sessionStore:{},saveChain:Promise.resolve(),
   worksheetSaveTimer:null,worksheetErrors:new Map(),worksheetPositions:new Map(),quickTaps:new Map(),railSection:'',
   modalContext:null,lastPDF:null,
@@ -73,7 +75,7 @@ function mount({events=[],drafts={},active='',end=null,start=1,tab='Timeline',sa
   toast:message=>messages.push(message),confirm:()=>true,requestWake:()=>{},
   flowEntryHTML:type=>`<section data-legacy-draft="${type}"></section>`,api:{}
  };
- runInNewContext(production+'\napi={start:startTreatmentSheet,open:openTreatmentSheet,capture:captureTreatmentDraft,flush:flushTreatmentDraft,flushAll:flushTreatmentDrafts,status:setTreatmentWorksheetStatus,remove:removeTreatmentSheet,wire:wireTreatmentWorksheet,html:treatmentSheetHTML,effective,current:currentTreatmentWorksheet,saveState:worksheetSaveState,export:downloadPDF,action:handleWorkspaceAction};',context);
+ runInNewContext(production+'\napi={start:startTreatmentSheet,policy:startPolicyWorksheet,open:openTreatmentSheet,openTimeline:openTimelineRecord,capture:captureTreatmentDraft,flush:flushTreatmentDraft,flushAll:flushTreatmentDrafts,status:setTreatmentWorksheetStatus,remove:removeTreatmentSheet,wire:wireTreatmentWorksheet,html:treatmentSheetHTML,effective,current:currentTreatmentWorksheet,saveState:worksheetSaveState,export:downloadPDF,action:handleWorkspaceAction};',context);
  return {state,stats,nodes,form,messages,snapshots,scrolls,exports,timers,context,api:context.api,
   advance:ms=>{now+=ms;},runTimers:()=>{for(const [id,fn] of [...timers]){timers.delete(id);fn();}}
  };
@@ -111,6 +113,75 @@ test('opening a treatment timeline record explicitly requests the full editor',(
  const context={effective:()=>[entry],storageReady:true,storageConflict:false,toast:()=>{},openTreatmentSheet:(id,options)=>opened.push({id,...options})};
  runInNewContext(section('openRecord','captureRecordDraft')+'\nopenRecord("original");',context);
  assert.deepEqual(opened,[{id:'original',view:'full'}]);
+});
+
+test('each Operations option creates one quick timeline sheet and resumes the same event in its full editor',()=>{
+ const app=mount({start:null,tab:'Operations'}),ids=new Map();
+ for(const kind of operationsWorksheetTypes){
+  const entry=app.api.start(kind);ids.set(kind,entry.id);
+  assert.equal(entry.type,'Operations worksheet',kind);assert.equal(entry.data.Worksheet,kind);
+  assert.equal(entry.data['Worksheet status'],'In progress');assert.equal(app.state.tab,'Operations');assert.equal(app.state.treatmentSheetView,'quick');
+  for(const field of ['Actual action time','Contact time','Decision time','Determination time','Actual waste time','Advice / order received','Exact order / advice received','Action status','Waste status','Witness presence'])assert.ok(!entry.data[field],kind+' '+field+' remains unasserted');
+  assert.equal(app.api.start(kind).id,entry.id);assert.equal(app.state.activeTreatmentSheet,entry.id);
+  app.state.tab='Timeline';app.api.openTimeline(entry.id);
+  assert.equal(app.state.tab,'Operations');assert.equal(app.state.treatmentSheetView,'full');assert.equal(app.state.activeTreatmentSheet,entry.id);
+  assert.equal(app.api.current().t,entry.t);assert.equal(app.api.current().entered,entry.entered);
+ }
+ assert.equal(app.state.events.filter(event=>event.type==='Operations worksheet').length,operationsWorksheetTypes.length);
+ assert.equal(app.state.events.filter(event=>event.type==='Run started').length,1);assert.equal(realWorksheets(app).length,0);assert.equal(corrections(app).length,0);
+ const restored=mount({savedState:app.snapshots.at(-1)});
+ for(const [kind,id]of ids)assert.equal(restored.api.start(kind).id,id);
+ assert.equal(restored.state.events.filter(event=>event.type==='Operations worksheet').length,operationsWorksheetTypes.length);
+});
+
+test('Operations retains an invalid actual-time draft across reload, then completes, reopens and removes through the same audit lifecycle',()=>{
+ const app=mount({start:null,tab:'Operations'}),entry=app.api.start('Communications'),before=structuredClone(entry);
+ app.form.values={Worksheet:'Communications','Worksheet status':'In progress','Communication status':'Connected','Contact / service':'Receiving service','Contact time':'2999-01-01T00:00'};
+ app.api.wire();app.form.oninput();assert.equal(app.api.status('Completed'),false);
+ assert.equal(app.state.worksheetDrafts[entry.id]['Contact time'],'2999-01-01T00:00');assert.equal(corrections(app).length,0);
+ assert.equal(app.context.worksheetErrors.get(entry.id).field,'Contact time');
+ const restored=mount({savedState:app.snapshots.at(-1)});assert.equal(restored.api.flushAll(),false);
+ restored.state.tab='Timeline';restored.api.openTimeline(entry.id);
+ assert.equal(restored.state.tab,'Operations');assert.equal(restored.state.treatmentSheetView,'full');
+ assert.match(restored.api.html(),/name="Contact time"[^>]*value="2999-01-01T00:00"/);
+ assert.equal(restored.api.current().data['Contact time'],undefined);assert.equal(restored.api.current().data['Communication status'],undefined);
+ restored.form.values={Worksheet:'Communications','Worksheet status':'In progress','Communication status':'Connected','Contact / service':'Receiving service','Contact time':'1970-01-01T00:04:00'};
+ restored.api.wire();restored.form.oninput();assert.equal(restored.api.flush(),true);
+ assert.equal(restored.api.current().data['Contact time'],'1970-01-01T00:04:00');assert.equal(restored.api.current().t,entry.t);
+ assert.equal(restored.api.status('Completed'),true);assert.equal(restored.api.capture(entry.id,{'Contact / service':'Accidental overwrite'}),false);
+ assert.equal(restored.api.current().data['Contact / service'],'Receiving service');
+ assert.equal(restored.api.current().data['Advice / order received'],undefined);assert.equal(restored.api.current().data['Read-back status'],undefined);
+ assert.equal(restored.api.status('In progress'),true);
+ restored.api.capture(entry.id,{'Information communicated':'Added after reopening'});assert.equal(restored.api.flush(),true);
+ assert.equal(restored.api.remove(entry.id),true);assert.equal(restored.state.tab,'Operations');assert.equal(restored.state.activeTreatmentSheet,'');
+ assert.equal(restored.api.effective().some(event=>event.id===entry.id),false);
+ assert.deepEqual(restored.state.events.find(event=>event.id===entry.id),before);
+ const audit=corrections(restored);assert.ok(audit.length>=4);assert.equal(audit.at(-1).voided,true);assert.equal(audit.at(-1).replacement['Information communicated'],'Added after reopening');
+ assert.ok(audit.every(change=>change.target===entry.id&&change.correctedTime===entry.t&&change.data['Original event']==='Operations worksheet'));
+});
+
+test('contextual policy actions link original care records, resume without duplicates, and never copy administration or authorization',()=>{
+ const procedure=recordedWorksheet('Intubation',{'Patient position':'Ramped','Tube size (mm ID)':'7.5'}),medication={id:'med-source',type:'Medication',t:2000,entered:2001,mode:'Adult',weight:'62',weightBasis:'Measured',data:{Drug:'Fentanyl',Status:'Administered','Actual dose / rate':'50','Dose units':'mcg','Administration time':'1970-01-01T00:02:00','Performed by':'Original clinician','Linked records':[procedure.id]}},app=mount({events:[procedure,medication],tab:'Timeline'}),originals=structuredClone([procedure,medication]);
+ app.state.run['Run name / number']='QA incident';
+ assert.equal(app.api.action('record-policy-variance',procedure.id),true);
+ const variance=app.api.current();assert.equal(variance.type,'Operations worksheet');assert.equal(variance.data.Worksheet,POLICY_VARIANCE);assert.equal(app.state.tab,'Operations');
+ assert.deepEqual([...variance.data['Linked records']],[procedure.id]);assert.equal(variance.data.Context,'Procedure');assert.equal(variance.data['Agency / incident reference'],'QA incident');
+ for(const key of ['Tube size (mm ID)','Patient position','Action status','Medical control status','Exact order / advice received','Actual action time','Performed by'])assert.equal(variance.data[key],undefined,key);
+ app.form.values={Worksheet:POLICY_VARIANCE,'Worksheet status':'In progress','Brief factual account / rationale':'Specific facts retained','Medical control status':'Attempting contact','__linked-records':'1','linked-record':procedure.id};
+ assert.equal(app.api.action('record-policy-variance',procedure.id),true);assert.equal(app.api.current().id,variance.id);
+ assert.equal(app.api.current().data['Brief factual account / rationale'],'Specific facts retained');assert.equal(app.api.current().data['Medical control status'],'Attempting contact');
+ assert.equal(app.state.events.filter(event=>event.type==='Operations worksheet').length,1);
+ app.form.values={};app.advance(1000);assert.equal(app.api.action('record-controlled-reconciliation',medication.id),true);
+ const reconciliation=app.api.current();assert.equal(reconciliation.data.Worksheet,CONTROLLED_RECONCILIATION);assert.equal(reconciliation.data['Medication / product'],'Fentanyl');assert.equal(reconciliation.data.Context,undefined,'The variance-only Context field is not copied into reconciliation');
+ assert.deepEqual([...reconciliation.data['Linked records']],[medication.id]);
+ for(const key of ['Status','Actual dose / rate','Dose units','Administration time','Waste status','Actual waste time','Witness name','Witness presence','Volume comparison result','Administered volume (mL)'])assert.equal(reconciliation.data[key],undefined,key);
+ app.form.values={};assert.equal(app.api.action('record-controlled-reconciliation',medication.id),true);assert.equal(app.api.current().id,reconciliation.id);
+ assert.equal(app.state.events.filter(event=>event.type==='Operations worksheet').length,2);
+ assert.deepEqual(app.state.events.filter(event=>[procedure.id,medication.id].includes(event.id)),originals);
+ assert.ok(corrections(app).every(change=>![procedure.id,medication.id].includes(change.target)));
+ const restored=mount({savedState:app.snapshots.at(-1)});assert.equal(restored.api.policy(CONTROLLED_RECONCILIATION,medication.id).id,reconciliation.id);
+ assert.equal(restored.state.events.filter(event=>event.type==='Operations worksheet').length,2);
+ assert.deepEqual(restored.api.effective().filter(event=>[procedure.id,medication.id].includes(event.id)),originals);
 });
 
 test('starting a treatment sheet adds one documentation event and repeated taps resume it',()=>{

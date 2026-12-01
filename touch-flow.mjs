@@ -97,8 +97,15 @@ export const railGroups=[
     "id": "Treat",
     "tab": "Management",
     "children": [],
-    "label": "Treatment",
+    "label": "Procedures",
     "tool": "treatment"
+  },
+  {
+    "id": "Operations",
+    "tab": "Operations",
+    "children": [],
+    "label": "Operations",
+    "tool": "operations"
   },
   {
     "id": "Record",
@@ -173,6 +180,8 @@ export const railGroups=[
   }
 ];
 const sheetAliases={
+  "Procedures": ["Management", ""],
+  "Treatment": ["Management", ""],
   "Overview": [
     "Encounter record",
     "sheet-overview"
@@ -219,6 +228,7 @@ const icons={
  Meds:'<path d="M5 19a5 5 0 0 1 0-7l7-7a5 5 0 0 1 7 7l-7 7a5 5 0 0 1-7 0zM8.5 8.5l7 7"/>',
  Assess:'<path d="M8 4h8l2 2h2v15H4V6h2z"/><path d="M9 4V2h6v2M8 11h8M8 15h5"/>',
  Vitals:'<path d="M2 12h5l3-7 4 14 3-7h5"/>',
+ Operations:'<path d="M5 3h14v18H5zM8 7h2m3 0h3M8 12h2m3 0h3M8 17h2m3 0h3"/>',
  Treat:'<path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z"/>',
  Recheck:'<path d="M20 8a8 8 0 1 0 0 8M20 3v5h-5"/>',
  Record:'<path d="M5 3h10l4 4v14H5zM15 3v5h4M8 12h8M8 16h8"/>',
