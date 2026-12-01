@@ -19,7 +19,7 @@ Controlled-substance reconciliation records the actual in-person transaction, wi
 - [SNHD Emergency Medical Care Protocols](https://media.southernnevadahealthdistrict.org/download/ems/ems-protocol-manual.pdf#page=5), effective **July 1, 2026**, foreword p. 5: physician-directed extraordinary care and orders that cannot be carried out. The [official index](https://www.southernnevadahealthdistrict.org/programs/emergency-medical-services-trauma-system/regulations-manuals-protocols/) was checked December 1, 2026. Each Operations sheet links to its specific protocol page; these links require internet.
 - [SNHD Protocol Deviation Form](https://media.southernnevadahealthdistrict.org/download/ems/2021/20210713-protocol-deviation-form.pdf): separate factual description of the deviation and its reason, physician-contact timing and official incident/crew references. The app does not replace or submit this form.
 
-Operations has its own timeline filter, source-labelled handoff/PDF entries and unfinished-documentation tracking. All edits use the existing append-only correction history and raw-draft recovery. Offline shell **v52** includes these modules and light/night styling; use **Save drafts & update** when offered.
+Operations has its own timeline filter, source-labelled handoff/PDF entries and unfinished-documentation tracking. All edits use the existing append-only correction history and raw-draft recovery. Offline shell **v53** includes these modules and light/night styling; use **Save drafts & update** when offered.
 
 ## Compact treatment entry and ECG lead findings (December 1, 2026)
 

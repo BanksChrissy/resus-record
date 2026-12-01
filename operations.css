@@ -6,7 +6,7 @@ html[data-theme="dark"]{--tool-operations:#8fcce2}
 .operations-hub .operations-resume-card{border-left-color:var(--tool-operations)}
 .operations-category{scroll-margin-top:84px}
 .operations-category>h3{font-size:16px;color:var(--ui-text);margin:18px 0 8px}
-.operations-category-jumps{display:flex;flex-wrap:wrap;gap:7px;padding:6px 0 12px;margin-bottom:10px;border-bottom:1px solid var(--ui-line)}
+.operations-category-jumps{display:flex;flex-wrap:wrap;gap:7px;padding:6px 0 12px;margin-bottom:10px;background:transparent;border:0;border-bottom:1px solid var(--ui-line);border-radius:0;overflow:visible}
 .operations-category-jumps a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:9px 12px;border:1px solid var(--ui-line);border-radius:6px;background:var(--ui-surface);color:var(--ui-text);font-size:14px;font-weight:650;text-decoration:none}
 .operations-category-jumps a:hover{background:var(--ui-hover)}
 .operations-hub .operations-quick-grid{margin:8px 0 20px;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
