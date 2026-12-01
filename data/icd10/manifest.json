@@ -1,0 +1,166 @@
+{
+  "schema": "resus-record.icd10-catalogue.v1",
+  "id": "supplied-fy2027-section111-oct2026",
+  "shortLabel": "Supplied FY2027 list",
+  "label": "ICD-10 — supplied FY2027 Section 111 list (October 2026)",
+  "source": {
+    "fileName": "fy27section111_valid_icd10_october2026_0_0.xlsx",
+    "sha256": "48be12bbe8dd7b4a27d8cdc58cdaf9ba0a2912041c8cfa698f72a58fdbb37b8e",
+    "sheet": "Valid ICD10 FY2027 & NF Exclude",
+    "version": "FY2027",
+    "listMonth": "2026-10",
+    "scope": "Supplied Section 111 valid diagnosis code list; not the complete ICD-10-CM catalogue.",
+    "nfExclMeaning": "Source NF EXCL flag retained for provenance only; it never filters clinical differentials.",
+    "historicalSheetsExcluded": [
+      "Valid ICD10 Y2026 Changes",
+      "Deleted for 2026"
+    ],
+    "companionFile": "ICD10codes2026.numbers",
+    "companionInspection": "Numbers internal table and column headers also identify the FY2027 table; rows are extracted once from the XLSX."
+  },
+  "columns": [
+    "code",
+    "description",
+    "shortDescriptionWhenDifferent",
+    "nfExcl"
+  ],
+  "count": 74114,
+  "audit": {
+    "sourceDataRows": 74115,
+    "excludedRows": [
+      {
+        "code": "NOINJ",
+        "description": "NO INJURY",
+        "reason": "Section 111 no-injury reporting sentinel, not an ICD-10 code"
+      }
+    ],
+    "duplicateCodes": 0,
+    "trimmedCells": 500,
+    "longDescriptionFallbackCodes": [
+      "E7253",
+      "E784",
+      "H018",
+      "L02217",
+      "S3081AA",
+      "S3081AD",
+      "S3081AS"
+    ],
+    "nfExcludedRows": 4848
+  },
+  "shards": [
+    {
+      "file": "codes-01.json",
+      "count": 4000,
+      "bytes": 342168,
+      "sha256": "5f5823c62155a6393b83f007f1c9c183f9b663bdb472c2f841279d957c212905"
+    },
+    {
+      "file": "codes-02.json",
+      "count": 4000,
+      "bytes": 316419,
+      "sha256": "ec9364323b509a78c7d2b317aa8e6b4e1ac0bc726a48a18a050eb821e3f6dd3e"
+    },
+    {
+      "file": "codes-03.json",
+      "count": 4000,
+      "bytes": 367583,
+      "sha256": "b4d05f5c04f17a6666aaf74a7322f06c0e111bdce1c0d817a25014d0f3f3b701"
+    },
+    {
+      "file": "codes-04.json",
+      "count": 4000,
+      "bytes": 347653,
+      "sha256": "cae8c4d4ae1a1c0b0024f4022fbba6887b65ecc1c0f64e3d449ed66ffccbefd2"
+    },
+    {
+      "file": "codes-05.json",
+      "count": 4000,
+      "bytes": 428427,
+      "sha256": "1de9b3c23b277e34fd73f1ed991966643a7fa5b8971fbf2244a96a7d0c9c1872"
+    },
+    {
+      "file": "codes-06.json",
+      "count": 4000,
+      "bytes": 421574,
+      "sha256": "2739a2d749386818a88a1f037c98b448da978380cc7247275cf90bc7e5252e36"
+    },
+    {
+      "file": "codes-07.json",
+      "count": 4000,
+      "bytes": 508707,
+      "sha256": "c21d84c0a1741dbdebdfcd7f6c8b7cd8bfd9ab6ca423954194df76095f12dc0e"
+    },
+    {
+      "file": "codes-08.json",
+      "count": 4000,
+      "bytes": 556899,
+      "sha256": "449c45178008b62ec67bc2b992eb9577a2cfc305df78d3fe4702945ef1638a47"
+    },
+    {
+      "file": "codes-09.json",
+      "count": 4000,
+      "bytes": 610724,
+      "sha256": "83a94cd5043f458a2802022bbe738433bfd87817a96de3f5cd4751fec60cf863"
+    },
+    {
+      "file": "codes-10.json",
+      "count": 4000,
+      "bytes": 670461,
+      "sha256": "806a42e5db32a3e5805bbc73ac155ee16b461d047dc43c29444a8af3cbcc968b"
+    },
+    {
+      "file": "codes-11.json",
+      "count": 4000,
+      "bytes": 640148,
+      "sha256": "1f85f316b57c634131e90606e5ae134c80b4de08158635496e80bf0e5013dbec"
+    },
+    {
+      "file": "codes-12.json",
+      "count": 4000,
+      "bytes": 693141,
+      "sha256": "4d38d314ec1019eb1d8e90be70c3acbde020ed363619d9a531e93ae76c35865d"
+    },
+    {
+      "file": "codes-13.json",
+      "count": 4000,
+      "bytes": 675256,
+      "sha256": "6a358fc380bd5410d29db52cb7779d63d121c11a2547695b4cb9ac2d2f870d19"
+    },
+    {
+      "file": "codes-14.json",
+      "count": 4000,
+      "bytes": 618152,
+      "sha256": "6bfd960a5e5e7da70ca2b85aa3d81ae86889d216dffda1fcd9c9fb3b9bbe6c17"
+    },
+    {
+      "file": "codes-15.json",
+      "count": 4000,
+      "bytes": 534739,
+      "sha256": "566b8f5235721b263f14c8373a9d7191445c35ec3b946501116c08acb16b1509"
+    },
+    {
+      "file": "codes-16.json",
+      "count": 4000,
+      "bytes": 556560,
+      "sha256": "dcde8d9b365004c7959fd74f682223d916da9cde04fd343d42ec99f96abf8d96"
+    },
+    {
+      "file": "codes-17.json",
+      "count": 4000,
+      "bytes": 624191,
+      "sha256": "de7907d48f4fc3090295233d00ce0def7bc05472e5fa0afe13e80972b23949b8"
+    },
+    {
+      "file": "codes-18.json",
+      "count": 4000,
+      "bytes": 637362,
+      "sha256": "b1375eac93054066cbd47575f68d7ae23d380a0e5173e8d41c566b72e77bc5da"
+    },
+    {
+      "file": "codes-19.json",
+      "count": 2114,
+      "bytes": 285061,
+      "sha256": "4fdc2570fc08fe90934f3da1928862929305adc8d635e2cafb7d2a511c089832"
+    }
+  ]
+}

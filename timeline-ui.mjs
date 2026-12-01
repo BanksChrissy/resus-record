@@ -100,6 +100,15 @@ export function timelineEventSummary(event={}){
   add('Route');add('Delivery');if(d.Status==='Withheld')add('Indication / reason withheld');
   return parts.join(' · ');
  }
+ if(event.type==='Clinical problem'){
+  add('Problem / working differential');add('Status');
+  if(known(d['ICD-10-CM code'])){
+   parts.push('ICD-10-CM '+short(d['ICD-10-CM code'],20));
+   add('ICD-10-CM description');
+  }
+  if(parts.length<3)add('Supporting findings');
+  return parts.join(' · ');
+ }
  if(event.type==='Treatment worksheet'){
   const kind=d.Worksheet;
   if(kind==='Intubation'){
@@ -170,7 +179,8 @@ export function filterTimelineEvents(events=[],{filter='all',query='',isUnfinish
   if(selected==='unfinished'?!isUnfinished(event):selected!=='all'&&timelineCategory(event)!==selected)return false;
   if(!terms.length)return true;
   const haystack=[event.type,timelineEventLabel(event),timelineEventSummary(event),...clinicalEntries(event.data).flatMap(([k,v])=>[k,displayValue(v)])].join(' ').toLocaleLowerCase();
-  return terms.every(term=>haystack.includes(term));
+  const code=text(event.data?.['ICD-10-CM code']).replace(/\./g,'').toLocaleLowerCase();
+  return terms.every(term=>haystack.includes(term)||(code&&/^[a-z][a-z\d]{1,6}$/i.test(term.replace(/\./g,''))&&code.startsWith(term.replace(/\./g,''))));
  });
 }
 

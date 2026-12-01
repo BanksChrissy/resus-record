@@ -48,6 +48,7 @@ function eventTitle(event){
  return event.type==='Medication'?(medicationName(data)||'Medication'):
   event.type==='Treatment worksheet'?(data.Worksheet||'Treatment')+' worksheet':
   event.type==='Lab / investigation'?(data['Test / investigation']||'Investigation'):
+  event.type==='Clinical problem'?(data['Problem / working differential']||'Clinical problem'):
   event.type==='Vitals'?'Vital set':assessmentToolForType(event.type)?.title||event.type;
 }
 function eventAction(event){return event.type==='Medication'?'edit-med-event':event.type==='Treatment worksheet'?'open-treatment-sheet':event.type==='Vitals'?'edit-vitals':'edit-event';}
