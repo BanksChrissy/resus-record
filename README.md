@@ -2,6 +2,31 @@
 
 Tablet-first clinical encounter assessment, reasoning, management, reassessment and documentation. The original resuscitation controls are retained as a dedicated workspace, not the default. The app remains static and local-first, with an autosaved active encounter, recoverable local archives, editable JSON backups, and client-generated PDFs. Clinical data stays out of the service-worker cache.
 
+## Live findings and differential update (December 1, 2026)
+
+**Assessment → Findings & differential** now opens a live review panel. Search 98 findings, filter by category or selected observations, and explicitly choose **Present, Absent, Uncertain, or Clear**. The possible-differential list updates immediately. The Workup, Vitals, score, and reassessment sheets also show a compact summary with a direct return to the findings panel.
+
+Each possibility shows its related observations, source records, explicitly absent and uncertain findings, and information not yet assessed. **Add to differential** creates a linked **Under evaluation** clinical problem; selecting an existing problem reopens it. It does not assign a diagnosis, mark an investigation reviewed, or record treatment. Finding choices and notes autosave as drafts; **Record findings** adds a distinct timeline snapshot. Clearing the selection and recording it resets the current structured selection without removing earlier records or their audit history.
+
+The panel combines the latest recorded structured findings, selected primary-survey observations, documented encounter scope, and limited adult vital-sign associations. Source times remain visible, corrections and voided records are respected, and newer measurements or explicit circulation changes supersede stale automatic associations. Free-text history and other test results remain visible as context but are not automatically interpreted as positive or negative findings. Reference and workflow chapters are excluded from addable problems, and infant-specific associations do not appear automatically in adult encounters.
+
+The broad list is ordered by distinct related observations from the existing clinical reference associations. **This order is not a calibrated probability ranking.** Unknown findings remain unknown, absent findings do not exclude disease, and the catalogue is not an exhaustive differential. Serial observations and correlated signs are not multiplied into likelihood ratios.
+
+### Source-specific Bayesian calculations
+
+Two optional models calculate a conditional post-test probability using **pretest odds × one applicable likelihood ratio**:
+
+- **Large-vessel occlusion · RACE:** [Pérez de la Ossa et al., Stroke 2014](https://pubmed.ncbi.nlm.nih.gov/24281224/), using the complete current RACE examination and its published ≥5 threshold. This estimates LVO within the study context, not the probability of any stroke.
+- **Acute heart failure · BNP:** [Maisel et al., NEJM 2002](https://www.nejm.org/doi/abs/10.1056/NEJMoa020233), using the study's single BNP cutoff of 100 pg/mL in the applicable adult acute-dyspnea population. It does not interpret NT-proBNP or infer a result from prose or incompatible units.
+
+Both require a clinician-entered pretest probability and explicit study-context confirmation. No default prevalence is supplied. A newer incomplete or invalid source blocks reuse of an older complete result. The numerical models withhold estimates in pediatric, neonatal, and obstetric scopes. The model cards contain population limits, study links, source measurements, and calculation details. Very small or large results are displayed as **<0.1%** or **>99.9%**, avoiding rounded certainty.
+
+### Persistence and review
+
+Draft findings and model settings survive local reloads, editable backups, and encounter archives. New encounters reset them. Unrecorded findings appear in unfinished documentation and the full audit PDF; clinical exports retain recorded findings and explicitly selected differential records. Editing a recorded finding's prose invalidates its corresponding structured snapshot so the panel cannot silently continue using contradictory selections. Re-record the revised finding choices to restore structured reasoning.
+
+Offline shell **v54** includes the differential engine, model sources, tap controls, and shared sheet styling. Use **Save drafts & update** when offered. The update retains the existing eight-tool right rail, quick procedure sheets, documented-weight medication shortcuts, per-lead ECG multi-select controls, NIHSS/Apgar tap forms, and Operations documentation.
+
 ## Operations, Procedures and assessment taps (December 1, 2026)
 
 The right rail now has eight direct tools: **Timeline, Workup, Assessment, Meds, Procedures, Operations, Record and Resus**. Procedures is the renamed treatment catalogue; existing worksheet IDs, events and the internal Management route remain compatible. Operations has the 13 requested protocol topics, plus **Policy variance / medical control** and **Controlled substance reconciliation**. Each opens one timeline worksheet in compact quick entry; timeline selection opens full details. New sheets contain no assumed decision, order, actual time, witness, notification or performed care.

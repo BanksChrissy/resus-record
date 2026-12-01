@@ -1,4 +1,5 @@
 import {effectiveEvents,unfinishedItems,createEncounterBackup,focusedAssessmentDraft} from './encounter-workflow.mjs';
+import {differentialDraftPending} from './differential-state.mjs';
 
 const DB_NAME='resus-record-local-v1';
 const STORE='session';
@@ -14,7 +15,7 @@ export function freshRun(previous,blank){
  return {...blank,preferences:structuredClone({...blank.preferences,...previous.preferences}),team:structuredClone(previous.team||[]),collapsed:!!previous.collapsed,run:{...blank.run,'Recorder initials':previous.run?.['Recorder initials']||''}};
 }
 export function hasEncounterContent(state={}){
- if(state.events?.length||state.start||state.end||String(state.narrativeDraft||'').trim()||String(state.handoffDraft||'').trim()||focusedAssessmentDraft(state))return true;
+ if(state.events?.length||state.start||state.end||String(state.narrativeDraft||'').trim()||String(state.handoffDraft||'').trim()||focusedAssessmentDraft(state)||differentialDraftPending(state))return true;
  if(Object.entries(state.run||{}).some(([key,value])=>!['Mode','Clinical scope','Recorder initials','Weight basis','Pediatric stage','Rescuer configuration'].includes(key)&&value!==''&&value!==undefined&&value!==null))return true;
  return ['flowDrafts','modalDrafts','vitalsDraft','medEntryDraft','eventDrafts','worksheetDrafts','doseDrafts'].some(key=>Object.keys(state[key]||{}).length)||!!state.vitalsAmendment;
 }

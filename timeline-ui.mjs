@@ -18,7 +18,7 @@ export const timelineFilters=Object.freeze([
  {id:'treatments',label:'Procedures'},{id:'operations',label:'Operations'},{id:'notes',label:'Notes'},{id:'unfinished',label:'Unfinished'}
 ]);
 const filterID=value=>timelineFilters.some(f=>f.id===value)?value:'all';
-const internalKeys=new Set(['Team member ID','Team color','Assessment tool ID','Quick entry','Details status','Details reviewed','Entry method','Entry timing','Recorder initials','Worksheet','Worksheet status','Worksheet created by','Worksheet started','Worksheet completed at','Worksheet reopened at']);
+const internalKeys=new Set(['Finding-state snapshot','Team member ID','Team color','Assessment tool ID','Quick entry','Details status','Details reviewed','Entry method','Entry timing','Recorder initials','Worksheet','Worksheet status','Worksheet created by','Worksheet started','Worksheet completed at','Worksheet reopened at']);
 const bookkeeping=key=>internalKeys.has(key)||/^(?:internal |audit |record id$|event id$|source id$|target id$)/i.test(key);
 const rows=value=>Array.isArray(value)?value.filter(row=>row&&typeof row==='object'&&!Array.isArray(row)):[];
 const populatedRows=value=>rows(value).filter(row=>Object.entries(row).some(([key,value])=>key!=='id'&&known(value)));

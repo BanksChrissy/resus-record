@@ -1700,7 +1700,7 @@ export function relatedReferences(value){
 export function assessmentSeed(value,version="not imported"){
  const state=normalizeAssessment(value), active=new Set(state.gates.flatMap(id=>byGate.get(id).findings.map(f=>f.id)));
  const format=status=>Object.entries(state.findings).filter(([id,s])=>active.has(id)&&s===status).map(([id])=>id).join("; ");
- return {"Pathway reviewed":state.gates.map(id=>byGate.get(id).title).join(" / ")||"Integrated assessment","Assessment status":"Not assessed","Supporting findings":format("present"),"Conflicting findings / important alternatives":format("absent")?"Observed absent (not an exclusion): "+format("absent"):"","Not assessed / examination limits":format("uncertain")?"Uncertain: "+format("uncertain"):"","Reference version":"Integrated assessment v1; reference pack "+version};
+ return {"Pathway reviewed":state.gates.map(id=>byGate.get(id).title).join(" / ")||"Integrated assessment","Assessment status":"Not assessed","Supporting findings":format("present"),"Conflicting findings / important alternatives":format("absent")?"Observed absent (not an exclusion): "+format("absent"):"","Not assessed / examination limits":format("uncertain")?"Uncertain: "+format("uncertain"):"","Reference version":"Integrated assessment v1; reference pack "+version,"Finding-state snapshot":{schema:"resus-record.findings.v1",selection:"gated",gates:[...state.gates],findings:Object.fromEntries(Object.entries(state.findings).filter(([id])=>active.has(id))),customNotes:""}};
 }
 
 export function validateReferencePack(value){

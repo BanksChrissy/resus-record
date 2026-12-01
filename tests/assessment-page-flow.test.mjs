@@ -8,6 +8,7 @@ import {timelineEventLabel,timelineEventSummary,filterTimelineEvents,eventDetail
 import {validateEnteredTimes,validateRecordNumbers,fieldIssues} from '../record-editor.mjs';
 import {normalizeWorkspace,isResuscitationWorkspace,validateWorkstationEvent} from '../workstation.mjs';
 import {sheetDestination} from '../touch-flow.mjs';
+import {normalizeDifferentialSession} from '../differential-state.mjs';
 
 const app=readFileSync(new URL('../app.mjs',import.meta.url),'utf8');
 const editor=readFileSync(new URL('../record-editor.mjs',import.meta.url),'utf8');
@@ -70,6 +71,7 @@ function mount({events=[],flowDrafts={},eventDrafts={},vitalsDraft={},savedState
  const f=(label,type='text',options=null,required=false,extra={})=>({label,type,options,required,...extra});
  const store={read:async()=>savedState?{version:1,revision:7,state:structuredClone(savedState)}:null};
  const context={state,assessmentTools,assessmentToolForType,assessmentToolHTML,normalizeAssessmentTool,updateAssessmentToolControls,
+  normalizeDifferentialSession,differentialSummaryMountHTML:()=>'',refreshDifferentialPanel:()=>{},
   effectiveEvents,unfinishedItems,timelineEventLabel,timelineEventSummary,filterTimelineEvents,eventDetailHTML,validateRecordNumbers,validateWorkstationEvent,normalizeWorkspace,isResuscitationWorkspace,sheetDestination,
   validateEnteredTimes:values=>validateEnteredTimes(values,now),
   storageReady:true,storageConflict:false,encounterBusy:false,sessionStore:store,saveMessage:'Saved on this device',savePending:0,saveRevision:0,lastSnapshot:'',
