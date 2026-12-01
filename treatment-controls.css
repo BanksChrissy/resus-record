@@ -1,0 +1,28 @@
+/* Tap-first treatment documentation, using the same surfaces in both themes. */
+.treatment-choice-control{min-width:0;font-weight:400}
+.treatment-choice-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:8px;min-width:0}
+.treatment-choice-control .treatment-choice-button{display:flex;align-items:center;gap:9px;min-height:52px;min-width:0;padding:11px 12px;text-align:left;white-space:normal;font-size:14px;font-weight:600;line-height:1.4;color:var(--ui-text);background:var(--ui-raised);border:1px solid var(--ui-line-strong);border-radius:7px}
+.treatment-choice-box{display:inline-flex;align-items:center;justify-content:center;flex:0 0 19px;width:19px;height:19px;border:1.5px solid var(--ui-line-strong);border-radius:4px;background:var(--ui-input)}
+html[data-theme] .treatment-choice-control .treatment-choice-button[aria-pressed="true"]{background:var(--ui-selected);border-color:var(--ui-accent);color:var(--ui-text);box-shadow:inset 0 -3px var(--ui-accent)}
+.treatment-choice-button[aria-pressed="true"] .treatment-choice-box{background:var(--ui-accent);border-color:var(--ui-accent);color:var(--ui-on-accent)}
+.treatment-choice-button[aria-pressed="true"] .treatment-choice-box::after{content:'✓';font-size:15px;font-weight:800}
+.treatment-choice-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:5px}
+.treatment-choice-tools>span{font-size:12px;line-height:1.4;color:var(--ui-muted)}
+.treatment-choice-tools button{min-height:44px;padding:8px 10px;font-size:12px}
+.treatment-choice-selection{margin:0 0 5px;font-size:13px;line-height:1.5;color:var(--ui-muted);overflow-wrap:anywhere}
+.treatment-choice-custom{margin:4px 0 0;border-top:1px solid var(--ui-line)}
+.treatment-choice-custom>summary{min-height:44px;padding:12px 0;font-size:13px;line-height:1.4;color:var(--ui-link);cursor:pointer}
+.treatment-choice-custom[open]{padding-bottom:6px}
+.treatment-choice-number{display:flex;align-items:center;gap:8px;margin-top:9px}
+.treatment-choice-number input{flex:1;min-width:0}
+.treatment-choice-number button{min-height:48px;padding:10px 12px;font-size:13px}
+[data-treatment-choice="numeric"] .treatment-choice-tiles{grid-template-columns:repeat(auto-fit,minmax(64px,1fr))}
+[data-treatment-choice="numeric"] .treatment-choice-button{justify-content:center;text-align:center}
+.treatment-worksheet .worksheet-choice-group{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:8px}
+.treatment-worksheet .worksheet-choice-group button{display:flex;align-items:center;gap:9px;min-height:52px;padding:10px 12px;text-align:left;font-size:14px;line-height:1.4;white-space:normal}
+.treatment-worksheet .worksheet-choice-group button::before{content:'';display:inline-flex;align-items:center;justify-content:center;flex:0 0 19px;width:19px;height:19px;border:1.5px solid var(--ui-line-strong);border-radius:4px;background:var(--ui-input)}
+.treatment-worksheet .worksheet-choice-group button[aria-pressed="true"]::before{content:'✓';font-size:15px;font-weight:800;background:var(--ui-accent);border-color:var(--ui-accent);color:var(--ui-on-accent)}
+html[data-theme] .treatment-choice-control .treatment-choice-button:disabled{background:var(--ui-disabled);border-color:var(--ui-line);color:var(--ui-disabled-text);opacity:1}
+html[data-theme] .treatment-choice-control .treatment-choice-button:disabled[aria-pressed="true"]{background:var(--ui-selected);border-color:var(--ui-accent);color:var(--ui-text)}
+.treatment-choice-control:has([aria-invalid="true"]) .treatment-choice-custom{border-color:var(--ui-danger)}
+@media(max-width:700px){.treatment-choice-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.treatment-choice-control .treatment-choice-button{padding:10px;font-size:13px}.treatment-choice-box{flex-basis:18px;width:18px;height:18px}}

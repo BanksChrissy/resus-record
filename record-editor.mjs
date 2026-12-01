@@ -1,5 +1,7 @@
 // Shared continuous editors. Opening a sheet never asserts that care was delivered.
 import {icd10PickerHTML} from './icd10-picker.mjs';
+import {treatmentChoiceControlHTML} from './treatment-controls.mjs';
+let choiceFieldSequence=0;
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const investigationStatuses=['Not recorded','Requested','Collected / performed','Result available','Reviewed','Not obtained','Cancelled'];
 export function readRecordForm(form){
@@ -28,6 +30,10 @@ export function linkedRecordsHTML({records=[],links=[],currentId='',clock=time=>
 export function recordFieldHTML(def,value='',values={}){
  if(def.label==='Problem / working differential')return icd10PickerHTML({...values,[def.label]:value},{required:!!def.required,maxLength:def.maxLength||500});
  const {label,type='text',required=false}=def,actual=value??def.value??'';
+ if(def.choices?.length||def.presets?.length){
+  const id='record-choice-'+(++choiceFieldSequence),control=treatmentChoiceControlHTML(def,actual,{id});
+  return `<div class="field ${type==='textarea'||def.choices?.length>6?'wide':''}" data-editor-field="${esc(label)}"><span class="field-label">${esc(label)}${required?' <b>*</b>':''}</span>${control}${def.hint?`<small id="${id}-hint">${esc(def.hint)}</small>`:''}<small id="${id}-error" class="field-error" data-field-error="${esc(label)}" role="alert"></small></div>`;
+ }
  const options=[...(def.options||[])];if(type==='select'&&!options.includes(actual))options.unshift(actual);
  const attrs=`name="${esc(label)}" aria-label="${esc(label)}" ${required?'required':''} data-field-label="${esc(label)}"`;
  let control;
@@ -40,11 +46,11 @@ export function recordFieldHTML(def,value='',values={}){
 }
 export function draftSaveLabel({hasDraft=false,fallback='New entry',available=true,conflict=false,pending=false}={}){return !hasDraft?fallback:!available?'Needs attention · local saving unavailable':conflict?'Needs attention · local save failed':pending?'Saving…':'Draft saved';}
 export function populatedCount(defs,values){return defs.filter(d=>{const value=values[d.label];return value!==undefined&&value!==null&&String(value).trim()!==''&&!['Not entered','Not recorded','Unknown','Not assessed','Select outcome'].includes(String(value));}).length;}
-export function recordEditorHTML({entry,values={},definitions=[],records=[],clock,saveState='Recorded',attribution='',reference='',closed=false}={}){
+export function recordEditorHTML({entry,values={},definitions=[],records=[],clock,saveState='Recorded',attribution='',reference='',closed=false,returnLabel='Back to timeline'}={}){
  const medication=entry.type==='Medication',label=medication?(values.Drug==='Other'?values['Other drug / fluid']:values.Drug)||'Medication':entry.type;
  const coreCount=medication?10:definitions.length>9?6:definitions.length,core=definitions.slice(0,coreCount),details=definitions.slice(coreCount);
  const snapshot=entry.type==='Medication'?[entry.mode,entry.data['Weight basis (snapshot)']||[entry.weight?entry.weight+' kg':'Weight not recorded',entry.weightBasis].filter(Boolean).join(' · ')].filter(Boolean).join(' · '):'';
- return `<section class="sheet-card continuous-record-editor" aria-label="${esc(entry.type)} sheet"><form id="record-editor-form" data-record-id="${esc(entry.id)}" autocomplete="off" novalidate><div class="sheet-heading"><div><h1>${esc(label)}</h1><p>Recorded ${esc(clock(entry.t))}${snapshot?' · '+esc(snapshot):''}</p></div><button type="button" data-action="close-record-editor">Back to timeline</button></div>${closed?'<p class="notice">Encounter closed. Amendments preserve the original record and time.</p>':''}<p class="record-editor-error" data-record-error role="alert"></p>${attribution}<div class="form-grid record-core">${core.map(d=>recordFieldHTML(d,values[d.label],values)).join('')}</div>${details.length?`<details class="record-additional" data-counted-details><summary>Additional details <span data-populated-count>${populatedCount(details,values)}</span></summary><div class="form-grid">${details.map(d=>recordFieldHTML(d,values[d.label],values)).join('')}</div></details>`:''}${linkedRecordsHTML({records,links:values['Linked records'],currentId:entry.id,clock})}${reference}<details class="record-history"><summary>Record history &amp; corrections</summary><p>Original entry ${esc(clock(entry.entered||entry.t))}${entry.correction?' · amended':''}. Earlier values remain in the full audit.</p><button type="button" data-action="record-correction" data-kind="${esc(entry.id)}">Correct event time / remove from timeline</button></details><div class="sheet-save record-editor-footer"><span class="record-save-state" role="status">${esc(saveState)}</span><div class="secondary-actions"><button type="button" data-action="reassess-record" data-kind="${esc(entry.id)}">Reassess this event</button><button type="submit" class="primary">Save &amp; return</button></div></div></form></section>`;
+ return `<section class="sheet-card continuous-record-editor" aria-label="${esc(entry.type)} sheet"><form id="record-editor-form" data-record-id="${esc(entry.id)}" autocomplete="off" novalidate><div class="sheet-heading"><div><h1>${esc(label)}</h1><p>Recorded ${esc(clock(entry.t))}${snapshot?' · '+esc(snapshot):''}</p></div><button type="button" data-action="close-record-editor">${esc(returnLabel)}</button></div>${closed?'<p class="notice">Encounter closed. Amendments preserve the original record and time.</p>':''}<p class="record-editor-error" data-record-error role="alert"></p>${attribution}<div class="form-grid record-core">${core.map(d=>recordFieldHTML(d,values[d.label],values)).join('')}</div>${details.length?`<details class="record-additional" data-counted-details><summary>Additional details <span data-populated-count>${populatedCount(details,values)}</span></summary><div class="form-grid">${details.map(d=>recordFieldHTML(d,values[d.label],values)).join('')}</div></details>`:''}${linkedRecordsHTML({records,links:values['Linked records'],currentId:entry.id,clock})}${reference}<details class="record-history"><summary>Record history &amp; corrections</summary><p>Original entry ${esc(clock(entry.entered||entry.t))}${entry.correction?' · amended':''}. Earlier values remain in the full audit.</p><button type="button" data-action="record-correction" data-kind="${esc(entry.id)}">Correct event time / remove from timeline</button></details><div class="sheet-save record-editor-footer"><span class="record-save-state" role="status">${esc(saveState)}</span><div class="secondary-actions"><button type="button" data-action="reassess-record" data-kind="${esc(entry.id)}">Reassess this event</button><button type="submit" class="primary">Save &amp; return</button></div></div></form></section>`;
 }
 export function fieldIssues(error,form){
  if(error?.issues&&Object.keys(error.issues).length)return error.issues;
@@ -76,8 +82,9 @@ export function displayFieldIssues(form,error,{focus=false}={}){
 }
 export function focusField(form,name){
  const control=[...form.querySelectorAll('[name]')].find(c=>c.name===name);if(!control)return;
- for(let parent=control.parentElement;parent&&parent!==form;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;
- control.scrollIntoView({block:'center',behavior:'auto'});control.focus({preventScroll:true});
+ const target=control.type==='hidden'?control.closest?.('.field,.worksheet-field')?.querySelector('button:not(:disabled)')||control:control;
+ for(let parent=target.parentElement;parent&&parent!==form;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;
+ target.scrollIntoView({block:'center',behavior:'auto'});target.focus({preventScroll:true});
 }
 export function validateEnteredTimes(values,now=Date.now()){
  for(const [key,value] of Object.entries(values)){

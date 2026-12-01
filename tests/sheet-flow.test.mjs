@@ -6,6 +6,7 @@ import {VITAL_NUMBERS,GCS_CHOICES,RASS_CHOICES,gcsTotal,normalizeVitals} from '.
 import {touchDockHTML,dockGroup,railGroups,sheetDestination} from '../touch-flow.mjs';
 import {workspaceNames,isResuscitationWorkspace} from '../workstation.mjs';
 import {treatmentSheetTypes,treatmentHubHTML,treatmentWorksheetHTML} from '../treatment-sheet.mjs';
+import {procedureMedicationsHTML} from '../procedure-medications.mjs';
 import {recordFieldHTML,linkedRecordsHTML,validateEnteredTimes,fieldIssues} from '../record-editor.mjs';
 import {effectiveEvents} from '../encounter-workflow.mjs';
 import {wireVitalTrends} from '../timeline-ui.mjs';
@@ -190,7 +191,7 @@ test('Treatment routes to the worksheet hub or active editor and exposes only ex
  function render({active=null,drafts={},legacy={}}={}){
   const legacyForms=[],context={state:{end:null,worksheetDrafts:drafts,flowDrafts:legacy},currentTreatmentWorksheet:()=>active,
    treatmentWorksheets:()=>active?[active]:[],worksheetSaveState:()=> 'Saved on this device',clock:String,
-   effective:()=>active?[active]:[],worksheetErrors:new Map(),
+   effective:()=>active?[active]:[],worksheetErrors:new Map(),currentMedicationWeight:()=>({weight:'',basis:'Unknown'}),procedureMedicationsHTML,
    treatmentHubHTML,treatmentWorksheetHTML,flowEntryHTML:(type,continuous)=>{legacyForms.push({type,continuous});return '<form data-legacy="'+type+'"></form>';},api:{}};
   runInNewContext(source+'\napi.html=treatmentSheetHTML();',context);return {html:context.api.html,legacyForms};
  }

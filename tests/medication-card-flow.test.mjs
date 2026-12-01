@@ -9,6 +9,8 @@ import {effectiveEvents,unfinishedItems} from '../encounter-workflow.mjs';
 import {timelineEventLabel,timelineEventSummary,filterTimelineEvents,eventDetailHTML} from '../timeline-ui.mjs';
 import {recordEditorHTML,validateRecordNumbers,localDateTime} from '../record-editor.mjs';
 import {assessmentToolForType,normalizeAssessmentTool} from '../assessment-tools.mjs';
+import {wireTreatmentChoiceControls} from '../treatment-controls.mjs';
+import {procedureEntryFields} from '../procedure-entry-options.mjs';
 
 const source=readFileSync(new URL('../app.mjs',import.meta.url),'utf8');
 const editorSource=readFileSync(new URL('../record-editor.mjs',import.meta.url),'utf8');
@@ -67,7 +69,7 @@ function mount({weight='80',basis='Measured',events=[],doseDrafts={},eventDrafts
  }
  class FixedDate extends Date{static now(){return now;}}
  const context={
-  state,drugs,fmt,validWeight,medicationCatalog,medicationOptions,medicationWeightValid,medicationName,medicationIdentity,medicationPending,prepareMedicationRecord,amendMedicationRecord,medicationBolusEligible,medicationUnits,medicationRoutes,
+  state,drugs,fmt,validWeight,wireTreatmentChoiceControls,procedureEntryFields,medicationCatalog,medicationOptions,medicationWeightValid,medicationName,medicationIdentity,medicationPending,prepareMedicationRecord,amendMedicationRecord,medicationBolusEligible,medicationUnits,medicationRoutes,
   effectiveEvents,unfinishedItems,timelineEventLabel,timelineEventSummary,filterTimelineEvents,eventDetailHTML,recordEditorHTML,validateRecordNumbers,assessmentToolForType,normalizeAssessmentTool,
   medicationReferences:(...args)=>{referenceCalls.push(args);return medicationReferences(...args);},
   storageReady:true,storageConflict:false,sessionStore:{},encounterBusy:false,savePending:0,saveMessage:'Saved on this device',recordSaveTimer:null,recordErrors:new Map(),

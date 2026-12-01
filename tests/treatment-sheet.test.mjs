@@ -163,7 +163,8 @@ test('closed encounters block new sheets but allow review, and completed sheets 
  assert.match(editor,/data-action="reopen-treatment-sheet"/);
  assert.doesNotMatch(editor,/data-action="finish-treatment-sheet"/);
  assert.match(editor,/name="Care status"[^>]*disabled/);
- assert.match(editor,/<option value="Not recorded" selected/);
+ assert.match(editor,/name="Care status"[^>]*disabled[^>]*type="hidden" value="Not recorded"/);
+ assert.match(editor,/data-field="Care status" data-value="" aria-pressed="true" disabled/);
  assert.match(editor,/data-action="remove-treatment-sheet" data-kind="sheet-1"/);
  assert.match(editor,/Documentation status does not establish that care was performed/);
 });
@@ -284,7 +285,8 @@ test('time shortcuts are explicit and do not fill unknown or earlier times by op
 
 test('short choice controls expose unknown separately and never select a finding automatically',()=>{
  const html=treatmentWorksheetHTML({kind:'Intubation',data:normalize('Intubation'),event:event('Intubation')});
- assert.match(html,/<select[^>]*name="Care status"/);
+ assert.match(html,/name="Care status"[^>]*type="hidden" value="Not recorded"/);
+ assert.match(html,/data-field="Care status" data-value="Performed" aria-pressed="false"/);
  assert.match(html,/name="Tube type"[^>]*type="hidden" value=""/);
  assert.match(html,/data-action="worksheet-choice" data-field="Tube type" data-value="Cuffed" aria-pressed="false"/);
  assert.match(html,/data-action="worksheet-choice" data-field="Tube type" data-value="" aria-pressed="true"/);
@@ -406,7 +408,7 @@ test('all repeat schemas render and serialize their own fields without asserting
    assert.equal(roundtrip['Procedure time'],undefined);assert.equal(roundtrip['Care time'],undefined);
   }
  }
- assert.deepEqual(treatmentWorksheetRows('Intubation').find(row=>row.key==='Attempts').fields.map(field=>field.label),['Time','Operator','Device / technique','Result','Details']);
+ assert.deepEqual(treatmentWorksheetRows('Intubation').find(row=>row.key==='Attempts').fields.map(field=>field.label),['Time','Operator','Device / technique','Blade / size','Adjunct / technique details','Result','Details']);
 });
 
 test('every typed repeated field rejects malformed input and retains a precise raw draft error',()=>{

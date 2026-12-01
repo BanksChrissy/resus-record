@@ -230,6 +230,66 @@ html[data-theme="dark"] .event-icon-heart,html[data-theme="dark"] .event-icon-el
 html[data-theme="dark"] .event-icon-assessment{color:var(--tool-assessment)}
 html[data-theme="dark"] .event-icon-airway,html[data-theme="dark"] .event-icon-access{color:var(--tool-treatment)}
 
+/* Record and Resus still use some of the original modules. Keep each surface
+   and its text together, then restore the clinical state accents after the
+   shared dark button reset above. */
+html[data-theme="dark"] :is(.narrative-tool,.recorded-narrative,.support-strip,.lifepak-guide){background:var(--ui-surface);border-color:var(--ui-line);color:var(--ui-text)}
+html[data-theme="dark"] .narrative-tool{background:var(--ui-raised)}
+html[data-theme="dark"] :is(.narrative-tool,.recorded-narrative,.lifepak-guide) :is(h2,h3,summary){color:var(--ui-text)}
+html[data-theme="dark"] :is(.recorded-narrative,.support-strip,.lifepak-guide) :is(p,li){color:var(--ui-text)}
+html[data-theme="dark"] :is(.support-strip span,.recorded-narrative .log-top time,.handoff-section dt){color:var(--ui-muted)}
+html[data-theme="dark"] .recorded-narrative .log-top{border-color:var(--ui-line)}
+html[data-theme="dark"] .narrative-tool #narrative-error{color:var(--ui-danger)}
+html[data-theme="dark"] .flow-workspace .field b{color:var(--ui-danger)}
+html[data-theme="dark"] #tab-content>.section-heading{background:var(--ui-raised);border-color:var(--ui-line);border-left-color:var(--tool-resus);color:var(--ui-text)}
+html[data-theme="dark"] #tab-content>.section-heading h2{color:var(--ui-text)}
+html[data-theme="dark"] #tab-content>.section-heading .small{background:var(--ui-surface);border-color:var(--ui-line-strong);color:var(--ui-text)}
+html[data-theme="dark"] .full-entry>summary{background:var(--ui-raised);border:1px solid var(--ui-line);border-radius:6px;color:var(--ui-text)}
+html[data-theme="dark"] :is(.full-entry>summary,.lifepak-guide>summary):hover{background:var(--ui-hover)}
+
+html[data-theme="dark"] .flow-workspace .action{--resus-action:var(--tool-resus);background:var(--ui-surface);border-color:var(--ui-line);border-top-color:var(--resus-action);color:var(--ui-text);box-shadow:none}
+html[data-theme="dark"] .flow-workspace .action[data-action="fast-shock"]{--resus-action:var(--ui-warning)}
+html[data-theme="dark"] .flow-workspace .action[data-action="pick-rhythm"]{--resus-action:var(--tool-assessment)}
+html[data-theme="dark"] .flow-workspace .action[data-action="pick-meds"]{--resus-action:var(--tool-meds)}
+html[data-theme="dark"] .flow-workspace .action[data-action="pick-airway"]{--resus-action:var(--tool-treatment)}
+html[data-theme="dark"] .flow-workspace .action[data-action="pick-access"]{--resus-action:var(--tool-workup)}
+html[data-theme="dark"] .flow-workspace .action[data-action="quick-rosc"]{--resus-action:var(--ui-success)}
+html[data-theme="dark"] .flow-workspace .action[data-action="quick-rearrest"]{--resus-action:var(--ui-danger)}
+html[data-theme="dark"] .flow-workspace .action[data-action="compressor"]{--resus-action:var(--tool-record)}
+html[data-theme="dark"] .flow-workspace .action strong{color:var(--ui-text)}
+html[data-theme="dark"] .flow-workspace .action small{color:var(--ui-muted)}
+html[data-theme="dark"] .flow-workspace .action .action-symbol{color:var(--resus-action)}
+html[data-theme="dark"] .flow-workspace .action:hover:not(:disabled){background:var(--ui-hover);filter:none;box-shadow:none}
+html[data-theme="dark"] .flow-workspace .action:disabled{background:var(--ui-disabled);border-color:var(--ui-line);color:var(--ui-disabled-text)}
+html[data-theme="dark"] .flow-workspace .action:disabled :is(strong,small,.action-symbol){color:var(--ui-disabled-text)}
+
+html[data-theme="dark"] .cw-resus-panel .timer{--timer-accent:var(--tool-workup);background:var(--ui-surface);border-color:var(--ui-line);border-top-color:var(--timer-accent);color:var(--ui-text)}
+html[data-theme="dark"] .cw-resus-panel #cpr-timer{--timer-accent:var(--ui-success)}
+html[data-theme="dark"] .cw-resus-panel #epi-timer{--timer-accent:var(--tool-meds)}
+html[data-theme="dark"] .cw-resus-panel :is(.timer span,.timer small,.cpr-state .eyebrow){color:var(--ui-muted)}
+html[data-theme="dark"] .cw-resus-panel .timer strong{color:var(--ui-text)}
+html[data-theme="dark"] .cw-resus-panel .epi-given .timer-cta{color:var(--tool-meds)}
+html[data-theme="dark"] .cw-resus-panel .timer.running{background:var(--ui-success-bg);border-color:var(--ui-success)}
+html[data-theme="dark"] .cw-resus-panel :is(.run-toggle,.timer-control){background:var(--ui-selected);border-color:var(--ui-line-strong);color:var(--ui-text)}
+html[data-theme="dark"] .cw-resus-panel :is(.run-toggle,.timer-control,.timer.epi-given):hover:not(:disabled){background:var(--ui-hover)}
+html[data-theme="dark"] .cw-resus-panel .quick-cpr .primary:not(:disabled){background:var(--ui-success-bg);border-color:var(--ui-success);color:var(--ui-success)}
+html[data-theme="dark"] .cw-resus-panel .quick-cpr [data-action="cpr-pause"]:not(:disabled){background:var(--ui-warning-bg);border-color:var(--ui-warning);color:var(--ui-warning)}
+html[data-theme="dark"] .cw-resus-panel .quick-cpr .stop-cpr:not(:disabled){background:var(--ui-danger-bg);border-color:var(--ui-danger);color:var(--ui-danger)}
+html[data-theme="dark"] .cw-resus-panel :is(.timer.due,.timer.due:hover:not(:disabled)){background:var(--ui-warning-bg);border-color:var(--ui-warning)}
+html[data-theme="dark"] .cw-resus-panel .timer.due :is(span,strong,small){color:var(--ui-warning)}
+html[data-theme="dark"] .cw-resus-panel :is(.quick-cpr button,.timer,.run-toggle,.timer-control):disabled{background:var(--ui-disabled);border-color:var(--ui-line);color:var(--ui-disabled-text);opacity:1}
+html[data-theme="dark"] .cw-resus-panel .timer:disabled :is(span,strong,small){color:var(--ui-disabled-text)}
+
+html[data-theme="dark"] .algorithm-prompt{background:var(--ui-warning-bg);border-color:var(--ui-warning);color:var(--ui-text)}
+html[data-theme="dark"] .algorithm-prompt :is(h3,p){color:var(--ui-text)}
+html[data-theme="dark"] :is(.algorithm-heading,.algorithm-prompt>small){color:var(--ui-warning)}
+html[data-theme="dark"] .algorithm-heading :is(strong,small){color:inherit}
+html[data-theme="dark"] .algorithm-choices button{background:var(--ui-surface);border-color:var(--ui-line-strong);border-left-color:var(--tool-assessment);color:var(--ui-text)}
+html[data-theme="dark"] .algorithm-choices button[data-stability="unstable"]{border-left-color:var(--ui-warning)}
+html[data-theme="dark"] .algorithm-choices button[data-stability="absent"]{border-left-color:var(--ui-danger)}
+html[data-theme="dark"] .algorithm-choices button:hover:not(:disabled){background:var(--ui-hover)}
+html[data-theme="dark"] .cause:nth-child(n+7) .cause-letter{background:var(--ui-selected);color:var(--tool-meds)}
+
 @media(min-width:1100px){.treatment-shortcuts,.treatment-quick-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.worksheet-field-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:700px){
  :root{--sheet-rail-width:88px}

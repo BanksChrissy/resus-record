@@ -12,6 +12,9 @@ import {formatMedicationNumber} from './medication-calculator.mjs';
 import {workspaceNames,generalWorkspaces,normalizeWorkspace,isResuscitationWorkspace,workstationHTML,encounterOverviewHTML,serialVitalsHTML,validateWorkstationEvent,clinicalProblemListHTML} from './workstation.mjs';
 import {touchDockHTML,compactContextHTML,railGroups,sheetDestination,dockGroup} from './touch-flow.mjs';
 import {medicationWeightValid,medicationName,medicationIdentity,medicationPending,normalizeMedicationRecord,prepareMedicationRecord,amendMedicationRecord,medicationBolusEligible,medicationUnits,medicationRoutes} from './medication-entry.mjs';
+import {procedureMedicationsHTML,procedureMedicationRecordSeed,toggleProcedureMedicationLink,wireProcedureMedicationSearch} from './procedure-medications.mjs';
+import {wireTreatmentChoiceControls} from './treatment-controls.mjs';
+import {procedureEntryFields} from './procedure-entry-options.mjs';
 import {treatmentSheetTypes,treatmentHubHTML,treatmentWorksheetHTML,normalizeTreatmentWorksheet,readTreatmentWorksheetForm,addTreatmentWorksheetRow,removeTreatmentWorksheetRow,updateTreatmentWorksheetControls,treatmentLinkedRecordChoicesHTML} from './treatment-sheet.mjs';
 import {effectiveEvents,unfinishedItems,unfinishedSummary,acknowledgeUnfinished,createEncounterBackup,validateEncounterBackup,buildHandoffSummary,formatRecordValue} from './encounter-workflow.mjs';
 import {timelineEventLabel,timelineEventSummary,filterTimelineEvents,timelineControlsHTML,wireTimelineControls,eventDetailHTML,vitalTrendsHTML,wireVitalTrends} from './timeline-ui.mjs';
@@ -20,7 +23,7 @@ import {icd10PickerHTML,wireICD10Pickers} from './icd10-picker.mjs';
 import {assessmentTools,assessmentToolForType,assessmentToolFields,assessmentToolHTML,normalizeAssessmentTool,assessmentToolSummary,updateAssessmentToolControls} from './assessment-tools.mjs';
 import {investigationStatuses,readRecordForm,localDateTime,timeControlsHTML,linkedRecordsHTML,linkedRecordChoicesHTML,recordFieldHTML,recordEditorHTML,displayFieldIssues,focusField,validateEnteredTimes,validateRecordNumbers,draftSaveLabel} from './record-editor.mjs';
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const initial=()=>({workstationVersion:6,preferences:{theme:'system',pinnedMeds:[]},eventDrafts:{},modalDrafts:{},vitalsAmendment:null,unfinishedAcknowledgements:{},timelineUi:{filter:'all',query:'',selectedId:''},trendsUi:{variable:'Heart rate (beats/min)',unit:''},assessmentPage:'vitals',activeRecordId:'',handoffDraft:'',handoffReviewedAt:null,worksheetDrafts:{},activeTreatmentSheet:'',flowDrafts:{},medEntryDraft:{},medEntryStartedAt:0,run:{'Run name / number':'','Mode':'Adult','Weight (kg)':'','Weight basis':'Unknown','Recorder initials':'','Clinical scope':'General medical'},doseDrafts:{},medLibraryQuery:'',weightDraft:null,vitalsDraft:{},narrativeDraft:'',medicationCalculator:{},diagnosticsUi:{query:'',presentation:'All',selectedId:'',view:'assessment',openSections:{}},team:[],activeActor:'',quickEvent:null,events:[],start:null,end:null,tab:'Timeline',collapsed:true});
+const initial=()=>({workstationVersion:6,preferences:{theme:'system',pinnedMeds:[]},eventDrafts:{},modalDrafts:{},vitalsAmendment:null,unfinishedAcknowledgements:{},timelineUi:{filter:'all',query:'',selectedId:''},trendsUi:{variable:'Heart rate (beats/min)',unit:''},assessmentPage:'vitals',activeRecordId:'',handoffDraft:'',handoffReviewedAt:null,worksheetDrafts:{},activeTreatmentSheet:'',pendingProcedureMedication:null,procedureMedicationReturn:null,flowDrafts:{},medEntryDraft:{},medEntryStartedAt:0,run:{'Run name / number':'','Mode':'Adult','Weight (kg)':'','Weight basis':'Unknown','Recorder initials':'','Clinical scope':'General medical'},doseDrafts:{},medLibraryQuery:'',weightDraft:null,vitalsDraft:{},narrativeDraft:'',medicationCalculator:{},diagnosticsUi:{query:'',presentation:'All',selectedId:'',view:'assessment',openSections:{}},team:[],activeActor:'',quickEvent:null,events:[],start:null,end:null,tab:'Timeline',collapsed:true});
 let flowOpen=new Set(),viewPositions=new Map(),renderedTab=null,flowSheetTrigger=null,railExpanded='',railSection='',railScroll=0;
 let state=initial(),offlineReady=false,clockAlert=false,wall=Date.now(),mono=performance.now(),wake=null,lastPDF=null,modalContext=null;
 let sessionStore=null,storageReady=false,storageConflict=false,saveRevision=0,savePending=0,saveChain=Promise.resolve(),lastSnapshot='',saveMessage='Opening local save…';
@@ -178,12 +181,12 @@ function openCatalogMedication(name){
  state.medLibraryQuery=name;const dialog=$('#dialog');if(dialog?.open){dialog.close();modalContext=null;}
  if(state.tab==='Patient weight'){render();return;}navigateWorkspace('Patient weight');
 }
-function recordMedicationCard(name){
+function recordMedicationCard(name,options={}){
  if(!canRecord()||(name&&!medicationCatalog.some(m=>m.name===name)))return false;
  const now=Date.now(),key='med-card-'+name;if(now-(quickTaps.get(key)||0)<700)return false;
  const {weight,basis}=currentMedicationWeight();
  if(!medicationWeightValid(weight,basis)){navigateWorkspace('Patient weight');toast('Enter weight and choose Measured or Estimated first.');$('#patient-weight-kg')?.focus();return false;}
- const data=prepareMedicationRecord({Drug:name||'Not entered','Entry method':'Medication library card','Time certainty':'Not entered','Administration time':'','Administration time status':'Not recorded'},weight,basis);
+ const data=prepareMedicationRecord({Drug:name||'Not entered','Entry method':'Medication library card','Time certainty':'Not entered','Administration time':'','Administration time status':'Not recorded',...(options.worksheetId?procedureMedicationRecordSeed(name,options.worksheetId):{})},weight,basis);
  updatePatientWeight(weight,basis,false);quickTaps.set(key,now);
  const e=append('Medication',data,now,{},false);state.quickEvent=e.id;refreshTouchChrome();autosave();requestWake();
  const receipt=$('#med-library-receipt');if(receipt)receipt.innerHTML=medicationCardReceipt();
@@ -255,7 +258,7 @@ function canRecord(){if(encounterBusy){toast('Finishing encounter storage…');r
 function startRun(){if(state.start)return;append('Run opened',{'Details status':'Run setup optional'});requestWake();}
 function closeDialog(){if(modalContext?.dirty&&!modalContext.savedDraftType&&!confirm('Discard the unrecorded entry?'))return;modalDictationMount?.destroy();modalDictationMount=null;$('#dialog').close();modalContext=null;refreshTouchChrome();autosave();}
 function showDialog(title,html,submit){dictationMount?.stop();modalDictationMount?.destroy();modalDictationMount=null;const displayTitle=({'Run details':'Encounter details','Clear this run?':'Start a new encounter?'})[title]||title;const d=$('#dialog');d.classList.remove('erase-dialog');modalContext={dirty:false,openedAt:Date.now()};d.innerHTML=`<form id="entry-form" autocomplete="off"><div class="modal-head"><div><p class="eyebrow">${esc(state.run.Mode)} · ${esc(state.run['Run name / number']||'New encounter')}</p><h2 id="dialog-title">${esc(displayTitle)}</h2></div><button type="button" data-close aria-label="Close dialog">✕</button></div><div class="modal-body">${!['Team','Run details','Correct an event','Clear this run?','Quick event details','Medication event'].includes(title)?performerControl():''}${html}</div><div id="form-error" role="alert"></div><div class="modal-foot"><button type="button" data-close>Cancel</button><button class="primary" type="submit">${submit||'Record event'}</button></div></form>`;d.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeDialog);d.oncancel=e=>{e.preventDefault();closeDialog();};d.querySelector('form').oninput=()=>{modalContext.dirty=true;};d.showModal();modalDictationMount=mountDictation(d,{onStatus:({message})=>{if(message)toast(message);}});}
-function inputField(def,val,values={}){if(def.label==='Problem / working differential')return icd10PickerHTML({...values,[def.label]:val??''},{required:!!def.required,maxLength:def.maxLength||500});const {label,type,options,required}=def;const value=val??def.value??'';const attrs=`aria-label="${esc(label)}" name="${esc(label)}" ${required?'required':''} ${def.min!==undefined?`min="${def.min}"`:type==='number'?'min="0"':''} ${def.max!==undefined?`max="${def.max}"`:''} ${type==='number'?'step="any" inputmode="decimal"':''} ${def.maxLength?`maxlength="${def.maxLength}"`:''}`;return `<label class="field ${type==='textarea'?'wide':''}"><span>${esc(label)}${required?' <b>*</b>':''}</span>${type==='select'?`<select ${attrs}>${options.map(o=>`<option ${o===value?'selected':''}>${esc(o)}</option>`).join('')}</select>`:type==='textarea'?`<textarea ${attrs} rows="2" maxlength="5000">${esc(value)}</textarea>`:`<input type="${type}" ${attrs} value="${esc(value)}" ${type==='datetime-local'?'step="0.001"':''}>`}</label>`;}
+function inputField(def,val,values={}){if(def.choices?.length||def.presets?.length)return recordFieldHTML(def,val??def.value??'',values);if(def.label==='Problem / working differential')return icd10PickerHTML({...values,[def.label]:val??''},{required:!!def.required,maxLength:def.maxLength||500});const {label,type,options,required}=def;const value=val??def.value??'';const attrs=`aria-label="${esc(label)}" name="${esc(label)}" ${required?'required':''} ${def.min!==undefined?`min="${def.min}"`:type==='number'?'min="0"':''} ${def.max!==undefined?`max="${def.max}"`:''} ${type==='number'?'step="any" inputmode="decimal"':''} ${def.maxLength?`maxlength="${def.maxLength}"`:''}`;return `<label class="field ${type==='textarea'?'wide':''}"><span>${esc(label)}${required?' <b>*</b>':''}</span>${type==='select'?`<select ${attrs}>${options.map(o=>`<option ${o===value?'selected':''}>${esc(o)}</option>`).join('')}</select>`:type==='textarea'?`<textarea ${attrs} rows="2" maxlength="5000">${esc(value)}</textarea>`:`<input type="${type}" ${attrs} value="${esc(value)}" ${type==='datetime-local'?'step="0.001"':''}>`}</label>`;}
 function common(){return `<details class="entry-meta"><summary>Time, recorder &amp; response (optional)</summary><div class="form-grid">${[f('Event time (blank = entry opened)','datetime-local'),sel('Time certainty',['Actual','Estimated']),f('Recorder initials','text',null,false,{value:state.run['Recorder initials']}),area('Response / reassessment'),sel('Missing values',['Unknown','Not measured','Not applicable'])].map(d=>inputField(d)).join('')}</div></details>`;}
 function formData(){return Object.fromEntries(new FormData($('#entry-form')).entries());}
 function wireModalDraft(type){
@@ -269,13 +272,13 @@ function wireModalDraft(type){
 function eventTime(data){const raw=data['Event time (blank = entry opened)'];const t=raw?new Date(raw).getTime():(modalContext?.openedAt??Date.now());if(!Number.isFinite(t)||t>Date.now()+1000)throw Error('Event time must be a valid time no later than now.');if(raw&&Date.now()-t>30000)data['Entry timing']='Late entry';delete data['Event time (blank = entry opened)'];return t;}
 function fail(e){const form=$('#entry-form');if(form)displayFieldIssues(form,e,{focus:true});else toast(e.message||String(e));}
 function complete(type,data,t,extra){if(state.modalDrafts?.[type])delete state.modalDrafts[type];if(modalContext?.savedDraftType)delete state.modalDrafts[modalContext.savedDraftType];append(type,data,t,extra);$('#dialog').close();modalContext=null;toast(type==='Medication'&&medicationPending(data)?'Medication recorded · details pending':`${type} recorded`);}
-function openForm(type,seed=null,starting=false){if(!['Run details','Debrief','Note'].includes(type)&&!canRecord())return;const defs=fields[type];if(!defs)return;showDialog(type,`${type==='Run details'?'<p class="notice">Use a non-identifying encounter label. No patient names, dates of birth, addresses or medical record numbers. Run data is saved on this device when local storage is available.</p>':''}${type==='Diagnostic assessment'?'<p class="notice">Reviewing a pathway records no diagnosis. Submit your own findings and uncertainty here. Record delivered medication and procedures in Interventions.</p>':''}${type==='Electrical therapy'?'<div id="shock-reference" class="reference-box"></div>':''}${formFields(type,defs,seed??(type==='Run details'?state.run:{}))}${type==='Run details'?'':common()}`,type==='Run details'?(starting?'Start encounter':'Apply details'):'Record event');
- const form=$('#entry-form');wireModalDraft(type);if(type==='Clinical problem')wireICD10Pickers(form);if(type==='CPR pause'&&!state.modalDrafts[type])form.elements['Event time (blank = entry opened)'].value=localISO(Date.now());
+function openForm(type,seed=null,starting=false){if(!['Run details','Debrief','Note'].includes(type)&&!canRecord())return;const defs=procedureEntryFields(type,fields[type]);if(!defs)return;showDialog(type,`${type==='Run details'?'<p class="notice">Use a non-identifying encounter label. No patient names, dates of birth, addresses or medical record numbers. Run data is saved on this device when local storage is available.</p>':''}${type==='Diagnostic assessment'?'<p class="notice">Reviewing a pathway records no diagnosis. Submit your own findings and uncertainty here. Record delivered medication and procedures in Interventions.</p>':''}${type==='Electrical therapy'?'<div id="shock-reference" class="reference-box"></div>':''}${formFields(type,defs,seed??(type==='Run details'?state.run:{}))}${type==='Run details'?'':common()}`,type==='Run details'?(starting?'Start encounter':'Apply details'):'Record event');
+ const form=$('#entry-form');wireModalDraft(type);wireTreatmentChoiceControls(form);if(type==='Clinical problem')wireICD10Pickers(form);if(type==='CPR pause'&&!state.modalDrafts[type])form.elements['Event time (blank = entry opened)'].value=localISO(Date.now());
  if(type==='Run details'){const update=()=>{const ped=form.elements.Mode.value==='Pediatric';for(const n of ['Pediatric stage','Rescuer configuration'])form.elements[n].closest('label').hidden=!ped;};form.elements.Mode.onchange=update;update();}
  if(type==='Airway & breathing'){form.elements.Intervention.onchange=()=>{if(['Endotracheal tube','Supraglottic airway','Ventilator change','Airway reassessment'].includes(form.elements.Intervention.value))form.querySelector('.extra-fields').open=true;};}
  if(type==='Electrical therapy'){const update=()=>{const d=formData();$('#shock-reference').innerHTML=`<p>${esc(shockReference(state.run.Mode,state.run['Weight (kg)'],d.Therapy,d['Shock number'],d['Device adult maximum (J)']))}</p>${lifepakHTML(d.Therapy)}`;};form.addEventListener('input',update);form.addEventListener('change',update);update();}
  form.onsubmit=async e=>{e.preventDefault();try{const data=formData();validateRecordNumbers(defs,data);if(type==='Run details'){if(data['Weight (kg)']&&!validWeight(data['Weight (kg)']))throw Error('Use a valid weight in kg, greater than zero and no more than 500.');if(data.Mode==='Pediatric'&&data['Weight (kg)']&&data['Weight basis']==='Unknown')throw Error('Mark the weight as measured or estimated.');state.run=data;state.weightDraft=null;delete state.modalDrafts[type];if(starting||state.start)append(starting?'Run details':'Run details updated',data);$('#dialog').close();modalContext=null;render();requestWake();return;}
- validateWorkstationEvent(type,data);const t=eventTime(data);if(type==='Electrical therapy'){if(data.Therapy!=='Pacing'&&(!Number.isInteger(Number(data['Shock number']))||Number(data['Shock number'])<1))throw Error('Shock number must be a positive whole number.');if(data.Therapy!=='Pacing'&&!(Number(data['Energy actually delivered (J)'])>0))throw Error('Record the actual energy delivered.');if(data.Therapy==='Synchronized cardioversion'&&data.Synchronization!=='Confirmed'&&!confirm('Synchronization is not confirmed. Record this as documented?'))return;}
+ validateWorkstationEvent(type,data);const t=eventTime(data);if(type==='Electrical therapy'){if(!['Defibrillation','Synchronized cardioversion','Pacing'].includes(data.Therapy)){const error=Error('Choose the electrical therapy delivered.');error.field='Therapy';throw error;}if(data.Therapy!=='Pacing'&&(!Number.isInteger(Number(data['Shock number']))||Number(data['Shock number'])<1))throw Error('Shock number must be a positive whole number.');if(data.Therapy!=='Pacing'&&!(Number(data['Energy actually delivered (J)'])>0))throw Error('Record the actual energy delivered.');if(data.Therapy==='Synchronized cardioversion'&&data.Synchronization!=='Confirmed'&&!confirm('Synchronization is not confirmed. Record this as documented?'))return;}
  if(type==='CPR pause'){const c=activeCPR();if(!c.active)throw Error('CPR is not active.');complete('CPR paused',data,t);return;}
  if(type==='Handoff / closure'&&validateDisposition(data)){if(!(await reviewUnfinished('close')))return;delete state.modalDrafts[type];append(type,data,t,{},false);state.end=t;complete('Run closed',{Outcome:data.Outcome},t);return;}
  complete(type,data,t);if(type==='ROSC'){state.tab='Post-ROSC';render();}
@@ -345,7 +348,7 @@ function medicationEventDefinitions(entry){
 function recordDefinitions(entry){
  if(entry.type==='Medication')return medicationEventDefinitions(entry);
  if(entry.type==='Narrative')return [area('Narrative')];
- if(fields[entry.type])return fields[entry.type];
+ if(fields[entry.type])return procedureEntryFields(entry.type,fields[entry.type]);
  const hidden=new Set(['Performed by','Team member ID','Team color','Team role','Quick entry','Details status','Details reviewed','Linked records']);
  return Object.entries(entry.data).filter(([key,value])=>!hidden.has(key)&&!Array.isArray(value)&&typeof value!=='object').map(([key,value])=>String(value||'').length>90?area(key):f(key));
 }
@@ -366,7 +369,8 @@ function updateDraftSaveStates(){
 function activeRecordHTML(){
  const entry=effective().find(e=>e.id===state.activeRecordId);if(!entry){state.activeRecordId='';return timelineHTML();}
  const values={...entry.data,...state.eventDrafts?.[entry.id]},reference=entry.type==='Medication'?'<details class="med-reference-fold"><summary>Dose references &amp; recorded totals</summary><div id="med-event-reference"></div><p id="med-event-totals" class="muted"></p></details>':'';
- return recordEditorHTML({entry,values,definitions:recordDefinitions(entry),records:effective(),clock,saveState:recordDraftState(entry.id),closed:!!state.end,attribution:performerControl(values['Team member']??entry.data['Team member ID']??'',true),reference});
+ const returnSheet=state.procedureMedicationReturn?.recordId===entry.id?currentTreatmentWorksheet(state.procedureMedicationReturn.worksheetId):null;
+ return recordEditorHTML({entry,values,returnLabel:returnSheet?'Return to '+returnSheet.data.Worksheet:undefined,definitions:recordDefinitions(entry),records:effective(),clock,saveState:recordDraftState(entry.id),closed:!!state.end,attribution:performerControl(values['Team member']??entry.data['Team member ID']??'',true),reference});
 }
 function openRecord(id){
  const entry=effective().find(e=>e.id===id);if(!entry){toast('This record is not on the current clinical timeline. Its history remains in the full audit.');return;}
@@ -408,7 +412,7 @@ function updateMedicationEditor(form,entry){
 function wireRecordEditor(){
  const form=$('#record-editor-form');if(!form)return;const entry=effective().find(e=>e.id===form.dataset.recordId);if(!entry)return;
  const capture=()=>{captureRecordDraft(entry.id,readRecordForm(form));if(entry.type==='Medication')updateMedicationEditor(form,entry);updateChoiceButtons(form);};
- form.oninput=capture;form.onchange=capture;form.addEventListener('focusout',()=>flushRecordDraft(entry.id));
+ form.oninput=capture;form.onchange=capture;form.addEventListener('focusout',()=>flushRecordDraft(entry.id));wireTreatmentChoiceControls(form);
  if(entry.type==='Medication'){
   form.elements.Drug.addEventListener('change',()=>{for(const name of ['Other drug / fluid','Ordered dose / rate','Actual dose / rate','Dose number','Concentration','Concentration units','Administered volume (mL)','Indication / reason withheld','Site','Administration time'])form.elements[name].value='';for(const name of ['Context','Status','Delivery','Dose units','Route'])form.elements[name].value='Not entered';capture();});updateMedicationEditor(form,entry);
  }
@@ -416,7 +420,12 @@ function wireRecordEditor(){
  if(recordErrors.has(entry.id))displayFieldIssues(form,recordErrors.get(entry.id));
 }
 function updateChoiceButtons(form){for(const button of form.querySelectorAll('[data-action="record-choice"]'))button.setAttribute('aria-pressed',String(form.elements.namedItem(button.dataset.field)?.value===button.dataset.value));for(const details of form.querySelectorAll('[data-counted-details]')){const count=[...details.querySelectorAll('[name]')].filter(el=>el.value&&!['Unknown','Not recorded','Not entered','Not assessed'].includes(el.value)).length;const el=details.querySelector('[data-populated-count]');if(el)el.textContent=count;}}
-function closeRecordEditor(){const id=state.activeRecordId;flushRecordDrafts();state.activeRecordId='';state.tab='Timeline';render();const row=[...document.querySelectorAll('[data-log-event]')].find(el=>el.dataset.logEvent===id);if(row){row.scrollIntoView({block:'center'});row.querySelector('button,summary')?.focus({preventScroll:true});}}
+function closeRecordEditor(){
+ const id=state.activeRecordId,target=state.procedureMedicationReturn?.recordId===id?state.procedureMedicationReturn:null;
+ if(target&&id&&!flushRecordDraft(id))return false;flushRecordDrafts();state.activeRecordId='';
+ if(target&&currentTreatmentWorksheet(target.worksheetId)){state.procedureMedicationReturn=null;openTreatmentSheet(target.worksheetId);return true;}
+ state.tab='Timeline';render();const row=[...document.querySelectorAll('[data-log-event]')].find(el=>el.dataset.logEvent===id);if(row){row.scrollIntoView({block:'center'});row.querySelector('button,summary')?.focus({preventScroll:true});}return true;
+}
 function openVitalAmendment(id){
  const event=effective().find(e=>e.id===id&&e.type==='Vitals');if(!event)return;
  if(vitalsEdit)state.eventDrafts[vitalsEdit.event.id]=vitalsEdit.draft;
@@ -430,7 +439,11 @@ function reassessRecord(id){
  state.flowDrafts['Clinical reassessment']={...draft,'Problem / intervention reviewed':draft['Problem / intervention reviewed']||timelineEventLabel(event)+' · recorded '+clock(event.t),'Linked records':links};
  navigateWorkspace('Reassessment','sheet-reassessment');autosave();
 }
-function contextReturnHTML(){const event=currentTreatmentWorksheet();return event&&state.tab!=='Management'?`<div class="context-return"><button type="button" data-action="open-treatment-sheet" data-kind="${esc(event.id)}">← Return to ${esc(event.data.Worksheet)} worksheet</button><small>Opened ${esc(clock(event.t))}</small></div>`:'';}
+function contextReturnHTML(){
+ const pending=state.pendingProcedureMedication,event=currentTreatmentWorksheet(pending?.worksheetId||state.activeTreatmentSheet);
+ if(!event||state.tab==='Management')return '';
+ return `<div id="procedure-medication-return" class="context-return procedure-med-return"><button type="button" data-action="open-treatment-sheet" data-kind="${esc(event.id)}">Return to ${esc(event.data.Worksheet)} worksheet</button>${pending?`<button type="button" class="primary" data-action="resume-procedure-medication">Continue ${esc(pending.name||'medication')}</button><small>Enter weight and select Measured or Estimated, then continue the selected medication.</small>`:`<small>Worksheet started ${esc(clock(event.t))}</small>`}</div>`;
+}
 function compactCPRHTML(c){return `<div class="compact-cpr" role="status"><strong>${c.active?'CPR active':'CPR paused'}</strong><span id="compact-cpr-time"></span><button type="button" data-tab="Interventions">Open resuscitation controls</button></div>`;}
 function wireMedicationEvents(root=document){root.querySelectorAll('[data-edit-med]').forEach(button=>button.onclick=()=>openMedicationEvent(button.dataset.editMed));}
 function openCause(index){if(!canRecord())return;const c=causes[index],prev=effective().filter(e=>e.type==='Reversible cause'&&e.data.Cause===c[1]).at(-1)?.data||{};showDialog(c[1],`<p class="notice">${esc(c[2])}</p><div class="form-grid">${[sel('Status',['Not assessed','Suspected','Supported','Less likely','Unresolved','Treated']),area('Supporting / conflicting evidence'),area('Investigation / corrective treatment'),area('Response / current status')].map(d=>inputField(d,prev[d.label])).join('')}</div>${common()}`,'Record cause update');$('#entry-form').onsubmit=e=>{e.preventDefault();try{const d=formData(),t=eventTime(d);complete('Reversible cause',{Cause:c[1],...d},t);}catch(err){fail(err);}};}
@@ -621,7 +634,7 @@ function captureTreatmentDraft(id,values){
 function openTreatmentSheet(id){
  const event=currentTreatmentWorksheet(id);if(!event)return false;
  if(state.tab==='Management'&&state.activeTreatmentSheet)worksheetPositions.set(state.activeTreatmentSheet,window.scrollY);
- flushTreatmentDrafts();state.activeTreatmentSheet=id;state.activeRecordId='';state.tab='Management';railSection='';render();
+ flushTreatmentDrafts();flushRecordDrafts();state.activeTreatmentSheet=id;state.activeRecordId='';state.tab='Management';railSection='';render();
  window.scrollTo(0,worksheetPositions.get(id)||0);const heading=$('.worksheet-head h1');if(heading){heading.setAttribute('tabindex','-1');heading.focus({preventScroll:true});}return event;
 }
 function startTreatmentSheet(kind,forceNew=false){
@@ -655,12 +668,39 @@ function wireTreatmentWorksheet(){
  const form=$('#treatment-worksheet-form');if(!form)return;const id=state.activeTreatmentSheet;
  const capture=()=>{captureTreatmentDraft(id,readTreatmentWorksheetForm(form));updateTreatmentWorksheetControls(form);};
  form.oninput=capture;form.onchange=capture;form.onsubmit=e=>{e.preventDefault();capture();flushTreatmentDraft(id);};
- form.addEventListener('focusout',()=>flushTreatmentDraft(id));updateWorksheetSaveState();
+ form.addEventListener('focusout',()=>flushTreatmentDraft(id));wireTreatmentChoiceControls(form);wireProcedureMedicationSearch(form);updateWorksheetSaveState();
 }
 function treatmentSheetHTML(){
- const event=currentTreatmentWorksheet();if(event)return treatmentWorksheetHTML({kind:event.data.Worksheet,event,data:{...event.data,...state.worksheetDrafts?.[event.id]},saveState:worksheetSaveState(event.id),clock,records:effective(),issues:worksheetErrors.get(event.id)?.issues||{}});
+ const event=currentTreatmentWorksheet();if(event){const data={...event.data,...state.worksheetDrafts?.[event.id]},records=effective(),patient=currentMedicationWeight();return treatmentWorksheetHTML({kind:event.data.Worksheet,event,data,saveState:worksheetSaveState(event.id),clock,records,issues:worksheetErrors.get(event.id)?.issues||{},medicationsHTML:procedureMedicationsHTML({kind:event.data.Worksheet,worksheetId:event.id,records,linkedIds:data['Linked records'],completed:data['Worksheet status']==='Completed',closed:!!state.end,clock,weight:patient.weight,basis:patient.basis,pendingName:state.pendingProcedureMedication?.worksheetId===event.id?state.pendingProcedureMedication.name:''})});}
  const legacy=['Airway & breathing','Vascular access / procedure','Management plan','Note'].filter(type=>Object.keys(state.flowDrafts?.[type]||{}).length);
  return treatmentHubHTML({worksheets:treatmentWorksheets(),clock,closed:!!state.end})+(legacy.length?'<section class="sheet-card legacy-treatment-drafts"><h2>Saved drafts from the previous layout</h2><p class="muted">These unfinished drafts are still available. Record each one when ready.</p>'+legacy.map(type=>flowEntryHTML(type,true)).join('')+'</section>':'');
+}
+function startProcedureMedication(name,worksheetId=state.activeTreatmentSheet){
+ if(!canRecord())return false;
+ const worksheet=currentTreatmentWorksheet(worksheetId);if(!worksheet||worksheet.data['Worksheet status']==='Completed'){toast('Reopen the treatment worksheet to add medications.');return false;}
+ procedureMedicationRecordSeed(name,worksheet.id);
+ const form=$('#treatment-worksheet-form');if(form?.dataset.worksheetId===worksheet.id)captureTreatmentDraft(worksheet.id,readTreatmentWorksheetForm(form));flushTreatmentDrafts();
+ const {weight,basis}=currentMedicationWeight();
+ if(!medicationWeightValid(weight,basis)){state.pendingProcedureMedication={worksheetId:worksheet.id,name};state.activeTreatmentSheet=worksheet.id;autosave();navigateWorkspace('Patient weight');toast('Enter weight and its basis, then continue '+(name||'the medication')+'.');$('#patient-weight-kg')?.focus();return false;}
+ const medication=recordMedicationCard(name,{worksheetId:worksheet.id});if(!medication)return false;
+ const latest=currentTreatmentWorksheet(worksheet.id),data={...latest.data,...state.worksheetDrafts?.[worksheet.id]};
+ captureTreatmentDraft(worksheet.id,{...data,'Linked records':[...new Set([...(data['Linked records']||[]),medication.id])]});flushTreatmentDraft(worksheet.id);
+ state.pendingProcedureMedication=null;state.procedureMedicationReturn={worksheetId:worksheet.id,recordId:medication.id};state.activeTreatmentSheet=worksheet.id;openRecord(medication.id);return medication;
+}
+function linkProcedureMedication(id,worksheetId=state.activeTreatmentSheet){
+ if(!canRecord())return false;
+ const worksheet=currentTreatmentWorksheet(worksheetId),medication=effective().find(record=>record.id===id&&record.type==='Medication');
+ if(!worksheet||!medication||worksheet.data['Worksheet status']==='Completed')return false;
+ const form=$('#treatment-worksheet-form'),data={...worksheet.data,...state.worksheetDrafts?.[worksheet.id],...(form?.dataset.worksheetId===worksheet.id?readTreatmentWorksheetForm(form):{})};
+ const links=toggleProcedureMedicationLink(data['Linked records'],id),selected=links.includes(id),recordLinks=[...new Set(medication.data['Linked records']||[])],nextRecordLinks=selected?[...new Set([...recordLinks,worksheet.id])]:recordLinks.filter(value=>value!==worksheet.id);
+ captureTreatmentDraft(worksheet.id,{...data,'Linked records':links});flushTreatmentDraft(worksheet.id);
+ if(JSON.stringify(recordLinks)!==JSON.stringify(nextRecordLinks))append('Correction',{'Original event':'Medication',Reason:'Treatment worksheet link updated','Recorder initials':state.run['Recorder initials']},Date.now(),{target:id,replacement:{...medication.data,'Linked records':nextRecordLinks},correctedTime:medication.t,voided:false},false);
+ if(state.eventDrafts?.[id]){const draft=state.eventDrafts[id],draftLinks=[...new Set(draft['Linked records']||medication.data['Linked records']||[])];state.eventDrafts[id]={...draft,'Linked records':selected?[...new Set([...draftLinks,worksheet.id])]:draftLinks.filter(value=>value!==worksheet.id)};}
+ autosave();render();return true;
+}
+function openProcedureMedication(id,worksheetId=state.activeTreatmentSheet){
+ const worksheet=currentTreatmentWorksheet(worksheetId),medication=effective().find(record=>record.id===id&&record.type==='Medication');if(!worksheet||!medication)return false;
+ state.procedureMedicationReturn={worksheetId:worksheet.id,recordId:id};state.activeTreatmentSheet=worksheet.id;openRecord(id);return true;
 }
 function assessmentNavigationHTML(active){
  const pages=[{id:'vitals',label:'Vitals'},...assessmentTools,{id:'reassessment',label:'Reassessment'},{id:'trends',label:'Trends'}];
@@ -896,6 +936,10 @@ function wireFlowActions(){
 }
 function handleWorkspaceAction(action,kind,button){
  const done=fn=>{try{const result=fn();if(result?.catch)result.catch(error=>toast(error.message));}catch(error){toast(error.message);}return true;};
+ if(action==='add-procedure-medication')return done(()=>startProcedureMedication(kind,button?.dataset.worksheetId));
+ if(action==='resume-procedure-medication')return done(()=>{const pending=state.pendingProcedureMedication;if(pending)startProcedureMedication(pending.name,pending.worksheetId);});
+ if(action==='link-procedure-medication')return done(()=>linkProcedureMedication(kind,button?.dataset.worksheetId));
+ if(action==='edit-procedure-medication')return done(()=>openProcedureMedication(kind,button?.dataset.worksheetId));
  if(action==='assessment-page')return done(()=>openAssessmentPage(kind));
  if(action==='new-assessment')return done(()=>openAssessmentPage(kind,{fresh:true}));
  if(action==='edit-event'||action==='open-linked-record')return done(()=>openRecord(kind));
@@ -953,6 +997,7 @@ function recordSelectedFindings(seed){
 }
 function refreshTouchChrome(){
  const ctx=$('#flow-context'),overview=$('#record-overview-content'),pending=$('#record-pending-content');
+ const returnPanel=$('#procedure-medication-return');if(returnPanel)returnPanel.outerHTML=contextReturnHTML();
  if(overview)overview.innerHTML=encounterOverviewHTML(state,effective(),clock);if(pending)pending.innerHTML=pendingRecordsHTML();
  if(ctx)ctx.innerHTML=compactContextHTML(state,{offlineReady,saveMessage,showResus:isResuscitationWorkspace(state.tab,{active:false,paused:null})});
 
@@ -1022,7 +1067,7 @@ window.matchMedia?.('(prefers-color-scheme: dark)')?.addEventListener?.('change'
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){flushTreatmentDrafts();flushRecordDrafts();autosave();}if(document.visibilityState==='visible'){tick();if(state.start&&!state.end)requestWake();}});
 window.addEventListener('pageshow',e=>{if(e.persisted){tick();storageStatus();}});
 $('#app').innerHTML='<p class="notice">Opening saved run…</p>';initializeSession();setInterval(tick,250);
-async function checkOfflineAssets(){try{const cache=await caches.open('resus-shell-v47');const required=['./icd10-picker.mjs','./icd10-picker.css','./icd10-search.mjs','./data/icd10/manifest.json',...Array.from({length:19},(_,i)=>'./data/icd10/codes-'+String(i+1).padStart(2,'0')+'.json'),'./index.html','./app.mjs','./workstation.mjs','./workstation.css','./touch-flow.mjs','./touch-flow.css','./sheet-flow.css','./ux-theme.css','./treatment-sheet.mjs','./assessment-tools.mjs','./medication-entry.mjs','./record-editor.mjs','./encounter-workflow.mjs','./timeline-ui.mjs','./dictation.mjs','./reference-bundle.mjs',...Array.from({length:16},(_,i)=>'./reference-pack/part-'+String(i+1).padStart(2,'0')+'.json')];offlineReady=(await Promise.all(required.map(p=>cache.match(new URL(p,location.href))))).every(Boolean);const status=$('#offline-status');if(status)status.textContent=offlineReady?'Offline ready':'Preparing offline access…';}catch{const status=$('#offline-status');if(status)status.textContent='Offline setup unavailable · keep connected';}}
+async function checkOfflineAssets(){try{const cache=await caches.open('resus-shell-v48');const required=['./icd10-picker.mjs','./icd10-picker.css','./icd10-search.mjs','./data/icd10/manifest.json',...Array.from({length:19},(_,i)=>'./data/icd10/codes-'+String(i+1).padStart(2,'0')+'.json'),'./index.html','./app.mjs','./workstation.mjs','./workstation.css','./touch-flow.mjs','./touch-flow.css','./sheet-flow.css','./ux-theme.css','./treatment-sheet.mjs','./assessment-tools.mjs','./medication-entry.mjs','./record-editor.mjs','./encounter-workflow.mjs','./timeline-ui.mjs','./dictation.mjs','./reference-bundle.mjs',...Array.from({length:16},(_,i)=>'./reference-pack/part-'+String(i+1).padStart(2,'0')+'.json')];offlineReady=(await Promise.all(required.map(p=>cache.match(new URL(p,location.href))))).every(Boolean);const status=$('#offline-status');if(status)status.textContent=offlineReady?'Offline ready':'Preparing offline access…';}catch{const status=$('#offline-status');if(status)status.textContent='Offline setup unavailable · keep connected';}}
 if('serviceWorker'in navigator){
  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(async registration=>{if(registration.waiting)showUpdateReady(registration.waiting);registration.addEventListener('updatefound',()=>{const worker=registration.installing;worker?.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)showUpdateReady(registration.waiting||worker);});});await navigator.serviceWorker.ready;await checkOfflineAssets();}).catch(()=>{const status=$('#offline-status');if(status)status.textContent='Offline setup failed · keep connected';});
  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(applyingUpdate){location.reload();return;}checkOfflineAssets();});
