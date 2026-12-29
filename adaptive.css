@@ -1,0 +1,147 @@
+/* Size the sheet inside the system insets and tool rail. Both can change on a fold. */
+:root{
+ --safe-left:env(safe-area-inset-left,0px);
+ --safe-right:env(safe-area-inset-right,0px);
+ --safe-top:env(safe-area-inset-top,0px);
+ --safe-bottom:env(safe-area-inset-bottom,0px);
+ --usable-width:calc(100vw - var(--safe-left) - var(--safe-right));
+ --usable-height:calc(100dvh - var(--safe-top) - var(--safe-bottom));
+}
+#flow-context{container:encounter / inline-size}
+#tab-content{container:sheet / inline-size}
+
+/* One direct action per row. Leave room for the theme control on short screens. */
+nav.flow-dock.flow-rail.direct-rail{
+ top:var(--safe-top);right:var(--safe-right);bottom:var(--safe-bottom);
+ width:var(--sheet-rail-width);height:auto;max-height:none;
+ margin:0;padding:5px 4px;gap:3px;scrollbar-width:none;
+}
+nav.direct-rail button.rail-tool,nav.direct-rail button.rail-theme{
+ flex:1 1 72px;min-height:48px;max-height:80px;gap:4px;padding:3px 1px;
+}
+nav.direct-rail .rail-label,nav.direct-rail .rail-short{white-space:nowrap;overflow-wrap:normal}
+nav.direct-rail .rail-short,.sheet-jumps .jump-short{display:none}
+@media(max-width:700px){
+ :root{--sheet-rail-width:68px}
+ nav.flow-dock.flow-rail.direct-rail{padding-inline:3px}
+ nav.direct-rail button.rail-tool,nav.direct-rail button.rail-theme{font-size:11px}
+ nav.direct-rail .rail-label:has(+.rail-short){display:none}
+ nav.direct-rail .rail-short{display:block}
+}
+@media(max-height:550px){
+ nav.flow-dock.flow-rail.direct-rail{gap:2px;padding-block:3px}
+ nav.direct-rail button.rail-tool,nav.direct-rail button.rail-theme{gap:2px;min-height:44px;padding-block:1px}
+ nav.direct-rail .rail-icon svg{width:21px;height:21px}
+}
+
+/* Keep the encounter, performer and guide together. Mode, weight and save warnings stay visible. */
+.flow-context .flow-actor{overflow-wrap:anywhere;max-width:100%}
+.flow-context .flow-save{overflow-wrap:anywhere}
+@container encounter (max-width:680px){
+ .flow-context{gap:5px;padding:6px 8px}
+ .flow-context button.cc-open span{display:none}
+ .flow-context .flow-save{display:flex;flex:1 0 100%;flex-direction:row;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;margin:0;font-size:11px}
+}
+@container encounter (max-width:440px){
+ .flow-context{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) auto;grid-template-areas:"run team guide" "mode status status";gap:5px}
+ .flow-context button:is(.flow-encounter,.flow-actor,.cc-open){padding:5px 3px;font-size:13px;min-width:0;min-height:44px;max-width:none}
+ .flow-context .flow-encounter{grid-area:run}
+ .flow-context .flow-actor{grid-area:team}
+ .flow-context button.cc-open{grid-area:guide;padding-inline:8px;justify-content:center}
+ .flow-context .mode-chip{grid-area:mode;justify-self:start;max-width:100%;white-space:normal;font-size:12px;line-height:1.25;padding:4px 7px;text-align:center}
+ .flow-context .flow-save{grid-area:status;flex-direction:column;align-items:flex-end;text-align:right;gap:1px;line-height:1.25}
+}
+@container encounter (max-width:300px){
+ .flow-context button.cc-open svg{display:none}
+ .flow-context button:is(.flow-encounter,.flow-actor,.cc-open){font-size:12px}
+ .flow-context button.cc-open{padding-inline:5px}
+}
+
+/* Balanced section grids keep shortcuts visible without a second row for Export alone. */
+.flow-workspace .sheet-jumps{
+ display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;
+ padding:0;margin:0 0 12px;border:0;overflow:visible;
+}
+.flow-workspace nav.sheet-jumps{grid-template-columns:1fr .92fr 1.12fr 1fr 1.18fr 1.12fr .85fr .78fr}
+.flow-workspace .sheet-jumps a{padding:5px 2px;min-height:44px;min-width:0;font-size:13px;line-height:1.2}
+.flow-workspace .sheet-jumps a[aria-current]{background:var(--ui-selected);border-color:var(--ui-accent);box-shadow:inset 0 -3px var(--ui-accent)}
+@container sheet (max-width:690px){
+ .flow-workspace nav.sheet-jumps{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@container sheet (max-width:610px){
+ .flow-workspace div.sheet-jumps{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr)}
+}
+@container sheet (max-width:470px){
+ .flow-workspace :is(.form-grid,.sheet-fields,.worksheet-field-grid){grid-template-columns:minmax(0,1fr)}
+ .flow-workspace :is(.field,.worksheet-field).wide{grid-column:1/-1}
+ .flow-workspace .sheet-heading{gap:6px;margin-bottom:9px;align-items:center}
+ .flow-workspace .sheet-heading h1{font-size:21px}
+ .flow-workspace .sheet-heading p{font-size:13px;line-height:1.35;margin-top:2px}
+ .flow-workspace .sheet-heading button[data-tab="Timeline"]{padding:6px 9px;min-height:44px}
+ .flow-workspace .sheet-jumps{gap:4px;margin-bottom:10px}
+ .flow-workspace .sheet-jumps a{font-size:12px}
+ .sheet-jumps .jump-full{display:none}
+ .sheet-jumps .jump-short{display:inline}
+ .flow-workspace .diff-summary{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:7px 10px 10px;gap:4px 6px;margin:0 0 10px}
+ .diff-summary>div{display:contents}
+ .diff-summary strong{font-size:14px;line-height:1.25}
+ .diff-summary p,.diff-summary .diff-summary-draft{grid-column:1/-1;margin:0;font-size:13px;line-height:1.4}
+ .diff-summary button{grid-row:1;grid-column:2;max-width:none;padding:5px 8px;font-size:12px}
+}
+@container sheet (max-width:320px){
+ .flow-workspace nav.sheet-jumps a{font-size:11.5px}
+ .flow-workspace .sheet-heading:has(+nav.sheet-jumps) h1{font-size:19px}
+}
+@container sheet (max-width:275px){
+ .flow-workspace :is(div,nav).sheet-jumps{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .flow-workspace .diff-summary{grid-template-columns:minmax(0,1fr)}
+ .diff-summary button{grid-area:auto}
+}
+
+/* Center dialogs in the usable viewport, including landscape and unfolded phones. */
+#county-guide,#dialog,#dialog:not(.erase-dialog){
+ inset:var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+ margin:auto;max-width:var(--usable-width);max-height:var(--usable-height);
+}
+#county-guide{padding:0}
+#dialog,#dialog:not(.erase-dialog){max-width:calc(var(--usable-width) - 16px);max-height:calc(var(--usable-height) - 16px)}
+#flow-sheet.flow-sheet{
+ top:var(--safe-top);bottom:var(--safe-bottom);padding-bottom:0;
+ max-width:calc(var(--usable-width) - var(--sheet-rail-width));max-height:var(--usable-height);
+}
+#toast{left:calc(var(--safe-left) + (var(--usable-width) - var(--sheet-rail-width)) / 2);max-width:calc(var(--usable-width) - var(--sheet-rail-width) - 20px)}
+
+/* Keep the selected weight basis readable alongside kg, and stack only if both won't fit. */
+#tab-content .medication-library .med-weight-setup #patient-weight-basis{min-width:0;font-size:16px;padding-inline:8px}
+@container sheet (max-width:400px){
+ #tab-content .medication-library .med-weight-setup #patient-weight-form{grid-template-columns:minmax(75px,.7fr) minmax(142px,1fr)}
+}
+@container sheet (max-width:270px){
+ #tab-content .medication-library .med-weight-setup #patient-weight-form{grid-template-columns:minmax(0,1fr)}
+ #patient-weight-form>label,#patient-weight-form>select,#patient-weight-form #patient-weight-status{grid-column:1;grid-row:auto}
+ #patient-weight-form #patient-weight-kg{grid-area:2/1}
+}
+.flow-workspace .cw-panel-head{flex-wrap:wrap}
+.flow-workspace .cw-panel-head .cw-quiet{min-height:44px}
+.flow-workspace .medication-library .weight-preview>.notice,.timeline-main .log-content .empty,.flow-sheet .team-strip>span{color:var(--ui-muted)}
+.flow-workspace .medication-library .weight-preview>.notice{font-size:13px;line-height:1.4}
+@container sheet (max-width:540px){
+ .cw-two{grid-template-columns:minmax(0,1fr)}
+ .flow-workspace .operations-category-jumps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ .operations-category-jumps a{padding:6px 4px;white-space:normal;text-align:center}
+ .operations-category-jumps a:first-child{grid-column:1/-1}
+}
+
+/* Hold draft information and the submit action side by side without obscuring a field
+   while typing. Keep the original DOM, label associations and tab order on rotation. */
+@container sheet (max-width:470px){
+ #vitals-form .sheet-save,#med-entry-form .sheet-save{display:grid;grid-template-columns:minmax(0,1fr) 40%;padding:6px;gap:6px}
+ #vitals-form .sheet-save>div{gap:1px}
+ #vitals-form .sheet-save :is(small,span){font-size:12px;line-height:1.25}
+ #vitals-form .sheet-save button,#med-entry-form .sheet-save button{padding:7px 4px;font-size:14px}
+ .flow-workspace form:has(:is(input,textarea,select):focus) :is(.sheet-save,.worksheet-footer,.worksheet-actions,[data-ass-save-bar]){position:static}
+}
+@container sheet (min-width:280px) and (max-width:470px){
+ #vitals-form .vital-block .sheet-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 8px}
+ #vitals-form .vital-block .field:not(:has(input[data-number])){grid-column:1/-1}
+}

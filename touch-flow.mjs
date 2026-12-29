@@ -240,11 +240,13 @@ const icons={
 function icon(name){return '<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[name]+'</svg>';}
 export function touchDockHTML(tab,expanded='',section='',theme='light'){
  const active=dockGroup(sheetDestination(tab,section).tab),dark=theme==='dark';
+ const compact={Assessment:'Assess',Procedures:'Procs',Operations:'Ops'};
+ const labelHTML=(label,short)=>'<span class="rail-label">'+esc(label)+'</span>'+(short?'<span class="rail-short" aria-hidden="true">'+esc(short)+'</span>':'');
  // Keep the legacy rail class for scroll/refresh hooks; destinations are direct.
  return '<nav class="flow-dock flow-rail nested-rail direct-rail" aria-label="Clinical tools">'+railGroups.map(g=>{
   const selected=g.id===active;
-  return '<button type="button" data-tab="'+esc(g.tab)+'" data-tool="'+g.tool+'" class="rail-tool '+(selected?'flow-active':'')+'" '+(selected?'aria-current="page" ':'')+'><span class="rail-icon">'+icon(g.id)+'</span><span class="rail-label">'+esc(g.label)+'</span></button>';
- }).join('')+'<button type="button" class="rail-theme" data-action="toggle-theme" aria-pressed="'+dark+'" aria-label="Switch to '+(dark?'light':'night')+' mode"><span class="rail-icon">'+icon(dark?'Sun':'Moon')+'</span><span class="rail-label">'+(dark?'Light mode':'Night mode')+'</span></button></nav>';
+  return '<button type="button" data-tab="'+esc(g.tab)+'" data-tool="'+g.tool+'" class="rail-tool '+(selected?'flow-active':'')+'" aria-label="'+esc(g.label)+'" '+(selected?'aria-current="page" ':'')+'><span class="rail-icon">'+icon(g.id)+'</span>'+labelHTML(g.label,compact[g.label])+'</button>';
+ }).join('')+'<button type="button" class="rail-theme" data-action="toggle-theme" aria-pressed="'+dark+'" aria-label="Switch to '+(dark?'light':'night')+' mode"><span class="rail-icon">'+icon(dark?'Sun':'Moon')+'</span>'+labelHTML(dark?'Light mode':'Night mode',dark?'Light':'Night')+'</button></nav>';
 }
 export function compactVitalsHTML(events,clock){
  const s=vitalSnapshot(events),find=key=>s.metrics.find(m=>m.label===key)||{value:'',unit:''},bp=[find('SBP').value,find('DBP').value];

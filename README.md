@@ -2,6 +2,12 @@
 
 Tablet-first clinical encounter assessment, reasoning, management, reassessment and documentation. The original resuscitation controls are retained as a dedicated workspace, not the default. The app remains static and local-first, with an autosaved active encounter, recoverable local archives, editable JSON backups, and client-generated PDFs. Clinical data stays out of the service-worker cache.
 
+## Phone layout · v56
+
+Workup and Record shortcuts adapt to the space available beside the right rail. On narrow screens, **Assess**, **Procs** and **Ops** open Assessment, Procedures and Operations. The SNHD guide, weight and save status stay in the encounter header. Folding or resizing the screen does not reload the worksheet.
+
+For the optional responsive layout check, run `node scripts/test-layout.mjs` with Playwright and its WebKit browser installed. It uses a local server, fresh browser contexts and a synthetic draft. The 466 × 678 and 951 × 669 tests reserve 84 CSS pixels on the right to simulate the system strip. Confirm the layout and keyboard on the physical device before field use.
+
 ## Clark County field guide · December 29, 2026
 
 Open **SNHD guide** from the encounter header, or go directly to [the field guide](https://bankschrissy.github.io/resus-record/#snhd). Closing it returns to your current worksheet. A running or paused CPR cycle stays visible above the guide. The eight existing workstation tools and saved encounter format are unchanged. On an older installation, use **Save drafts & update** while online. Wait for **Offline ready** before relying on the downloaded app shell.
@@ -18,7 +24,7 @@ Open **SNHD guide** from the encounter header, or go directly to [the field guid
 - Favorites, provider preference and credentials are stored locally outside encounter backups. Optional access notes use a different random salt and IV per save, Web Crypto PBKDF2-HMAC-SHA-256 with 600,000 iterations and AES-256-GCM bound to the facility. Supply a strong, unique passphrase. No default codes, sync or passphrase recovery. Only use approved devices, information and storage practices. The app shares a browser origin with other sites on the same Pages host. Do not store patient identifiers or secrets your agency prohibits. Removing browser data or using the full reset erases local guide data including the imported manual.
 - Location credits include [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), GeoNames via Mapcarta and per-site sources in the directory. Maps, lists and protocols are dated snapshots. No live transport feed or automatic policy synchronization is connected.
 
-This is an independent evaluation build. Clinical and operational validation remain outstanding. Check the current authorized source and medical direction before acting on any reference. Run **node --test tests/*.test.mjs** to exercise the automated checks. Shell v55 includes the index, directory, map, dose and field tools, with no clinical records or private notes in the static cache.
+This is an independent evaluation build. Clinical and operational validation remain outstanding. Check the current authorized source and medical direction before acting on any reference. Run **node --test tests/*.test.mjs** to exercise the automated checks. Shell v56 includes the index, directory, map, dose and field tools, with no clinical records or private notes in the static cache.
 
 ## Live findings and differential update (December 1, 2026)
 
