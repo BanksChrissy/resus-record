@@ -19,8 +19,110 @@ const server=createServer(async(req,res)=>{
  }catch{res.writeHead(404).end();}
 });
 
+// Run inside the page. Resolve transparent caption/summary backgrounds against
+// their parents, so a light panel under inherited night text is caught too.
+function inspectWorkup(){
+ const errors=[],dark=document.documentElement.dataset.theme==='dark';
+ const canvas=document.createElement('canvas');
+ canvas.width=canvas.height=1;
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});
+ function paint(color){ctx.fillStyle=color;ctx.fillRect(0,0,1,1);}
+ function luminance(){
+  const [r,g,b]=Array.from(ctx.getImageData(0,0,1,1).data,n=>{
+   const c=n/255;
+   return c<=.04045?c/12.92:((c+.055)/1.055)**2.4;
+  });
+  return .2126*r+.7152*g+.0722*b;
+ }
+ function checkSurface(selector,count){
+  const elements=document.querySelectorAll(selector);
+  if(elements.length!==count)errors.push(selector+' count '+elements.length);
+  for(const el of elements){
+   if(!el.getClientRects().length)errors.push(selector+' hidden');
+   const layers=[];
+   for(let node=el;node;node=node.parentElement)layers.unshift(getComputedStyle(node).backgroundColor);
+   paint('white');layers.forEach(paint);
+   const bg=luminance();
+   if(dark&&bg>.25)errors.push(selector+' light surface in dark mode');
+   const style=getComputedStyle(el);
+   paint(el instanceof SVGElement?style.fill:style.color);
+   const fg=luminance(),ratio=(Math.max(bg,fg)+.05)/(Math.min(bg,fg)+.05);
+   if(ratio<4.5)errors.push(selector+' contrast '+ratio.toFixed(2));
+  }
+ }
+ checkSurface('.body-map p',2);
+ checkSurface('.body-map svg text',2);
+ checkSurface('.body-view button',2);
+ checkSurface('.diag-tabs button',4);
+ checkSurface('.ass-other-branches > summary',1);
+ checkSurface('.ass-empty',1);
+ checkSurface('.ass-save-more > summary',1);
+ const empty=document.querySelector('.ass-empty'),bar=document.querySelector('.ass-save-bar');
+ if(empty&&bar&&empty.getBoundingClientRect().bottom>bar.getBoundingClientRect().top+1)
+  errors.push('Save bar obscures the empty exam');
+ // Multiple words may wrap, but individual words like Pathways must stay intact.
+ for(const el of document.querySelectorAll('.diag-tabs button,.ass-quick-branches button,.ass-save-actions > button,.ass-save-more > summary')){
+  const box=el.getBoundingClientRect();
+  if(!box.width)continue;
+  const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),range=document.createRange();
+  while(walker.nextNode()){
+   const node=walker.currentNode;
+   for(const match of node.data.matchAll(/\S+/g)){
+    range.setStart(node,match.index);
+    range.setEnd(node,match.index+match[0].length);
+    const rects=[...range.getClientRects()].filter(r=>r.width>0);
+    if(rects.some(r=>Math.abs(r.top-rects[0].top)>3||r.left<box.left-1||r.right>box.right+1))
+     errors.push('Split or clipped word '+match[0]);
+   }
+  }
+ }
+ return errors;
+}
+
+async function checkWorkup(page,id){
+ const jump=async selector=>page.locator(selector).evaluate(el=>el.scrollIntoView({block:'start'}));
+ for(const theme of ['light','dark']){
+  if(await page.locator('html').getAttribute('data-theme')!==theme)await page.locator('.direct-rail .rail-theme').click();
+  await page.locator('html[data-theme="'+theme+'"]').waitFor();
+  await jump('#sheet-exam');
+  assert.deepEqual(await page.evaluate(inspectWorkup),[],id+' '+theme+' workup');
+  await jump('.body-map');
+  const switcher=await page.locator('.body-view').boundingBox();
+  const picker=await page.locator('.ws-sections').boundingBox();
+  assert.ok(switcher&&picker&&switcher.y>=picker.y+picker.height-1,id+' body view controls under section picker');
+  const caption=await page.locator('.body-map > p').first().boundingBox();
+  assert.ok(caption&&caption.y>=switcher.y+switcher.height,id+' body map caption clear of side controls');
+  const beforeFlip=await page.evaluate(()=>scrollY);
+  for(const view of ['Posterior','Anterior']){
+   const control=page.locator('[data-body-view="'+view+'"]');
+   await control.click();
+   assert.equal(await control.getAttribute('aria-pressed'),'true',id+' '+view);
+   assert.ok(Math.abs(await page.evaluate(()=>scrollY)-beforeFlip)<2,id+' keep map still while flipping');
+   const sides=await page.locator('.body-map svg text').allTextContents();
+   assert.deepEqual(sides,view==='Anterior'?['R','L']:['L','R'],id+' '+view+' orientation');
+  }
+ }
+ // Exercise an enabled save button without actually recording the finding.
+ await jump('#sheet-exam');
+ await page.locator('[data-ass-shortcut="chest"]').click();
+ await page.locator('[data-ass-value="absent"]').first().click();
+ await page.locator('[data-ass-save]').click({trial:true});
+ await page.locator('.ass-save-more > summary').click();
+ await page.waitForFunction(()=>{
+  const box=document.querySelector('[data-ass-document]').getBoundingClientRect();
+  return box.height>=44&&box.y>=53&&box.bottom<=innerHeight;
+ });
+ await page.locator('.ass-save-more > summary').click();
+ const references=page.locator('[data-ass-reference-toggle]');
+ if(await references.isVisible()){
+  await references.click();
+  await page.locator('[data-ass-reference-close]').click();
+  assert.equal(await references.getAttribute('aria-expanded'),'false',id+' closed reader');
+ }
+}
+
 async function check(browser,width,height,inset){
- const context=await browser.newContext({viewport:{width,height},serviceWorkers:'block'});
+ const context=await browser.newContext({viewport:{width,height},serviceWorkers:'block',reducedMotion:'reduce'});
  const page=await context.newPage();
  const id=width+'×'+height+' inset '+inset;
  page.setDefaultTimeout(8000);
@@ -100,6 +202,7 @@ async function check(browser,width,height,inset){
  await inside(close,1);
  await page.locator(close).click();
  await tool('workup');
+ await checkWorkup(page,id);
  await page.locator('[data-flow-choice="Airway"][data-flow-value="Obstructed"]').click();
  assert.equal(await page.locator('.ws-progress').innerText(),'1 of 5 entered',id+' survey meter');
  const draft=page.locator('#sheet-history [name="Presenting concern"]');

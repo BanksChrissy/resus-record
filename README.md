@@ -2,7 +2,11 @@
 
 Tablet-first clinical encounter assessment, reasoning, management, reassessment and documentation. The original resuscitation controls are retained as a dedicated workspace, not the default. The app remains static and local-first, with an autosaved active encounter, recoverable local archives, editable JSON backups, and client-generated PDFs. Clinical data stays out of the service-worker cache.
 
-## Workstation interface · v57
+## Workstation interface · v58
+
+**Workup** uses the selected theme throughout the focused exam, reference reader and physical assessment. The action bar stays below an empty exam. When you select a presentation, the controls stay within reach on taller screens. After recording, the time replaces the draft count. **Record repeat** still requires confirmation.
+
+**Front** and **Back** switch the map in place. R and L are the patient's sides. Purple regions and checked rows indicate a finding recorded for the displayed view. Unmarked regions have no entry for that view.
 
 The empty Timeline opens six charting shortcuts. Starting from a shortcut opens a worksheet without logging an event. On small screens, Assessment keeps Findings and Vitals visible and groups scores, reassessment and trends under **All tools**. Medications keeps search and open references in place during weight edits. A pending weight change is labeled with the weight still in use.
 
@@ -30,7 +34,7 @@ Open **SNHD guide** from the encounter header, or go directly to [the field guid
 - Favorites, provider preference and credentials are stored locally outside encounter backups. Optional access notes use a different random salt and IV per save, Web Crypto PBKDF2-HMAC-SHA-256 with 600,000 iterations and AES-256-GCM bound to the facility. Supply a strong, unique passphrase. No default codes, sync or passphrase recovery. Only use approved devices, information and storage practices. The app shares a browser origin with other sites on the same Pages host. Do not store patient identifiers or secrets your agency prohibits. Removing browser data or using the full reset erases local guide data including the imported manual.
 - Location credits include [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), GeoNames via Mapcarta and per-site sources in the directory. Maps, lists and protocols are dated snapshots. No live transport feed or automatic policy synchronization is connected.
 
-This is an independent evaluation build. Clinical and operational validation remain outstanding. Check the current authorized source and medical direction before acting on any reference. Run **node --test tests/*.test.mjs** to exercise the automated checks. Shell v56 includes the index, directory, map, dose and field tools, with no clinical records or private notes in the static cache.
+This is an independent evaluation build. Clinical and operational validation remain outstanding. Check the current authorized source and medical direction before acting on any reference. Run **node --test tests/*.test.mjs** to exercise the automated checks. The offline shell includes the index, directory, map, dose and field tools, with no clinical records or private notes in the static cache.
 
 ## Live findings and differential update (December 1, 2026)
 

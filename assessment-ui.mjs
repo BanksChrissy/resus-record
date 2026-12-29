@@ -89,7 +89,7 @@ function findingsHTML(g,state,seen){
 }
 function activeFindingsHTML(state){
  const seen=new Set();
- return state.gates.length?state.gates.map(id=>findingsHTML(byGate.get(id),state,seen)).join(''):'<div class="ass-empty">Choose a presenting problem. Relevant examination findings appear here immediately.</div>';
+ return state.gates.length?state.gates.map(id=>findingsHTML(byGate.get(id),state,seen)).join(''):'<div class="ass-empty">Select a presenting problem above to see the findings you can record.</div>';
 }
 function branchGroupsHTML(state,pathway){
  const context=contextualGroups(pathway);
@@ -100,14 +100,23 @@ function branchGroupsHTML(state,pathway){
 }
 function saveBarHTML(state){
  const n=activeObservationCount(state.gates,state.findings,gates),sig=observationSignature(state.gates,state.findings,gates),saved=!!state.recordedAt&&state.recordedSignature===sig;
- const stamp=saved?'Recorded '+new Date(state.recordedAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):n+' selected observation'+(n===1?'':'s')+' · draft';
- return '<div class="ass-save-bar"><div><strong data-ass-save-status>'+esc(stamp)+'</strong><small>— = not assessed. Only explicit findings are recorded.</small></div><div class="ass-save-actions"><button type="button" data-ass-reference-toggle aria-expanded="'+state.referenceOpen+'">References ('+relatedReferences(state).length+')</button><button type="button" class="primary" data-ass-save '+(!n||saved?'disabled':'')+'>'+ (saved?'Recorded ✓':'Record findings')+'</button>'+(saved?'<button type="button" data-ass-repeat>Record repeat</button>':'')+'<details class="ass-save-more"><summary>More</summary><button type="button" data-ass-document '+(!state.gates.length?'disabled':'')+'>Review / document assessment</button><button type="button" data-ass-reset>Clear assessment draft</button></details></div></div>';
+ const count=relatedReferences(state).length;
+ const stamp=saved?'Findings recorded · '+new Date(state.recordedAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):n?n+' selected · draft':'No findings selected';
+ return `<div class="ass-save-bar" data-progress="${saved?'recorded':n?'draft':'empty'}">
+  <strong data-ass-save-status role="status">${esc(stamp)}</strong>
+  <div class="ass-save-actions">
+   <button type="button" data-ass-reference-toggle aria-label="References (${count})" aria-expanded="${state.referenceOpen}"><span class="ref-full">References</span><span class="ref-short">Refs</span> (${count})</button>
+   <button type="button" class="primary" data-ass-save ${!n||saved?'disabled':''}>${saved?'Recorded ✓':'Record findings'}</button>
+   ${saved?'<button type="button" data-ass-repeat>Record repeat</button>':''}
+   <details class="ass-save-more"><summary>More</summary><div class="ass-extra-actions"><button type="button" data-ass-document ${!state.gates.length?'disabled':''}>Review / document assessment</button><button type="button" data-ass-reset>Clear assessment draft</button></div></details>
+  </div>
+ </div>`;
 }
 function packPanelHTML(){
  return '<details class="ass-source ass-pack"><summary>Reference sources · '+esc(pack?('219 chapters · '+packOrigin+' · '+pack.version):packError?'Reference unavailable':'Loading library…')+'</summary><p class="diag-small">Bundled offline educational material. The July 2026 SNHD baseline is not independently audited against subsequent changes. Verify current authorized protocols. Original PDF diagrams and table formatting are not preserved.</p>'+(!pack?'<button type="button" data-ass-retry>Retry built-in reference</button>':'')+'<label>Optional reference override JSON <input type="file" accept=".json,application/json" data-ass-pack></label>'+(packOrigin==='local override'?'<button type="button" data-ass-remove>Restore built-in reference</button>':'')+'<p role="status" data-ass-status>'+esc(packError||(pack?(memoryOnly?'Override in memory only.':'Reference loaded.'):'Loading bundled reference.'))+'</p></details>';
 }
 function renderInner(state,{pathway}){
- return '<div class="ass-layout ass-touch-layout"><section class="ass-clinical-pane"><div class="ass-entry-head"><h3>Presenting problem</h3><small>Choose one or several.</small></div><div data-ass-quick>'+quickBranchesHTML(state)+'</div><div data-ass-branches>'+branchGroupsHTML(state,pathway)+'</div><div class="ass-findings-title"><h3>Focused examination</h3><small>Tap the observation state.</small></div><div data-ass-active-findings>'+activeFindingsHTML(state)+'</div><div data-ass-save-bar>'+saveBarHTML(state)+'</div></section><aside class="ass-reference-pane" data-ass-reference-panel data-reference-open="'+state.referenceOpen+'" aria-label="Clinical reference"><div class="ass-reference-head"><h3>Clinical reference</h3><button type="button" data-ass-reference-close aria-label="Close clinical reference">Close</button></div><p class="ass-warning">Educational reference only. Findings do not establish or exclude disease. Do not delay indicated care; verify current protocols.</p><details class="ass-library" '+(state.query?'open':'')+'><summary>Search 219 topics</summary><label><span class="diag-visually-hidden">Search clinical reference</span><input data-ass-query type="search" value="'+esc(state.query)+'" placeholder="Condition, mechanism, term…" autocomplete="off"></label><label><input type="checkbox" data-ass-full '+(state.fullText?'checked':'')+'> Include full chapter text</label><div data-ass-library-results>'+libraryResults(state)+'</div></details><section class="ass-reader" data-ass-reader '+(state.chapter?'':'hidden')+'>'+readerHTML(state)+'</section><div data-ass-related>'+relatedHTML(state)+'</div><div data-ass-sources>'+sourceList(state)+packPanelHTML()+'</div></aside></div>';
+ return '<div class="ass-layout ass-touch-layout"><section class="ass-clinical-pane"><div class="ass-entry-head"><h3>Presenting problem</h3><small>Select one or more</small></div><div data-ass-quick>'+quickBranchesHTML(state)+'</div><div data-ass-branches>'+branchGroupsHTML(state,pathway)+'</div><div class="ass-findings-title"><h3>Exam findings</h3><small>— = not assessed. Only explicit findings are recorded.</small></div><div data-ass-active-findings>'+activeFindingsHTML(state)+'</div><div data-ass-save-bar>'+saveBarHTML(state)+'</div></section><aside class="ass-reference-pane" data-ass-reference-panel data-reference-open="'+state.referenceOpen+'" aria-label="Clinical reference"><div class="ass-reference-head"><h3>Clinical reference</h3><button type="button" data-ass-reference-close aria-label="Close clinical reference">Close</button></div><p class="ass-warning">Educational reference only. Findings do not establish or exclude disease. Do not delay indicated care; verify current protocols.</p><details class="ass-library" '+(state.query?'open':'')+'><summary>Search 219 topics</summary><label><span class="diag-visually-hidden">Search clinical reference</span><input data-ass-query type="search" value="'+esc(state.query)+'" placeholder="Condition, mechanism, term…" autocomplete="off"></label><label><input type="checkbox" data-ass-full '+(state.fullText?'checked':'')+'> Include full chapter text</label><div data-ass-library-results>'+libraryResults(state)+'</div></details><section class="ass-reader" data-ass-reader '+(state.chapter?'':'hidden')+'>'+readerHTML(state)+'</section><div data-ass-related>'+relatedHTML(state)+'</div><div data-ass-sources>'+sourceList(state)+packPanelHTML()+'</div></aside></div>';
 }
 export function assessmentHTML(state={},context={}){
  return '<section class="integrated-assessment" data-ass-root>'+renderInner(normalizeAssessment(state),context)+'</section>';
@@ -167,6 +176,18 @@ export function wireAssessment(root,{state={},mode,pathway,vitals,onChange=()=>{
   const t=onQuickRecord(assessmentSeed(current,pack?.version));
   if(Number.isFinite(t)&&t>0){set({recordedSignature:sig,recordedAt:t});refreshSave();}
  }
+ // A short or empty exam has an inline action bar. Keep newly opened
+ // actions visible even when More was the last control on screen.
+ panel.addEventListener?.('toggle',e=>{
+  if(e.target.open&&e.target.matches?.('.ass-save-more'))e.target.scrollIntoView?.({block:'nearest'});
+ },true);
+ panel.onkeydown=e=>{
+  if(e.key!=='Escape')return;
+  const menu=panel.querySelector('.ass-save-more[open]');
+  if(current.referenceOpen&&panel.querySelector('[data-ass-reference-close]')?.getClientRects?.().length){
+   set({referenceOpen:false});syncReferenceOpen();focus('data-ass-reference-toggle','');
+  }else if(menu){menu.open=false;menu.querySelector('summary')?.focus();}
+ };
  panel.oninput=e=>{
   if(!e.target.matches('[data-ass-query]'))return;
   set({query:e.target.value,limit:24});refreshLibrary();
@@ -184,7 +205,10 @@ export function wireAssessment(root,{state={},mode,pathway,vitals,onChange=()=>{
   else if(b.hasAttribute('data-ass-gate'))toggleGate(b.getAttribute('data-ass-gate'),b.hasAttribute('data-ass-shortcut'));
   else if(b.hasAttribute('data-ass-chapter')){const id=b.getAttribute('data-ass-chapter');set({chapter:current.chapter===id?'':id,referenceOpen:true});syncReferenceOpen();syncReader(true);}
   else if(b.hasAttribute('data-ass-reader-close')){set({chapter:''});syncReader();}
-  else if(b.hasAttribute('data-ass-reference-toggle')){set({referenceOpen:!current.referenceOpen});syncReferenceOpen();}
+  else if(b.hasAttribute('data-ass-reference-toggle')){
+   set({referenceOpen:!current.referenceOpen});syncReferenceOpen();
+   if(current.referenceOpen)focus('data-ass-reference-close','');
+  }
   else if(b.hasAttribute('data-ass-reference-close')){set({referenceOpen:false});syncReferenceOpen();focus('data-ass-reference-toggle','');}
   else if(b.hasAttribute('data-ass-more')){set({limit:current.limit+24});refreshLibrary();}
   else if(b.hasAttribute('data-ass-save'))record();
