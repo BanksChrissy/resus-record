@@ -1,0 +1,58 @@
+.cd-panel {
+  color:var(--cc-ink);
+  font:inherit;
+  font-size:15px;
+  line-height:1.38;
+  overflow-wrap:anywhere;
+  display:grid;
+  gap:12px;
+  min-width:0;
+  grid-template-columns:minmax(0,1fr);
+}
+.cd-panel :is(.cd-info,.cd-card,.cd-entry,.cd-output,.cd-result) {
+  display:grid;gap:9px;grid-template-columns:minmax(0,1fr);min-width:0;
+}
+.cd-panel :is(.cd-card,.cd-entry,.cd-info) {
+  border:1px solid var(--cc-line);background:var(--cc-surface);
+  border-radius:14px;padding:14px;
+}
+.cd-panel .cd-chosen {border-color:var(--cc-accent)}
+.cd-panel :is(h2,p,small) {margin:0;color:inherit;line-height:1.4}
+.cd-panel h2 {font-size:1.2rem;letter-spacing:-.025em}
+.cd-panel :is(.cd-split,.cd-row,.cd-line) {display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px}
+.cd-panel :is(.cd-split,.cd-line) {justify-content:space-between}
+.cd-panel .cd-info .cd-split {gap:10px}
+.cd-panel :is(.cd-level,.cd-mark,.cd-sub) {font-size:14px;color:var(--cc-muted)}
+.cd-panel :is(.cd-level,.cd-mark) {font-weight:650;font-size:13px}
+.cd-panel .cd-warn {font-size:14px;color:var(--cc-warn);font-weight:600}
+.cd-panel :is(.cd-mark,.cd-dose) {color:var(--cc-accent)}
+.cd-panel .cd-dose {font-size:1.2rem;font-variant-numeric:tabular-nums}
+.cd-panel :is(button,.cd-link) {
+  font:inherit;font-size:14px;font-weight:650;min-height:44px;min-width:44px;
+  display:inline-flex;justify-content:center;align-items:center;text-align:center;
+  width:auto;padding:8px 13px;border:1px solid var(--cc-line);box-shadow:none;
+  line-height:1.25;border-radius:10px;color:var(--cc-ink);background:var(--cc-soft);
+}
+.cd-panel .cd-link {background:transparent;color:var(--cc-accent)}
+.cd-panel button:is(.cd-use,[aria-pressed="true"]) {
+  color:var(--cc-accent);border-color:var(--cc-accent);background:var(--cc-tint);
+}
+.cd-panel .cd-row button.cd-use {margin-left:auto}
+.cd-panel .cd-fields {display:grid;grid-template-columns:minmax(0,1.1fr) minmax(78px,1fr) minmax(0,1fr);gap:8px}
+.cd-panel label {display:grid;gap:5px;font:inherit;font-size:14px;font-weight:600;color:var(--cc-ink);min-width:0}
+.cd-panel :is(select,input[type=text]) {
+  min-width:0;width:100%;min-height:46px;border-radius:9px;border:1px solid var(--cc-line);
+  font-size:16px;color:var(--cc-ink);background-color:var(--cc-bg);padding:8px;
+}
+.cd-panel label.cd-check {display:flex;align-items:center;gap:10px;min-height:44px;color:var(--cc-warn)}
+.cd-panel input[type=checkbox] {appearance:auto;min-height:23px;width:23px;height:23px;flex:none;accent-color:var(--cc-accent)}
+.cd-panel .cd-output {background:var(--cc-tint);border-radius:10px;padding:12px;font-size:14px}
+.cd-panel .cd-output strong {font-size:1.35rem;color:var(--cc-accent);font-variant-numeric:tabular-nums}
+.cd-panel .cd-output details {font-size:14px;margin:0;padding:0;background:transparent;box-shadow:none;border:0}
+.cd-panel .cd-output summary {font-size:14px;cursor:pointer;color:var(--cc-ink);font-weight:650;padding:8px 0}
+.cd-panel :is(button,select,input,summary):focus-visible {outline:2px solid var(--cc-accent);outline-offset:2px}
+@media (max-width:480px) {
+  .cd-panel :is(.cd-card,.cd-entry,.cd-info) {padding:11px}
+  .cd-panel :is(.cd-split,.cd-row) {gap:7px}
+  .cd-panel .cd-fields {align-items:end}
+}
