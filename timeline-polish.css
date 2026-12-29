@@ -1,0 +1,87 @@
+/* Timeline. Use the worksheet width, including when a phone folds or rotates. */
+.timeline-start+.timeline-main .log-content>.empty{display:none}
+.timeline-start{margin:14px 0 0}
+.timeline-start h2{margin:0;color:var(--ui-text);font-size:17px;font-weight:700;letter-spacing:-.25px}
+.timeline-start p{margin:2px 0 13px;font-size:14px;color:var(--ui-muted);line-height:1.4}
+.timeline-start-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.timeline-start-grid button{
+ display:flex;align-items:center;gap:12px;min-width:0;padding:16px 14px;min-height:75px;
+ border:1px solid var(--ui-line);border-radius:12px;background:var(--ui-surface);
+ color:var(--ui-text);font-size:15px;line-height:1.3;text-align:left;font-weight:650;
+}
+.timeline-start-grid button span{
+ flex:none;display:grid;place-items:center;color:var(--timeline-ink);
+ background:var(--ui-soft);background:color-mix(in srgb,var(--timeline-ink) 12%,var(--ui-surface));
+ width:38px;height:38px;border-radius:10px;
+}
+.timeline-start-grid button:active,.timeline-main .compact-event>.event-heading:active{background:var(--ui-selected)}
+.timeline-start-grid button:focus-visible{outline-offset:1px}
+@container sheet (max-width:695px){
+ .timeline-start-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+}
+@container sheet (max-width:445px){
+ .flow-workspace .sheet-heading:has(+ :is(.timeline-start,.timeline-controls)) .sheet-heading-actions{gap:5px}
+ .flow-workspace .sheet-heading:has(+ :is(.timeline-start,.timeline-controls)) button{padding:6px 10px;font-size:13px;min-height:44px}
+ .timeline-start-grid button{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:9px;padding:12px 10px;font-size:14px}
+ .timeline-start-grid button span{width:34px;height:34px}
+}
+@container sheet (max-width:265px){
+ .timeline-start-grid button{font-size:13px;padding:10px 8px}
+}
+
+/* The native menu and large-screen buttons update the same filter. */
+.flow-workspace .timeline-controls{background:transparent;border:none;padding:0;margin-bottom:12px}
+.timeline-controls .timeline-search-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0}
+.timeline-controls .timeline-search{position:relative;flex:1 1 160px;margin:0}
+.timeline-controls .timeline-search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--ui-muted);pointer-events:none;width:19px;height:19px}
+.timeline-controls .timeline-search input[type=search]{height:46px;min-height:46px;border-radius:9px;padding:8px 8px 8px 40px;margin:0;font:inherit;font-size:16px;font-weight:500}
+.timeline-controls .timeline-result-count{flex:0 0 auto;font-size:13px;padding:0;font-variant-numeric:tabular-nums}
+.timeline-controls [data-timeline-clear]{min-height:44px;border-radius:8px;padding:6px 10px;font-size:13px;color:var(--ui-link)}
+.timeline-controls .timeline-filters{display:none}
+.timeline-controls select[data-timeline-select]{min-width:0;min-height:46px;max-width:100%;width:auto;margin:0;flex:0 1 185px;padding:7px 8px;border-radius:9px;font-size:16px;font-weight:550}
+@container sheet (min-width:850px){
+ .timeline-controls .timeline-filters{display:flex;flex-wrap:wrap;gap:6px;overflow:visible;padding:0 0 10px}
+ .timeline-controls .timeline-filters button{flex:1 0 auto;gap:5px;padding:8px}
+ .timeline-controls select[data-timeline-select]{display:none}
+}
+@container sheet (max-width:595px){
+ .timeline-controls .timeline-search{order:-1;flex:1 0 100%}
+ .timeline-controls select[data-timeline-select]{flex:1 1 160px}
+ .timeline-controls .timeline-result-count{font-size:12px}
+}
+@container sheet (max-width:355px){
+ .timeline-controls .timeline-search-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+ .timeline-controls .timeline-search{grid-column:1/-1}
+ .timeline-controls .timeline-result-count{grid-row:3;grid-column:1/-1}
+ .timeline-controls select[data-timeline-select]{width:100%;grid-column:1/-1}
+ .timeline-controls .timeline-search-row:has([data-timeline-clear]:not([hidden])) select{grid-column:1}
+}
+
+/* Event time and pending status stay readable when the title wraps. */
+.timeline-main .log-content .compact-event{border-radius:11px;overflow:hidden}
+.timeline-main .log-content .compact-event>.event-heading{
+ width:100%;text-align:left;border:0;border-radius:0;min-height:72px;gap:12px;
+}
+.timeline-main .compact-event>.event-heading:focus-visible{outline-offset:-3px}
+.timeline-main .event-heading .timeline-time{font-variant-numeric:tabular-nums;font-size:14px}
+.timeline-main .event-heading .timeline-summary{font-weight:500}
+.timeline-main .event-heading .med-pending-chip{font-size:12px;white-space:nowrap;margin:0}
+.timeline-main .log-content .empty{padding:26px 14px;text-align:center;background:var(--ui-surface);border:1px dashed var(--ui-line-strong);border-radius:11px}
+.timeline-main .log-content .empty h3{font-size:16px;color:var(--ui-text);margin:0}
+.timeline-main .log-content .empty p{font-size:14px;color:var(--ui-muted);margin:6px 0 0}
+@media(hover:hover){
+ .timeline-start-grid button:hover,.timeline-main .log-content .compact-event>.event-heading:hover{background:var(--ui-hover)}
+}
+@container sheet (max-width:570px){
+ .timeline-main .log-content .compact-event>.event-heading{
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:"icon stamp status arrow" "body body body body";
+  align-items:center;gap:6px;padding:10px 12px 13px;
+ }
+ .timeline-main .event-heading .event-icon{grid-area:icon;width:28px;height:28px}
+ .timeline-main .event-heading .event-icon svg{width:19px;height:19px}
+ .timeline-main .event-heading .timeline-time{grid-area:stamp;font-size:13px}
+ .timeline-main .event-heading .med-pending-chip{grid-area:status;padding:3px 6px}
+ .timeline-main .compact-event>.event-heading::after{grid-area:arrow;line-height:1}
+ .timeline-main .event-heading .event-name{grid-area:body}
+ .timeline-main .log-content .event-body dl{grid-template-columns:minmax(0,1fr);gap:3px}
+}

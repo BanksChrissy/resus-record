@@ -59,7 +59,9 @@ export async function openCountyGuide(ctx,start='guide',arg=''){
  const onHide=()=>{if(document.hidden){
   const hasLocation=!!position;
   position=null;gpsTicket++;gpsLabel='';lock();
-  if(view.name==='facility'||(hasLocation&&['guide','campus'].includes(view.name)))render(true);
+  if(view.name==='facility'||(hasLocation&&['guide','campus'].includes(view.name))){
+   view.scroll=q('.cc-body')?.scrollTop||0;view.returnTo=null;render(true);
+  }
  }};
  const finish=()=>{if(dead)return;dead=true;dispose();position=null;document.removeEventListener('visibilitychange',onHide);dlg.remove();};
  const close=()=>{dlg.close();finish();};
@@ -87,8 +89,8 @@ export async function openCountyGuide(ctx,start='guide',arg=''){
  const info=str=>`<p class="cc-note">${e(str)}</p>`;
  const head=(title,sub)=>`<h2 tabindex="-1">${e(title)}</h2>${sub?info(sub):''}`;
  const warning=str=>`<p class="cc-warning">${e(str)}</p>`;
- const star=key=>button('star',icon('star'),key,'cc-star',`aria-label="Favorite ${e(key.slice(2))}" aria-pressed="${pins.has(key)}"`);
- const card=(action,value,title,sub,symbol,key='',extra='')=>`<div class="cc-row">${button(action,`<span class="cc-symbol cc-${symbol}">${icon(symbol)}</span><span class="cc-row-text"><b>${e(title)}</b><small>${e(sub)}</small>${extra}</span>`,value,'cc-item')}${key?star(key):icon('next')}</div>`;
+ const star=(key,name=key.slice(2))=>button('star',icon('star'),key,'cc-star',`aria-label="Favorite ${e(name)}" aria-pressed="${pins.has(key)}"`);
+ const card=(action,value,title,sub,symbol,key='',extra='')=>`<div class="cc-row">${button(action,`<span class="cc-symbol cc-${symbol}">${icon(symbol)}</span><span class="cc-row-text"><b>${e(title)}</b><small>${e(sub)}</small>${extra}</span>`,value,'cc-item')}${key?star(key,title):icon('next')}</div>`;
  const pRow=p=>card('page',p.page,p.title,p.category+' · '+pages(p),'protocol','p:'+p.page);
  const mRow=m=>{const scope=countyDoseLevel(m.name,cohort()),n=countyFormularyPage(m.name);
   return card('dose',m.name,m.name,[cohort(),scope?scope==='Varies'?'Level varies':scope:'Check scope',n?'Formulary p. '+n:m[cohort()]?.some(r=>r.source?.startsWith('SNHD'))?'Protocol reference':'Supplement / manual'].join(' · '),'drug','m:'+m.name);};
@@ -98,17 +100,25 @@ export async function openCountyGuide(ctx,start='guide',arg=''){
  const tRow=([id,label,title,symbol])=>card('tool',id,label,title,symbol);
  const grid=html=>'<div class="cc-grid">'+html+'</div>';
  const filter=(action,v,label,selected)=>button(action,e(label),v,'cc-chip',`aria-pressed="${v===selected}"`);
- const search=hint=>`<label class="cc-search">${icon('search')}<input id="cc-search" type="search" placeholder="${hint}" aria-label="${hint}" value="${e(view.query)}" autocomplete="off" autocapitalize="off"></label>`;
+ const search=hint=>`<div class="cc-search" role="search">${icon('search')}
+  <input id="cc-search" type="search" placeholder="${hint}" aria-label="${view.name==='guide'?'Search protocols, drugs, facilities, tools and chapters':hint}" value="${e(view.query)}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-controls="cc-results">
+  ${button('clear-search',icon('close'),'','cc-clear','aria-label="Clear search"'+(view.query?'':' hidden'))}
+  <span id="cc-count" role="status" class="sr-only"></span>
+ </div>`;
  const title=(label,n)=>`<div class="cc-section"><h3>${e(label)}</h3>${n!=null?'<span>'+n+'</span>':''}</div>`;
  const group=(label,list,fn)=>list.length?title(label,list.length)+grid(list.map(fn).join('')):'';
  const src=(p,label)=>button('page',e(label||byPage(p)?.title||'Page '+p),p,'cc-chip');
+ // Keep only the action identity in view history, never a DOM node or field value.
+ const identify=el=>el?.dataset?.cc?{action:el.dataset.cc,value:el.dataset.v,kind:el.className}:null;
+ const locateControl=key=>key&&[...dlg.querySelectorAll('[data-cc]')].find(el=>el.dataset.cc===key.action&&el.dataset.v===key.value&&el.className===key.kind);
  const saveStar=key=>{
   const next=new Set(pins);if(next.has(key))next.delete(key);else next.add(key);
   putSetting('stars',[...next]);pins.clear();for(const k of next)pins.add(k);
   for(const el of dlg.querySelectorAll('[data-cc="star"]'))if(el.dataset.v===key)el.setAttribute('aria-pressed',String(pins.has(key)));
-  if(view.name==='guide'&&!view.query)results();
+  if(view.name==='guide'&&!view.query.trim())results();
  };
- const jump=(name,arg='',extra={})=>{
+ const jump=(name,arg='',extra={},origin=document.activeElement)=>{
+  view.returnTo=identify(origin);
   view.scroll=q('.cc-body')?.scrollTop||0;
   if(history.length>=40)history.shift();history.push(view);view={name,arg,query:'',tag:'',type:'',map:false,...extra};render();
  };
@@ -150,44 +160,54 @@ export async function openCountyGuide(ctx,start='guide',arg=''){
    if(name==='facility'){
     const unknown=list.filter(f=>distance(f,f)===null).length;
     const geo=position||view.map;
-    html.push(`<div class="cc-wrap">${button('gps',icon('target')+(position?' Refresh GPS':' Use my location'),'','cc-chip')}${position?button('forget','Clear location','','cc-chip'):''}${button('map',view.map?'Hide map':'Show map','','cc-chip',`aria-pressed="${view.map}"`)}</div>`);
+    html.push(`<div class="cc-wrap cc-location">${button('gps',icon('target')+(position?' Refresh GPS':' Use my location'),'','cc-chip')}${position?button('forget','Clear location','','cc-chip'):''}${button('map',icon('facility')+(view.map?'Hide map':'Show map'),'','cc-chip',`aria-pressed="${view.map}"`)}</div>`);
     if(gpsLabel)html.push(info(gpsLabel));
     if(geo)html.push(info('Approximate campus locations.'+(position?' Sorted by straight-line distance. Open Maps for drive times.':'')+(unknown?' '+unknown+' without coordinates remain in the list.':''))+(view.map?'<div id="cc-map"></div>':'')+link(dir.sources.attribution,'© OpenStreetMap contributors · GeoNames via Mapcarta'));
     if(tag==='Trauma'||tag==='Peds'||tag==='LVO'||tag==='Stroke'||type==='alternate'||['Remote ED','Mental health','Public intoxication'].includes(tag))html.push('<div class="cc-wrap">'+src(tag==='Trauma'?135:tag==='Peds'?129:['Stroke','LVO'].includes(tag)?63:['Mental health','Public intoxication'].includes(tag)?131:134,'Check destination criteria')+'</div>');
    }
    html.push(group('Facilities',list,fRow));view.filtered=list;
-   if(!list.length&&!all)html.push(info('No matching sites. Check the specialty and facility type.')+button('clear-filter','Reset filters','','cc-chip'));
+   if(!list.length&&!all)html.push(emptyResults());
   }
   if(all||name==='tools')html.push(group('Tools',tools.filter(t=>match(t.join(' '),query)),tRow));
   if(all&&query.trim()&&chapters.length)html.push(group('Clinical chapters',chapters.filter(c=>match(c.title+' '+c.category,query)),c=>card('chapter',c.id,c.title,c.category,'guide')));
-  return html.join('')||info('No matches. Try a different term or clear the filter.');
+  return html.join('')||emptyResults();
+ }
+ function emptyResults(){
+  const filtered=view.tag||view.type;
+  return `<div class="cc-empty">${icon('search')}<b>No matches${filtered?' with these filters':''}</b>${info(view.name==='protocol'?'Try a protocol title, indication or SNHD page number.':view.name==='facility'?'Try a facility code, street or hospital name.':'Try a shorter name or a different term.')}
+   <div class="cc-wrap">${view.query?button('clear-search','Clear search','','cc-chip'):''}${filtered?button('clear-filter','Reset filters','','cc-chip'):''}</div></div>`;
  }
  function results(){
   cleanup?.();cleanup=null;
   const host=q('#cc-results');if(!host)return;
+  const previous=host.contains(document.activeElement)?identify(document.activeElement):null;
   host.innerHTML=listHTML();
+  q('.cc-clear').hidden=!view.query;
+  const count=host.querySelectorAll('.cc-item').length;
+  q('#cc-count').textContent=view.query.trim()||view.type||view.tag?count+' result'+(count===1?'':'s'):'';
+  if(previous)(locateControl(previous)||q('[data-cc="gps"]')||q('.cc-tabs [aria-current]'))?.focus({preventScroll:true});
   const map=q('#cc-map');if(map)cleanup=mountCountyMap(map,{facilities:view.filtered,position,onSelect:id=>jump('campus',id)});
  }
  function collection(){
   const {name,tag,type}=view;
   let filterBar='',intro='';
-  if(name==='protocol')filterBar='<div class="cc-wrap">'+['',...new Set(items.map(p=>p.category))].map(t=>filter('tag',t,t||'All',tag)).join('')+'</div>';
-  if(name==='drug')filterBar='<div class="cc-wrap">'+['','SNHD','Other'].map(t=>filter('tag',t,t||'All',tag)).join('')+button('tool','Order calculator','order','cc-chip')+'</div>';
+  if(name==='protocol')filterBar='<div class="cc-wrap cc-filters">'+['',...new Set(items.map(p=>p.category))].map(t=>filter('tag',t,t||'All',tag)).join('')+'</div>';
+  if(name==='drug')filterBar='<div class="cc-wrap cc-filters">'+['','SNHD','Other'].map(t=>filter('tag',t,t||'All',tag)).join('')+button('tool','Order calculator','order','cc-chip')+'</div>';
   if(name==='facility'){
-   filterBar='<div class="cc-wrap">'+['','hospital','alternate'].map(t=>filter('type',t,t==='hospital'?'Hospitals':t?'Alternates':'All',type)).join('')+
+   filterBar='<div class="cc-wrap cc-filters cc-types">'+['','hospital','alternate'].map(t=>filter('type',t,t==='hospital'?'Hospitals':t?'Alternates':'All',type)).join('')+
    '<select aria-label="Specialty" id="cc-specialty"><option value="">All specialties</option>'+allTags.map(t=>`<option value="${e(t)}" ${tag===t?'selected':''}>${tagName(t)}</option>`).join('')+'</select></div>';
    intro=info('Check destination criteria and diversion. GPS is optional and stays in this view. No live status.');
   }
   if(name==='protocol')intro=info('July 2026 page index · verify the complete SNHD pathway and any later directives.');
   if(name==='drug')intro=info('Reference for the encounter’s '+cohort().toLowerCase()+' mode. Check provider scope, indication, route and orders.');
-  return head(({guide:'Field guide',protocol:'SNHD protocols',drug:'Dose & volume',facility:'Destinations',tools:'Field tools'})[name])+intro+search(({guide:'Search protocols, drugs, facilities, tools & chapters',protocol:'Title, indication or page number',drug:'Medication, indication or route',facility:'Name, address, code or specialty',tools:'Search tools & scores'})[name])+filterBar+'<div id="cc-results"></div>';
+  return head(({guide:'Field guide',protocol:'SNHD protocols',drug:'Dose & volume',facility:'Destinations',tools:'Field tools'})[name])+intro+search(({guide:'Search all references',protocol:'Title, indication or page',drug:'Drug, indication or route',facility:'Name, code or specialty',tools:'Search tools & scores'})[name])+filterBar+'<div id="cc-results"></div>';
  }
 
  function protocol(p){
   const meds=medicationCatalog.filter(m=>countyFormularyPage(m.name)===p.page||inScope(p)&&m[cohort()]?.some(r=>sourcePages(r).some(n=>n>=p.page&&n<=p.end)));
   const related=p.related.map(byPage).filter(Boolean);
   const dest=specials[p.page];
-  return `<div class="cc-heading"><div><small>${e(p.category)} · ${pages(p)}</small>${head(p.title)}</div>${star('p:'+p.page)}</div>`+
+  return `<div class="cc-heading"><div><small>${e(p.category)} · ${pages(p)}</small>${head(p.title)}</div>${star('p:'+p.page,p.title)}</div>`+
    (!inScope(p)?warning('Reference only. This pathway does not match the encounter mode. Review mode in encounter details before calculating.'):'')+
    `<article class="cc-box"><p>${e(p.summary)}</p>${p.scope?'<p><b>Scope</b> · '+e(p.scope)+'</p>':''}
    <div class="cc-wrap">${link(p.url,'SNHD PDF · '+pages(p),'cc-btn cc-main')}${pdfAvailable?button('excerpt','View saved pages','','cc-btn'):button('tool','Set up offline PDF','setup','cc-btn')}${p.updateUrl?link(p.updateUrl,'MAB update'):''}</div>
@@ -200,7 +220,7 @@ export async function openCountyGuide(ctx,start='guide',arg=''){
   const miles=distance(position,f),dest=encodeURIComponent(f.address);
   const page=f.type==='alternate'?(f.tags.includes('Remote ED')?134:131):134;
   const hasNote=!!getSetting('note.'+f.id,null);
-  return `<div class="cc-heading"><div><small>${e([f.code,f.suffix,f.type==='hospital'?'Receiving hospital':'Alternate destination'].filter(Boolean).join(' · '))}</small>${head(f.name)}</div>${star('f:'+f.id)}</div>
+  return `<div class="cc-heading"><div><small>${e([f.code,f.suffix,f.type==='hospital'?'Receiving hospital':'Alternate destination'].filter(Boolean).join(' · '))}</small>${head(f.name)}</div>${star('f:'+f.id,f.name)}</div>
    <article class="cc-box"><b>${e(f.address)}</b>
    ${f.note?warning(f.note):''}
    <p>${e(f.tags.map(tagName).join(' · '))}</p>${f.trauma?'<p>'+e(f.trauma)+'</p>':''}
@@ -345,8 +365,9 @@ export async function openCountyGuide(ctx,start='guide',arg=''){
   }
   math();
   if(restore)q('.cc-body').scrollTop=view.scroll||0;
-  const target=q('[data-cc="back"]')||q('[data-cc="close"]');
-  target.focus({preventScroll:true});
+  const target=restore?locateControl(view.returnTo):null;
+  (target||q('.cc-content h2[tabindex]')||q('[data-cc="back"]')||q('[data-cc="close"]')).focus({preventScroll:true});
+  if(target?.classList.contains('cc-item'))target.scrollIntoView({block:'nearest'});
  }
  function weight(){
   const p=ctx.patient();
@@ -360,9 +381,17 @@ export async function openCountyGuide(ctx,start='guide',arg=''){
   const n=convert(q('#cc-weight-input').value,q('#cc-weight-unit').value,'kg');
   return n>0&&n<=500?Number(n.toFixed(6)):null;
  }
+ function clearSearch(){
+  const field=q('#cc-search');
+  if(!field)return;
+  field.value=view.query='';
+  results();
+  q('.cc-body').scrollTop=0;
+  field.focus({preventScroll:true});
+ }
  function change(ev){
   const el=ev.target;
-  if(el.id==='cc-search'){view.query=el.value;results();}
+  if(el.id==='cc-search'){view.query=el.value;results();q('.cc-body').scrollTop=0;}
   if(el.id==='cc-specialty'){view.tag=el.value;results();}
   if(el.id==='cc-weight-unit'){q('#cc-weight-input').value='';}
   if(el.id==='cc-provider'){try{putSetting('provider',el.value);}catch(err){el.value=provider;throw err;}provider=el.value;say(provider?'Level saved · '+provider:'Level cleared.');}
@@ -411,25 +440,33 @@ export async function openCountyGuide(ctx,start='guide',arg=''){
   if(a==='close')return close();
   if(a==='back')return back();
   if(a==='star')return saveStar(v);
-  if(a==='tab')return jump(v);
-  if(a==='page'||a==='chapter'||a==='campus')return jump(a,v);
-  if(a==='dose')return jump('dose',v,{fromPage:view.name==='page'?byPage(view.arg)?.page:undefined});
-  if(a==='directory')return jump('facility','',{tag:v});
+  if(a==='clear-search')return clearSearch();
+  if(a==='tab'){
+   if(v===view.name){q('.cc-body').scrollTop=0;return;}
+   return jump(v,'',{},b);
+  }
+  if(a==='page'||a==='chapter'||a==='campus')return jump(a,v,{},b);
+  if(a==='dose')return jump('dose',v,{fromPage:view.name==='page'?byPage(view.arg)?.page:undefined},b);
+  if(a==='directory')return jump('facility','',{tag:v},b);
   if(a==='destination'){
    const f=byHospital(v);
    if(f&&ctx.destination(f.name+(f.code?' ('+f.code+')':''))){close();ctx.navigate('Encounter record','sheet-disposition');}
    return;
   }
-  if(a==='weight')return jump('tool','weight');
+  if(a==='weight')return jump('tool','weight',{},b);
   if(a==='meds'){close();return ctx.navigate('Patient weight');}
   if(a==='details'){close();return ctx.details();}
   if(a==='tool'){
    if(assessmentTools.some(t=>t.id===v)){close();return ctx.assess(v);}
    if(['resus','order'].includes(v)){close();return ctx.navigate(v==='resus'?'Interventions':'Medication calculator');}
-   return jump('tool',v);
+   return jump('tool',v,{},b);
   }
-  if(a==='tag'||a==='type'){view[a]=v;render();return;}
-  if(a==='clear-filter'){Object.assign(view,{tag:'',query:'',type:''});render();return;}
+  if(a==='tag'||a==='type'){
+   view[a]=v;
+   for(const el of dlg.querySelectorAll('[data-cc="'+a+'"]'))el.setAttribute('aria-pressed',String(el.dataset.v===v));
+   results();return;
+  }
+  if(a==='clear-filter'){Object.assign(view,{tag:'',type:''});render();return;}
   if(a==='gps')return locate();
   if(a==='forget'){gpsTicket++;gpsLabel='';position=null;return results();}
   if(a==='map'){view.map=!view.map;return results();}
@@ -461,6 +498,15 @@ export async function openCountyGuide(ctx,start='guide',arg=''){
    ctx.weight(n,basis);back();
   }
  }
+ dlg.onkeydown=ev=>{
+  if(ev.target.id!=='cc-search'||ev.isComposing)return;
+  if(ev.key==='Escape'&&view.query){ev.preventDefault();clearSearch();}
+  if(ev.key==='Enter'){
+   ev.preventDefault();
+   const first=q('#cc-results .cc-item');
+   if(first){first.focus({preventScroll:true});first.scrollIntoView({block:'nearest'});}
+  }
+ };
  dlg.onclick=ev=>{const b=ev.target.closest?.('[data-cc]');if(b&&!b.disabled)action(b).catch(err=>say(err.message));};
  dlg.oninput=ev=>{if(ev.target.tagName==='INPUT'&&ev.target.type!=='file')change(ev);};
  dlg.onchange=ev=>{try{if(ev.target.tagName==='SELECT'||ev.target.type==='file')change(ev);}catch(err){say(err.message);}};

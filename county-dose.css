@@ -56,3 +56,24 @@
   .cd-panel :is(.cd-split,.cd-row) {gap:7px}
   .cd-panel .cd-fields {align-items:end}
 }
+
+/* Keep pathway and route information visually distinct from the resulting volume. */
+#county-guide .cd-panel {gap:10px;font-variant-numeric:tabular-nums}
+#county-guide .cd-panel :is(.cd-card,.cd-entry,.cd-info){border-radius:12px;gap:7px}
+#county-guide .cd-panel .cd-info .cd-split{gap:5px 10px}
+#county-guide .cd-panel .cd-chosen{border-color:var(--cc-accent);box-shadow:inset 3px 0 var(--cc-accent)}
+#county-guide .cd-panel .cd-mark{color:var(--cc-accent)}
+#county-guide .cd-panel .cd-warn{color:var(--cc-warn)}
+#county-guide .cd-panel .cd-dose{font-size:20px}
+#county-guide .cd-panel :is(button[aria-pressed=true],button[data-cd-document]){background:var(--cc-accent);color:var(--cc-surface);border-color:transparent}
+#county-guide .cd-output summary{min-height:44px;padding-block:11px}
+#county-guide .cd-panel .cd-line{gap:3px 8px}
+#county-guide .cd-panel .cd-fields{align-items:end}
+@media(max-width:540px){
+ #county-guide .cd-panel .cd-row{gap:6px}
+ #county-guide .cd-panel .cd-row :is(button,.cd-link){padding-inline:9px}
+ #county-guide .cd-panel .cd-sub{font-size:13px}
+ #county-guide .cd-panel .cd-info h2{font-size:20px;line-height:1.25}
+ #county-guide .cd-panel .cd-fields{grid-template-columns:minmax(0,1fr) minmax(92px,.85fr)}
+ #county-guide .cd-panel .cd-fields label:last-child{grid-column:1/-1}
+}

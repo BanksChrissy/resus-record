@@ -63,8 +63,36 @@ async function check(browser,width,height,inset){
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),id+' '+name+' overflow');
  }
  await inside('.cc-open',1);
+ const verifySection=async section=>{
+  await page.waitForFunction(name=>{
+   const bar=document.querySelector('.ws-sections');
+   return bar&&!bar.hidden&&bar.querySelector('select').value===name;
+  },section);
+ };
+ await page.locator('.sheet-jumps a[href="#sheet-handoff-summary"]').click();
+ await verifySection('sheet-handoff-summary');
+ await page.locator('.ws-sections select').selectOption('sheet-export');
+ await verifySection('sheet-export');
+ await tool('treatment');
+ await inside('.treatment-category-jumps a',6);
+ await page.locator('a[href="#treatment-category-trauma"]').click();
+ await verifySection('treatment-category-trauma');
+ await tool('assessment');
+ const scores=page.locator('.ws-scores select');
+ if(await scores.isVisible())await scores.selectOption('gcs');
+ else await page.locator('.assessment-page-tabs [data-kind=gcs]').click();
+ const footer=await page.locator('.assessment-tool-footer').boundingBox();
+ assert.ok(footer&&footer.height<height/4,id+' save bar height');
  await tool('meds');
  await inside('#patient-weight-basis',1);
+ const search=page.locator('[data-med-search]');
+ await search.fill('fentanyl');
+ await page.locator('[data-med-card]:not([hidden]) summary').first().click();
+ await page.locator('#patient-weight-kg').fill('70');
+ await page.locator('#patient-weight-basis').selectOption({label:'Measured'});
+ await page.locator('#med-weight-summary').filter({hasText:'70 kg'}).waitFor();
+ assert.equal(await search.inputValue(),'fentanyl',id+' retained medication search');
+ assert.ok(await page.locator('[data-med-card]:not([hidden]) details[open]').count(),id+' reference stays open');
  await page.locator('.cc-open').click();
  const close='#county-guide .cc-head [data-cc=close]';
  await page.locator(close).waitFor();
@@ -72,10 +100,19 @@ async function check(browser,width,height,inset){
  await inside(close,1);
  await page.locator(close).click();
  await tool('workup');
+ await page.locator('[data-flow-choice="Airway"][data-flow-value="Obstructed"]').click();
+ assert.equal(await page.locator('.ws-progress').innerText(),'1 of 5 entered',id+' survey meter');
  const draft=page.locator('#sheet-history [name="Presenting concern"]');
  await draft.fill('Layout test');
+ await draft.blur();
+ await page.locator('#sheet-test').evaluate(el=>el.scrollIntoView({block:'start'}));
+ await verifySection('sheet-test');
+ await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
  await page.setViewportSize(width<700?{width:951,height:669}:{width:466,height:678});
  await page.waitForFunction(w=>innerWidth===w,width<700?951:466);
+ await verifySection('sheet-test');
+ const test=await page.locator('#sheet-test').boundingBox();
+ assert.ok(test&&test.y>=45&&test.y<145,id+' keep the same section visible after resizing');
  assert.equal(await draft.inputValue(),'Layout test',id+' draft after resize');
  await context.close();
  console.log('Passed',engine,id);
