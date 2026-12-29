@@ -1,0 +1,888 @@
+{
+  "scope": "Clark County, Nevada · SNHD",
+  "checked": "2026-12-29",
+  "notice": "SNHD directory snapshot. Verify eligibility, catchment, access, current availability and diversion through official channels. Phone listings may be general lines. Addresses are campus locations. Distances are straight-line estimates only.",
+  "sources": {
+    "directory": "https://www.southernnevadahealthdistrict.org/programs/emergency-medical-services-trauma-system/receiving-hospitals-and-alternate-destinations/",
+    "hospital": "https://media.southernnevadahealthdistrict.org/download/ems/receiving-hospital-directory.pdf",
+    "alternate": "https://media.southernnevadahealthdistrict.org/download/ems/remote-outpatient-alternate-destinations.pdf",
+    "trauma": "https://www.southernnevadahealthdistrict.org/programs/emergency-medical-services-trauma-system/southern-nevada-trauma-system/",
+    "recovery": "https://www.lvrhn.com/contact",
+    "valley": "https://valleyhealthsystemlv.com/services-specialties/emergency-services/",
+    "manual": "https://media.southernnevadahealthdistrict.org/download/ems/ems-protocol-manual.pdf",
+    "attribution": "https://www.openstreetmap.org/copyright"
+  },
+  "dates": {
+    "hospital": "2026-09-22",
+    "alternate": "2026-11-10"
+  },
+  "attribution": "Approximate campus coordinates © OpenStreetMap contributors and GeoNames via Mapcarta, plus LocateClinics, MerchantCircle, Medical Connection, BMIE and ERWT. See individual coordinate sources.",
+  "facilities": [
+    {
+      "id": "H-8",
+      "code": "H-8",
+      "suffix": "",
+      "name": "Boulder City Hospital",
+      "aliases": "",
+      "address": "901 Adams Blvd, Boulder City, NV 89005",
+      "phone": "702-293-4111",
+      "phoneSource": "hospital",
+      "type": "hospital",
+      "tags": [
+        "Helipad"
+      ],
+      "trauma": "",
+      "note": "",
+      "lat": 35.96742,
+      "lng": -114.8427,
+      "coordinateSource": "https://mapcarta.com/23346760"
+    },
+    {
+      "id": "H-19",
+      "code": "H-19",
+      "suffix": "",
+      "name": "Centennial Hills Hospital",
+      "aliases": "Centennial Hills Hospital Medical Center",
+      "address": "6900 N Durango Dr, Las Vegas, NV 89149",
+      "phone": "702-629-1211",
+      "phoneSource": "hospital",
+      "type": "hospital",
+      "tags": [
+        "Stroke",
+        "LVO",
+        "STEMI/PCI",
+        "L&D",
+        "Helipad"
+      ],
+      "trauma": "",
+      "note": "",
+      "lat": 36.28705,
+      "lng": -115.28599,
+      "coordinateSource": "https://mapcarta.com/28526350"
+    },
+    {
+      "id": "H-18",
+      "code": "H-18",
+      "suffix": "",
+      "name": "Henderson Hospital",
+      "aliases": "",
+      "address": "1050 W Galleria Dr, Henderson, NV 89011",
+      "phone": "702-963-7100",
+      "phoneSource": "hospital",
+      "type": "hospital",
+      "tags": [
+        "Stroke",
+        "LVO",
+        "STEMI/PCI",
+        "Helipad"
+      ],
+      "trauma": "",
+      "note": "",
+      "lat": 36.07274,
+      "lng": -115.02993,
+      "coordinateSource": "https://mapcarta.com/W538559901"
+    },
+    {
+      "id": "H-75",
+      "code": "H-75",
+      "suffix": "",
+      "name": "Mesa View Regional Hospital",
+      "aliases": "Mesa View Hospital",
+      "address": "1299 Bertha Howe Ave, Mesquite, NV 89027",
+      "phone": "702-346-8040",
+      "phoneSource": "hospital",
+      "type": "hospital",
+      "tags": [
+        "Helipad"
+      ],
+      "trauma": "",
+      "note": "",
+      "lat": 36.81004,
+      "lng": -114.11595,
+      "coordinateSource": "https://locateclinics.com/nevada-hospitals-and-healthcare-centers/"
+    },
+    {
+      "id": "H-3",
+      "code": "H-3",
+      "suffix": "",
+      "name": "Mike O’Callaghan Military Medical Center",
+      "aliases": "MOMMC Mike O’Callaghan Federal Hospital Nellis",
+      "address": "4700 N Las Vegas Blvd, Nellis AFB, NV 89191",
+      "phone": "702-653-2344",
+      "phoneSource": "hospital",
+      "type": "hospital",
+      "tags": [
+        "L&D",
+        "Trauma"
+      ],
+      "trauma": "Level III",
+      "note": "Nellis AFB · confirm access and eligibility.",
+      "lat": 36.24598,
+      "lng": -115.04912,
+      "coordinateSource": "https://mapcarta.com/23362222"
+    },
+    {
+      "id": "H-11",
+      "code": "H-11",
+      "suffix": "",
+      "name": "MountainView Hospital",
+      "aliases": "Mountain View Hospital",
+      "address": "3100 N Tenaya Way, Las Vegas, NV 89128",
+      "phone": "702-962-7800",
+      "phoneSource": "hospital",
+      "type": "hospital",
+      "tags": [
+        "Stroke",
+        "STEMI/PCI",
+        "L&D",
+        "Helipad"
+      ],
+      "trauma": "",
+      "note": "",
+      "lat": 36.2154,
+      "lng": -115.24894,
+      "coordinateSource": "https://mapcarta.com/23363294"
+    },
+    {
+      "id": "H-5",
+      "code": "H-5",
+      "suffix": "",
+      "name": "North Vista Hospital",
+      "aliases": "",
+      "address": "1409 E Lake Mead Blvd, North Las Vegas, NV 89030",
+      "phone": "702-649-7711",
+      "phoneSource": "hospital",
+      "type": "hospital",
+      "tags": [],
+      "trauma": "",
+      "note": "",
+      "lat": 36.195,
+      "lng": -115.12267,
+      "coordinateSource": "https://mapcarta.com/23359442"
+    },
+    {
+      "id": "H-16",
+      "code": "H-16",
+      "suffix": "",
+      "name": "Southern Hills Hospital",
+      "aliases": "",
+      "address": "9300 W Sunset Rd, Las Vegas, NV 89148",
+      "phone": "702-916-7800",
+      "phoneSource": "hospital",
+      "type": "hospital",
+      "tags": [
+        "Stroke",
+        "LVO",
+        "STEMI/PCI",
+        "L&D",
+        "Helipad"
+      ],
+      "trauma": "",
+      "note": "",
+      "lat": 36.07216,
+      "lng": -115.29535,
+      "coordinateSource": "https://mapcarta.com/26765830"
+    },
+    {
+      "id": "H-15",
+      "code": "H-15",
+      "suffix": "",
+      "name": "Spring Valley Hospital",
+      "aliases": "",
+      "address": "5400 S Rainbow Blvd, Las Vegas, NV 89118",
+      "phone": "702-853-3611",
+      "phoneSource": "hospital",
+      "type": "hospital",
+      "tags": [
+        "Stroke",
+        "LVO",
+        "STEMI/PCI",
+        "L&D",
+        "Helipad"
+      ],
+      "trauma": "",
+      "note": "",
+      "lat": 36.09063,
+      "lng": -115.24065,
+      "coordinateSource": "https://mapcarta.com/26765834"
+    },
+    {
+      "id": "H-73",
+      "code": "H-73",
+      "suffix": "",
+      "name": "St. Rose San Martín",
+      "aliases": "Dignity St Rose Dominican San Martin",
+      "address": "8280 W Warm Springs Rd, Las Vegas, NV 89113",
+      "phone": "702-492-8600",
+      "phoneSource": "hospital",
+      "type": "hospital",
+      "tags": [
+        "Stroke",
+        "STEMI/PCI",
+        "Helipad"
+      ],
+      "trauma": "",
+      "note": "",
+      "lat": 36.05741,
+      "lng": -115.27188,
+      "coordinateSource": "https://mapcarta.com/W27726853"
+    },
+    {
+      "id": "H-72",
+      "code": "H-72",
+      "suffix": "-T/-P",
+      "name": "St. Rose Siena",
+      "aliases": "Dignity St Rose Dominican Siena",
+      "address": "3001 St Rose Pkwy, Henderson, NV 89052",
+      "phone": "702-616-6104",
+      "phoneSource": "hospital",
+      "type": "hospital",
+      "tags": [
+        "Stroke",
+        "LVO",
+        "STEMI/PCI",
+        "L&D",
+        "Peds",
+        "Trauma",
+        "Helipad"
+      ],
+      "trauma": "Adult III · pediatric yellow",
+      "note": "",
+      "lat": 36.00438,
+      "lng": -115.11509,
+      "coordinateSource": "https://mapcarta.com/26765826"
+    },
+    {
+      "id": "H-1",
+      "code": "H-1",
+      "suffix": "-P",
+      "name": "Summerlin Hospital Medical Center",
+      "aliases": "Summerlin Medical Center",
+      "address": "657 N Town Center Dr, Las Vegas, NV 89144",
+      "phone": "702-233-7033",
+      "phoneSource": "hospital",
+      "type": "hospital",
+      "tags": [
+        "Stroke",
+        "STEMI/PCI",
+        "L&D",
+        "Peds",
+        "Helipad"
+      ],
+      "trauma": "",
+      "note": "",
+      "lat": 36.18121,
+      "lng": -115.31702,
+      "coordinateSource": "https://mapcarta.com/23372198"
+    },
+    {
+      "id": "H-6",
+      "code": "H-6",
+      "suffix": "-T/-P",
+      "name": "Sunrise Hospital & Medical Center",
+      "aliases": "",
+      "address": "3186 S Maryland Pkwy, Las Vegas, NV 89109",
+      "phone": "702-961-5000",
+      "phoneSource": "trauma",
+      "type": "hospital",
+      "tags": [
+        "Stroke",
+        "LVO",
+        "STEMI/PCI",
+        "L&D",
+        "Peds",
+        "Trauma",
+        "Burn",
+        "Helipad"
+      ],
+      "trauma": "Adult I · pediatric yellow",
+      "note": "SNHD lists sexual assault evaluation for children under 13. See pp. 129 and 134 for age and distance criteria. Phone from SNHD trauma page.",
+      "lat": 36.13375,
+      "lng": -115.13536,
+      "coordinateSource": "https://mapcarta.com/W130591920"
+    },
+    {
+      "id": "H-4",
+      "code": "H-4",
+      "suffix": "-T/-P",
+      "name": "University Medical Center",
+      "aliases": "UMC UMC Trauma University Medical Center of Southern Nevada",
+      "address": "1800 W Charleston Blvd, Las Vegas, NV 89102",
+      "phone": "702-383-2000",
+      "phoneSource": "hospital",
+      "type": "hospital",
+      "tags": [
+        "Stroke",
+        "LVO",
+        "STEMI/PCI",
+        "L&D",
+        "Peds",
+        "Trauma",
+        "Burn",
+        "Helipad"
+      ],
+      "trauma": "Adult I · pediatric II",
+      "note": "Main campus. SNHD lists the trauma center at 800 Hope Pl, Las Vegas, NV 89106.",
+      "lat": 36.16029,
+      "lng": -115.16774,
+      "coordinateSource": "https://mapcarta.com/23374070"
+    },
+    {
+      "id": "H-9",
+      "code": "H-9",
+      "suffix": "",
+      "name": "Valley Hospital Medical Center",
+      "aliases": "",
+      "address": "620 Shadow Ln, Las Vegas, NV 89106",
+      "phone": "702-388-4506",
+      "phoneSource": "hospital",
+      "type": "hospital",
+      "tags": [
+        "Stroke",
+        "LVO",
+        "STEMI/PCI",
+        "Helipad"
+      ],
+      "trauma": "",
+      "note": "",
+      "lat": 36.16345,
+      "lng": -115.16662,
+      "coordinateSource": "https://mapcarta.com/23374306"
+    },
+    {
+      "id": "H-28",
+      "code": "H-28",
+      "suffix": "",
+      "name": "West Henderson Hospital",
+      "aliases": "",
+      "address": "1155 Raiders Way, Henderson, NV 89052",
+      "phone": "725-235-2100",
+      "phoneSource": "hospital",
+      "type": "hospital",
+      "tags": [
+        "Stroke",
+        "STEMI/PCI",
+        "Helipad"
+      ],
+      "trauma": "",
+      "note": "",
+      "lat": 35.97981,
+      "lng": -115.14892,
+      "coordinateSource": "https://mapcarta.com/W1086573560"
+    },
+    {
+      "id": "alt-crossroads",
+      "code": "",
+      "suffix": "",
+      "name": "Crossroads of Southern Nevada",
+      "aliases": "",
+      "address": "2121 W Charleston Blvd, Las Vegas, NV",
+      "phone": "702-382-7746",
+      "phoneSource": "alternate",
+      "type": "alternate",
+      "tags": [
+        "Public intoxication"
+      ],
+      "trauma": "",
+      "note": "",
+      "lat": 36.158306,
+      "lng": -115.170891,
+      "coordinateSource": "https://blufmi.com/restaurant.php?id=AE9CAA01D54D014C"
+    },
+    {
+      "id": "alt-dignity-blue",
+      "code": "",
+      "suffix": "",
+      "name": "Dignity Blue Diamond",
+      "aliases": "",
+      "address": "4855 Blue Diamond Rd, Las Vegas, NV",
+      "phone": "702-407-0725",
+      "phoneSource": "alternate",
+      "type": "alternate",
+      "tags": [
+        "Remote ED"
+      ],
+      "trauma": "",
+      "note": "",
+      "lat": 36.032117,
+      "lng": -115.207116,
+      "coordinateSource": "https://locateclinics.com/nevada-hospitals-and-healthcare-centers/"
+    },
+    {
+      "id": "alt-dignity-durango",
+      "code": "",
+      "suffix": "",
+      "name": "Dignity North Durango",
+      "aliases": "",
+      "address": "6675 N Durango Dr, Las Vegas, NV",
+      "phone": "725-330-0400",
+      "phoneSource": "alternate",
+      "type": "alternate",
+      "tags": [
+        "Remote ED"
+      ],
+      "trauma": "",
+      "note": "",
+      "lat": 36.2821721,
+      "lng": -115.2885109,
+      "coordinateSource": "https://www.merchantcircle.com/nv-las-vegas-89149/health-and-beauty/hospitals-and-medical-centers"
+    },
+    {
+      "id": "alt-dignity-nlv",
+      "code": "",
+      "suffix": "",
+      "name": "Dignity North Las Vegas",
+      "aliases": "",
+      "address": "1550 W Craig Rd, North Las Vegas, NV",
+      "phone": "702-642-0760",
+      "phoneSource": "alternate",
+      "type": "alternate",
+      "tags": [
+        "Remote ED"
+      ],
+      "trauma": "",
+      "note": "",
+      "lat": 36.2402274,
+      "lng": -115.1626995,
+      "coordinateSource": "https://www.merchantcircle.com/nv-north-las-vegas-89032/business-to-business/health-and-medicine"
+    },
+    {
+      "id": "alt-dignity-sahara",
+      "code": "",
+      "suffix": "",
+      "name": "Dignity Sahara",
+      "aliases": "",
+      "address": "4980 W Sahara Ave, Las Vegas, NV",
+      "phone": "702-257-0824",
+      "phoneSource": "alternate",
+      "type": "alternate",
+      "tags": [
+        "Remote ED"
+      ],
+      "trauma": "",
+      "note": "",
+      "lat": 36.145936,
+      "lng": -115.209097,
+      "coordinateSource": "https://locateclinics.com/nevada-hospitals-and-healthcare-centers/"
+    },
+    {
+      "id": "alt-dignity-flamingo",
+      "code": "",
+      "suffix": "",
+      "name": "Dignity West Flamingo",
+      "aliases": "",
+      "address": "9880 W Flamingo Rd, Las Vegas, NV",
+      "phone": "702-243-1795",
+      "phoneSource": "alternate",
+      "type": "alternate",
+      "tags": [
+        "Remote ED"
+      ],
+      "trauma": "",
+      "note": "",
+      "lat": 36.11583,
+      "lng": -115.30755,
+      "coordinateSource": "https://mapcarta.com/W1236686252"
+    },
+    {
+      "id": "alt-elite",
+      "code": "",
+      "suffix": "",
+      "name": "Elite Medical Center",
+      "aliases": "",
+      "address": "150 E Harmon Ave, Las Vegas, NV",
+      "phone": "702-780-4611",
+      "phoneSource": "alternate",
+      "type": "alternate",
+      "tags": [
+        "Remote ED"
+      ],
+      "trauma": "",
+      "note": "",
+      "lat": 36.1088277,
+      "lng": -115.1658781,
+      "coordinateSource": "https://medical-connection.com/provider/elite-medical-center-las-vegas"
+    },
+    {
+      "id": "alt-aliante",
+      "code": "",
+      "suffix": "",
+      "name": "ER at Aliante",
+      "aliases": "ER at Alliante",
+      "address": "7207 N Aliante Pkwy, North Las Vegas, NV",
+      "phone": "702-962-7900",
+      "phoneSource": "alternate",
+      "type": "alternate",
+      "tags": [
+        "Remote ED"
+      ],
+      "trauma": "",
+      "note": "",
+      "lat": 36.29072,
+      "lng": -115.18242,
+      "coordinateSource": "https://mapcarta.com/W950124350"
+    },
+    {
+      "id": "alt-blue",
+      "code": "",
+      "suffix": "",
+      "name": "ER at Blue Diamond",
+      "aliases": "",
+      "address": "9217 S Cimarron Rd, Las Vegas, NV",
+      "phone": "702-776-4800",
+      "phoneSource": "alternate",
+      "type": "alternate",
+      "tags": [
+        "Remote ED"
+      ],
+      "trauma": "",
+      "note": "",
+      "lat": 36.02098,
+      "lng": -115.27075,
+      "coordinateSource": "https://mapcarta.com/W1309064363"
+    },
+    {
+      "id": "alt-boulder",
+      "code": "",
+      "suffix": "",
+      "name": "ER at Boulder’s Edge",
+      "aliases": "",
+      "address": "1501 Wagon Wheel Dr, Henderson, NV",
+      "phone": "702-962-0400",
+      "phoneSource": "alternate",
+      "type": "alternate",
+      "tags": [
+        "Remote ED"
+      ],
+      "trauma": "",
+      "note": "",
+      "lat": 35.997316,
+      "lng": -114.931282,
+      "coordinateSource": "https://erwaittimes.org/nevada/henderson/er-at-boulders-edge"
+    },
+    {
+      "id": "alt-cadence",
+      "code": "",
+      "suffix": "",
+      "name": "ER at Cadence",
+      "aliases": "",
+      "address": "865 E Lake Mead Pkwy, Henderson, NV",
+      "phone": "725-201-5500",
+      "phoneSource": "alternate",
+      "type": "alternate",
+      "tags": [
+        "Remote ED"
+      ],
+      "trauma": "",
+      "note": "",
+      "lat": null,
+      "lng": null,
+      "coordinateSource": ""
+    },
+    {
+      "id": "alt-desert-edge",
+      "code": "",
+      "suffix": "",
+      "name": "ER at Desert’s Edge",
+      "aliases": "",
+      "address": "9075 Blue Diamond Rd, Las Vegas, NV",
+      "phone": "702-962-0200",
+      "phoneSource": "alternate",
+      "type": "alternate",
+      "tags": [
+        "Remote ED"
+      ],
+      "trauma": "",
+      "note": "",
+      "lat": 36.01982,
+      "lng": -115.29057,
+      "coordinateSource": "https://mapcarta.com/N12783457151"
+    },
+    {
+      "id": "alt-desert-springs",
+      "code": "",
+      "suffix": "",
+      "name": "ER at Desert Springs",
+      "aliases": "",
+      "address": "4135 S Bruce St, Las Vegas, NV",
+      "phone": "702-369-7772",
+      "phoneSource": "alternate",
+      "type": "alternate",
+      "tags": [
+        "Remote ED"
+      ],
+      "trauma": "",
+      "note": "",
+      "lat": 36.1136127,
+      "lng": -115.1254917,
+      "coordinateSource": "https://medical-connection.com/provider/desert-springs-hospital-medical-center-las-vegas"
+    },
+    {
+      "id": "alt-green-valley",
+      "code": "",
+      "suffix": "",
+      "name": "ER at Green Valley Ranch",
+      "aliases": "",
+      "address": "2581 St Rose Pkwy, Henderson, NV",
+      "phone": "702-780-2702",
+      "phoneSource": "alternate",
+      "type": "alternate",
+      "tags": [
+        "Remote ED"
+      ],
+      "trauma": "",
+      "note": "",
+      "lat": 36.01588,
+      "lng": -115.10096,
+      "coordinateSource": "https://www.merchantcircle.com/er-at-green-valley-ranch-henderson-nv"
+    },
+    {
+      "id": "alt-inspirada",
+      "code": "",
+      "suffix": "",
+      "name": "ER at Inspirada",
+      "aliases": "",
+      "address": "2475 Via Inspirada, Henderson, NV",
+      "phone": "702-962-0800",
+      "phoneSource": "alternate",
+      "type": "alternate",
+      "tags": [
+        "Remote ED"
+      ],
+      "trauma": "",
+      "note": "",
+      "lat": 35.9385934,
+      "lng": -115.1352354,
+      "coordinateSource": "https://www.merchantcircle.com/nv-henderson-89044/health-and-beauty/hospitals-and-medical-centers"
+    },
+    {
+      "id": "alt-lakes",
+      "code": "",
+      "suffix": "",
+      "name": "ER at the Lakes",
+      "aliases": "",
+      "address": "3325 S Fort Apache Rd, Las Vegas, NV",
+      "phone": "702-962-0503",
+      "phoneSource": "alternate",
+      "type": "alternate",
+      "tags": [
+        "Remote ED"
+      ],
+      "trauma": "",
+      "note": "",
+      "lat": 36.128724,
+      "lng": -115.2977789,
+      "coordinateSource": "https://www.merchantcircle.com/nv-las-vegas-89117/health-and-beauty/hospitals-and-medical-centers"
+    },
+    {
+      "id": "alt-nlv",
+      "code": "",
+      "suffix": "",
+      "name": "ER at North Las Vegas",
+      "aliases": "",
+      "address": "6625 N 5th St, North Las Vegas, NV",
+      "phone": "702-545-2800",
+      "phoneSource": "alternate",
+      "type": "alternate",
+      "tags": [
+        "Remote ED"
+      ],
+      "trauma": "",
+      "note": "",
+      "lat": null,
+      "lng": null,
+      "coordinateSource": ""
+    },
+    {
+      "id": "alt-skye-canyon",
+      "code": "",
+      "suffix": "",
+      "name": "ER at Skye Canyon",
+      "aliases": "",
+      "address": "9860 Skye Canyon Park Dr, Las Vegas, NV",
+      "phone": "702-962-0707",
+      "phoneSource": "alternate",
+      "type": "alternate",
+      "tags": [
+        "Remote ED"
+      ],
+      "trauma": "",
+      "note": "",
+      "lat": 36.3162622,
+      "lng": -115.3107046,
+      "coordinateSource": "https://erwaittimes.org/nevada/las-vegas/er-at-skye-canyon"
+    },
+    {
+      "id": "alt-skye-hills",
+      "code": "",
+      "suffix": "",
+      "name": "ER at Skye Hills",
+      "aliases": "",
+      "address": "6540 N Hualapai Way, Las Vegas, NV",
+      "phone": "702-962-0300",
+      "phoneSource": "alternate",
+      "type": "alternate",
+      "tags": [
+        "Remote ED"
+      ],
+      "trauma": "",
+      "note": "",
+      "lat": 36.2799048,
+      "lng": -115.3141828,
+      "coordinateSource": "https://www.merchantcircle.com/nv-las-vegas-89149/health-and-beauty/hospitals-and-medical-centers"
+    },
+    {
+      "id": "alt-south-lv",
+      "code": "",
+      "suffix": "",
+      "name": "ER at South Las Vegas Blvd",
+      "aliases": "",
+      "address": "10770 S Las Vegas Blvd, Las Vegas, NV",
+      "phone": "702-962-0808",
+      "phoneSource": "alternate",
+      "type": "alternate",
+      "tags": [
+        "Remote ED"
+      ],
+      "trauma": "",
+      "note": "",
+      "lat": 35.994253,
+      "lng": -115.171712,
+      "coordinateSource": "https://www.merchantcircle.com/nv-las-vegas-89183/health-and-beauty/hospitals-and-medical-centers"
+    },
+    {
+      "id": "alt-summerlin",
+      "code": "",
+      "suffix": "",
+      "name": "ER at South Summerlin",
+      "aliases": "",
+      "address": "10290 W Flamingo Rd, Las Vegas, NV",
+      "phone": "702-545-3501",
+      "phoneSource": "alternate",
+      "type": "alternate",
+      "tags": [
+        "Remote ED"
+      ],
+      "trauma": "",
+      "note": "",
+      "lat": 36.1159139,
+      "lng": -115.31743,
+      "coordinateSource": "https://www.merchantcircle.com/nv-las-vegas-89135/health-and-beauty/hospitals-and-medical-centers"
+    },
+    {
+      "id": "alt-vista",
+      "code": "",
+      "suffix": "",
+      "name": "ER at Valley Vista",
+      "aliases": "",
+      "address": "7230 N Decatur Blvd, North Las Vegas, NV",
+      "phone": "702-534-7200",
+      "phoneSource": "alternate",
+      "type": "alternate",
+      "tags": [
+        "Remote ED"
+      ],
+      "trauma": "",
+      "note": "Confirm entrance. SNHD lists 7230 and Valley Health lists 7244 N Decatur Blvd.",
+      "lat": 36.29196,
+      "lng": -115.20594,
+      "coordinateSource": "https://mapcarta.com/W1263560928"
+    },
+    {
+      "id": "alt-craig",
+      "code": "",
+      "suffix": "",
+      "name": "ER at West Craig",
+      "aliases": "",
+      "address": "7050 W Craig Rd, Las Vegas, NV",
+      "phone": "702-675-7020",
+      "phoneSource": "alternate",
+      "type": "alternate",
+      "tags": [
+        "Remote ED"
+      ],
+      "trauma": "",
+      "note": "",
+      "lat": 36.24056705,
+      "lng": -115.24864543,
+      "coordinateSource": "https://www.merchantcircle.com/nv-las-vegas-89129/health-and-beauty/hospitals-and-medical-centers"
+    },
+    {
+      "id": "alt-recovery",
+      "code": "",
+      "suffix": "",
+      "name": "Las Vegas Recovery Hospital",
+      "aliases": "",
+      "address": "102 E Lake Mead Pkwy, Henderson, NV 89015",
+      "phone": "702-941-4673",
+      "phoneSource": "recovery",
+      "type": "alternate",
+      "tags": [
+        "Public intoxication"
+      ],
+      "trauma": "",
+      "note": "Shares the Rose de Lima campus. Phone is the hospital’s general number.",
+      "lat": 36.03876,
+      "lng": -114.98507,
+      "coordinateSource": "https://mapcarta.com/23368514"
+    },
+    {
+      "id": "alt-va",
+      "code": "",
+      "suffix": "",
+      "name": "North Las Vegas VA Medical Center",
+      "aliases": "Veterans Affairs",
+      "address": "6900 N Pecos Rd, North Las Vegas, NV",
+      "phone": "702-791-9000",
+      "phoneSource": "alternate",
+      "type": "alternate",
+      "tags": [
+        "Remote ED"
+      ],
+      "trauma": "",
+      "note": "",
+      "lat": 36.28563,
+      "lng": -115.09404,
+      "coordinateSource": "https://mapcarta.com/W484256303"
+    },
+    {
+      "id": "alt-delima",
+      "code": "",
+      "suffix": "",
+      "name": "St. Rose de Lima",
+      "aliases": "Dignity St Rose Dominican De Lima",
+      "address": "102 E Lake Mead Pkwy, Henderson, NV 89015",
+      "phone": "702-616-4600",
+      "phoneSource": "alternate",
+      "type": "alternate",
+      "tags": [
+        "Remote ED"
+      ],
+      "trauma": "",
+      "note": "Same campus as Las Vegas Recovery Hospital. Confirm destination.",
+      "lat": 36.03876,
+      "lng": -114.98507,
+      "coordinateSource": "https://mapcarta.com/23368514"
+    },
+    {
+      "id": "alt-umc-crisis",
+      "code": "",
+      "suffix": "",
+      "name": "UMC Crisis Stabilization Center",
+      "aliases": "",
+      "address": "5409 E Lake Mead Blvd, Las Vegas, NV",
+      "phone": "702-383-2200",
+      "phoneSource": "alternate",
+      "type": "alternate",
+      "tags": [
+        "Public intoxication",
+        "Mental health"
+      ],
+      "trauma": "",
+      "note": "",
+      "lat": null,
+      "lng": null,
+      "coordinateSource": ""
+    }
+  ]
+}

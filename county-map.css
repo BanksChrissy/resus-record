@@ -1,0 +1,65 @@
+.cc-plot {
+  background:var(--cc-surface,#fff);color:var(--cc-ink,#17323b);
+  border:1px solid var(--cc-line,#d5e0e4);border-radius:14px;
+  padding:12px;min-width:0;overflow:hidden;margin-block:10px;
+  font-size:14px;line-height:1.35;
+}
+.cc-plot .cc-plot-tools,.cc-plot .cc-plot-key,.cc-plot .cc-plot-buttons {
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between;
+}
+.cc-plot .cc-plot-title {font-weight:750;font-size:16px;letter-spacing:-.25px}
+.cc-plot .cc-plot-title span,.cc-plot .cc-plot-count {display:block;font-size:12px;color:var(--cc-muted,#536d78);font-weight:500;letter-spacing:0}
+.cc-plot .cc-plot-buttons {gap:5px}
+.cc-plot .cc-plot-buttons button,.cc-plot select {
+  min-height:42px;min-width:42px;width:auto;padding:6px 10px;font-size:14px;line-height:1.2;
+  background:var(--cc-surface,#fff);color:var(--cc-ink,#17323b);
+  border:1px solid var(--cc-line,#d5e0e4);border-radius:9px;
+}
+.cc-plot .cc-plot-buttons button:is(:first-child,:nth-child(2)) {font-size:22px;font-weight:500}
+.cc-plot .cc-plot-buttons button:disabled {opacity:.45}
+.cc-plot .cc-plot-buttons button:enabled:hover {background:var(--cc-tint,#e5f5f2)}
+.cc-plot .cc-plot-frame {
+  position:relative;background-color:var(--cc-bg,#eef4f6);
+  border:1px solid var(--cc-line,#d5e0e4);border-radius:10px;
+  overflow:hidden;margin:10px 0 0;
+}
+.cc-plot .cc-plot-svg {
+  display:block;width:100%;height:clamp(274px,41vh,380px);cursor:grab;
+  touch-action:none;-webkit-user-select:none;user-select:none;
+  font-family:inherit;outline-offset:-3px;
+}
+.cc-plot .cc-plot-svg:focus-visible {outline:2px solid var(--cc-accent,#006f66)}
+.cc-plot .cc-plot-svg:active {cursor:grabbing}
+.cc-plot .cc-plot-grid path {stroke:var(--cc-line,#d3e1e4);stroke-width:1;fill:none}
+.cc-plot .cc-plot-grid path.cc-plot-north {stroke:none;fill:var(--cc-muted,#536d78)}
+.cc-plot .cc-plot-links line {stroke:var(--cc-muted,#536d78);stroke-width:1}
+.cc-plot .cc-plot-links circle {fill:var(--cc-muted,#536d78)}
+.cc-plot .cc-plot-links,.cc-plot .cc-plot-position,.cc-plot .cc-plot-grid {pointer-events:none}
+.cc-plot .cc-plot-links text,.cc-plot .cc-plot-grid text {
+  font-size:11.5px;font-weight:650;fill:var(--cc-muted,#536d78);
+  stroke:var(--cc-bg,#eef4f6);stroke-width:3;stroke-linejoin:round;paint-order:stroke fill;
+}
+.cc-plot .cc-plot-pin {cursor:pointer;outline:none;font-size:12px;font-weight:750}
+.cc-plot .cc-plot-pin text {pointer-events:none;font-variant-numeric:tabular-nums}
+.cc-plot .cc-plot-pin .cc-plot-shape {stroke-width:1.7}
+.cc-plot .cc-plot-hospital .cc-plot-shape {fill:var(--cc-accent,#006f66);stroke:var(--cc-surface,#fff)}
+.cc-plot .cc-plot-hospital text {fill:var(--cc-surface,#fff)}
+.cc-plot .cc-plot-alt .cc-plot-shape {fill:var(--cc-surface,#fff);stroke:var(--cc-accent,#006f66)}
+.cc-plot .cc-plot-alt text {fill:var(--cc-accent,#006f66)}
+.cc-plot .cc-plot-pin:is(:hover,:focus-visible) .cc-plot-shape {stroke:var(--cc-ink,#17323b);stroke-width:3}
+.cc-plot .cc-plot-position circle {fill:#287edf;stroke:var(--cc-surface,#fff);stroke-width:2}
+.cc-plot .cc-plot-position circle:first-child {opacity:.28;stroke:none}
+.cc-plot .cc-plot-readout {
+  position:absolute;bottom:6px;left:6px;max-width:calc(100% - 12px);pointer-events:none;
+  background:var(--cc-ink,#17323b);color:var(--cc-surface,#fff);padding:6px 8px;font-size:12px;border-radius:6px;
+}
+.cc-plot .cc-plot-key {font-size:12px;justify-content:flex-start;margin-block:9px;gap:7px 12px;color:var(--cc-muted,#536d78)}
+.cc-plot .cc-plot-key span {display:inline-flex;align-items:center;gap:5px}
+.cc-plot .cc-plot-key i {display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--cc-accent,#006f66)}
+.cc-plot .cc-plot-key span:nth-child(2) i {border-radius:3px;border:1.5px solid var(--cc-accent,#006f66);background:var(--cc-surface,#fff)}
+.cc-plot .cc-plot-key .cc-plot-here i {background:#287edf}
+.cc-plot .cc-plot-key .cc-plot-bar {display:inline-grid;justify-items:center;gap:0;margin-left:auto;line-height:1.1}
+.cc-plot .cc-plot-bar::after {display:block;width:var(--bar-width);height:4px;border:solid currentColor;border-width:0 1px 1px;content:''}
+.cc-plot select {width:100%;max-width:100%;min-width:0;text-overflow:ellipsis;font-size:16px}
+.cc-plot .cc-plot-count {margin-top:6px}
+.cc-plot [hidden] {display:none!important}
