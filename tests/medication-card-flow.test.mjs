@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {agencyMedicationButton} from '../agency-guide.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
@@ -69,7 +70,7 @@ function mount({weight='80',basis='Measured',events=[],doseDrafts={},eventDrafts
  }
  class FixedDate extends Date{static now(){return now;}}
  const context={
-  refreshDifferentialPanel:()=>{},
+  agencyMedicationButton,refreshDifferentialPanel:()=>{},
   state,drugs,fmt,validWeight,wireTreatmentChoiceControls,procedureEntryFields,medicationCatalog,medicationOptions,medicationWeightValid,medicationName,medicationIdentity,medicationPending,prepareMedicationRecord,amendMedicationRecord,medicationBolusEligible,medicationUnits,medicationRoutes,
   effectiveEvents,unfinishedItems,timelineEventLabel,timelineEventSummary,filterTimelineEvents,eventDetailHTML,recordEditorHTML,validateRecordNumbers,assessmentToolForType,normalizeAssessmentTool,
   medicationReferences:(...args)=>{referenceCalls.push(args);return medicationReferences(...args);},

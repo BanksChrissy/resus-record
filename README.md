@@ -2,6 +2,17 @@
 
 Tablet-first clinical encounter assessment, reasoning, management, reassessment and documentation. The original resuscitation controls are retained as a dedicated workspace, not the default. The app remains static and local-first, with an autosaved active encounter, recoverable local archives, editable JSON backups, and client-generated PDFs. Clinical data stays out of the service-worker cache.
 
+## AMR / MedicWest policy review · v59
+
+**Use fictional cases only.** The [GMR Code of Business Conduct & Ethics](https://www.globalmedicalresponse.com/docs/about/code-of-business-conduct-ethics#page=15) requires approved systems for work. Approval for this app has not been established. Keep patient and company information in approved systems.
+
+Open [AMR / MedicWest policies](https://bankschrissy.github.io/resus-record/#agency) or choose **Operations → AMR / MedicWest policies**. Search 19 topics by situation. The guide works offline after **Offline ready**. External source links require internet access. On older installations, select **Save drafts & update** when offered.
+
+- Medication cards, Operations and selected Procedures offer related topics. The drug shortcuts are examples and do not classify a product or establish anyone’s scope. Record uses explicit encounter selections to suggest topics. Search text is discarded on closing the guide.
+- The controlled substance worksheet shows reminders next to witness and discrepancy selections. The quantity comparison requires four explicit mL values. Neither a balance nor a recorded title verifies a witness. Saving cannot sign, submit, notify or certify compliance.
+- [GMR’s code](https://www.globalmedicalresponse.com/docs/about/code-of-business-conduct-ethics#page=10) (May 28, 2026) and [SNHD regulations](https://media.southernnevadahealthdistrict.org/download/ems/2020/20200123-EMS-Regulations-FINAL.pdf#page=68) have separate source labels. Check both the GMR transaction requirements and SNHD § 1200.500 for leftover controlled unit doses.
+- The 2015 MedicWest manual and undated controlled substance document inform review questions with PDF page references. Verify current Las Vegas revisions with the agency. Start in Okta → GMR People Services. The local documents and signatures are excluded from this repository.
+
 ## Workstation interface · v58
 
 **Workup** uses the selected theme throughout the focused exam, reference reader and physical assessment. The action bar stays below an empty exam. When you select a presentation, the controls stay within reach on taller screens. After recording, the time replaces the draft count. **Record repeat** still requires confirmation.
