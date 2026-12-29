@@ -195,29 +195,72 @@ export function filterTimelineEvents(events=[],{filter='all',query='',isUnfinish
  });
 }
 
-export function timelineControlsHTML({events=[],filter='all',query='',isUnfinished=eventUnfinished}={}){
+const timelineGlyph=path=>`<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="${path}"/></svg>`;
+
+// These are links into the existing worksheets. Opening one never creates an event.
+function timelineStartHTML(closed){
+ const tasks=closed?[
+  ['Overview','Review encounter','record','M6 3h9l4 4v14H6Z M14 3v5h5 M9 12h7 M9 16h5']
+ ]:[
+  ['Primary survey','Primary survey','workup','M8 5H5v16h14V5h-3 M9 3h6v4H9Z M9 12h6 M9 16h4'],
+  ['Vitals','Vital signs','assessment','M2 12h5l3-8 4 16 3-8h5','sheet-vitals'],
+  ['History','History','workup','M4 3h16v14H9l-5 4Z M8 8h8 M8 12h5'],
+  ['Patient weight','Medications','meds','M5 19a5 5 0 0 1 0-7l7-7a5 5 0 0 1 7 7l-7 7a5 5 0 0 1-7 0z M8.5 8.5l7 7'],
+  ['Management','Procedures','treatment','M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z'],
+  ['Encounter record','Encounter details','record','M6 3h9l4 4v14H6Z M14 3v5h5 M9 12h7 M9 16h5','sheet-details']
+ ];
+ return `<section class="timeline-start" aria-labelledby="timeline-start-title"><h2 id="timeline-start-title">${closed?'Encounter closed':'Start charting'}</h2><p>${closed?'No events to display.':'Recorded events will appear here.'}</p>
+  <div class="timeline-start-grid">${tasks.map(([tab,label,accent,path,section])=>`<button type="button" data-tab="${tab}"${section?' data-sheet-section="'+section+'"':''} style="--timeline-ink:var(--tool-${accent})"><span>${timelineGlyph(path)}</span>${label}</button>`).join('')}</div></section>`;
+}
+
+export function timelineControlsHTML({events=[],filter='all',query='',isUnfinished=eventUnfinished,closed=false}={}){
  const selected=filterID(filter),visible=filterTimelineEvents(events,{filter:selected,query,isUnfinished}).length;
- return `<section class="timeline-controls" aria-label="Timeline controls"><div class="timeline-filters" role="group" aria-label="Filter recorded events">${timelineFilters.map(({id,label})=>{
-  const count=filterTimelineEvents(events,{filter:id,isUnfinished}).length;
-  return `<button type="button" data-timeline-filter="${id}" aria-pressed="${id===selected}">${label}<span class="timeline-filter-count">${count}</span></button>`;
- }).join('')}</div><div class="timeline-search-row"><label class="timeline-search"><span>Search timeline</span><input type="search" data-timeline-search value="${esc(query)}" placeholder="Medication, procedure, finding or note" autocomplete="off"></label><button type="button" data-timeline-clear ${query?'':'hidden'}>Clear search</button><p class="timeline-result-count" data-timeline-count role="status" aria-live="polite">${visible} of ${events.filter(e=>e.type!=='Correction'&&!e.voided).length} events</p></div></section>`;
+ const categories=timelineFilters.map(f=>({...f,count:filterTimelineEvents(events,{filter:f.id,isUnfinished}).length}));
+ const total=categories[0].count;
+ if(!total && selected==='all' && !query)return timelineStartHTML(closed);
+ return `<section class="timeline-controls" aria-label="Timeline controls">
+  <div class="timeline-filters" role="group" aria-label="Filter recorded events">${categories.map(({id,label,count})=>
+   `<button type="button" data-timeline-filter="${id}" aria-pressed="${id===selected}">${label}<span class="timeline-filter-count">${count}</span></button>`
+  ).join('')}</div>
+  <div class="timeline-search-row">
+   <select data-timeline-select aria-label="Filter recorded events">${categories.map(({id,label,count})=>
+    `<option value="${id}"${id===selected?' selected':''}>${id==='all'?'All events':label} (${count})</option>`
+   ).join('')}</select>
+   <label class="timeline-search">${timelineGlyph('M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M15 15l6 6')}<input type="search" data-timeline-search aria-label="Search timeline" value="${esc(query)}" placeholder="Search timeline" autocomplete="off"></label>
+   <p class="timeline-result-count" data-timeline-count role="status" aria-live="polite">${visible} of ${total} events</p>
+   <button type="button" data-timeline-clear aria-label="Reset search and filter" ${query||selected!=='all'?'':'hidden'}>Reset</button>
+  </div></section>`;
 }
 
 export function wireTimelineControls(element,{onChange=()=>{}}={}){
  if(!element?.addEventListener)return ()=>{};
- const input=()=>element.querySelector('[data-timeline-search]');
- const notify=()=>onChange({filter:element.querySelector('[data-timeline-filter][aria-pressed="true"]')?.dataset.timelineFilter||'all',query:input()?.value||''});
+ const input=element.querySelector('[data-timeline-search]');
+ const picker=element.querySelector('[data-timeline-select]');
+ const clear=element.querySelector('[data-timeline-clear]');
+ const filters=element.querySelectorAll('[data-timeline-filter]');
+ let selected=filterID(element.querySelector('[data-timeline-filter][aria-pressed="true"]')?.dataset.timelineFilter);
+ const update=filter=>{
+  selected=filterID(filter);
+  const query=input?.value||'';
+  if(picker)picker.value=selected;
+  for(const candidate of filters)candidate.setAttribute('aria-pressed',String(candidate.dataset.timelineFilter===selected));
+  if(clear)clear.hidden=!query&&selected==='all';
+  onChange({filter:selected,query});
+ };
  const click=event=>{
   const button=event.target.closest?.('[data-timeline-filter],[data-timeline-clear]');if(!button||!element.contains(button))return;
-  if(button.hasAttribute('data-timeline-filter')){
-   for(const candidate of element.querySelectorAll('[data-timeline-filter]'))candidate.setAttribute('aria-pressed',String(candidate===button));
-  }else{if(input())input().value='';input()?.focus({preventScroll:true});}
-  const clear=element.querySelector('[data-timeline-clear]');if(clear)clear.hidden=!input()?.value;
-  notify();
+  if(button.hasAttribute('data-timeline-filter'))return update(button.dataset.timelineFilter);
+  if(input)input.value='';
+  update('all');
+  (picker?.offsetWidth?picker:filters[0])?.focus?.({preventScroll:true});
  };
- const change=event=>{if(!event.target.matches?.('[data-timeline-search]'))return;const clear=element.querySelector('[data-timeline-clear]');if(clear)clear.hidden=!event.target.value;notify();};
- element.addEventListener('click',click);element.addEventListener('input',change);element.addEventListener('search',change);
- return ()=>{element.removeEventListener('click',click);element.removeEventListener('input',change);element.removeEventListener('search',change);};
+ const change=event=>{
+  if(event.target===picker){if(event.type==='change')update(picker.value);return;}
+  if(event.type!=='change'&&event.target.matches?.('[data-timeline-search]'))update(selected);
+ };
+ const handlers={click,input:change,search:change,change};
+ for(const [type,fn] of Object.entries(handlers))element.addEventListener(type,fn);
+ return ()=>{for(const [type,fn] of Object.entries(handlers))element.removeEventListener(type,fn);};
 }
 
 function dataList(entries){return '<dl>'+entries.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(displayValue(v))}</dd>`).join('')+'</dl>';}

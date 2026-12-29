@@ -224,6 +224,8 @@ export function sheetDestination(tab,section=''){
 }
 export function dockGroup(tab){const route=sheetDestination(tab).tab;if(route==='Medication entry')return 'Meds';return railGroups.find(g=>g.tab===route||g.children.some(c=>c[1]===route))?.id||'Timeline';}
 const icons={
+ Performer:'<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/>',
+ Chevron:'<path d="m6 9 6 6 6-6"/>',
  Timeline:'<path d="M6 3v18M10 5h11M10 12h11M10 19h11"/><circle cx="6" cy="5" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="6" cy="19" r="2"/>',
  Meds:'<path d="M5 19a5 5 0 0 1 0-7l7-7a5 5 0 0 1 7 7l-7 7a5 5 0 0 1-7 0zM8.5 8.5l7 7"/>',
  Assess:'<path d="M8 4h8l2 2h2v15H4V6h2z"/><path d="M9 4V2h6v2M8 11h8M8 15h5"/>',
@@ -256,7 +258,7 @@ export function compactVitalsHTML(events,clock){
 }
 export function compactContextHTML(state,{offlineReady=false,saveMessage='',showResus=false}={}){
  const run=state.run||{},actor=(state.team||[]).find(m=>m.id===state.activeActor);
- return '<div class="flow-context"><button type="button" class="flow-encounter" data-action="details">'+esc(run['Run name / number']||'Encounter')+' <span aria-hidden="true">⌄</span></button><span class="mode-chip">'+esc(run.Mode||'Adult')+(run['Weight (kg)']?' · '+esc(run['Weight (kg)'])+' kg':'')+(state.end?' · Closed':'')+'</span><button type="button" class="flow-actor" data-action="flow-team" aria-haspopup="dialog">'+esc(actor?.name||'Performer')+'</button><button type="button" data-action="county-guide" class="cc-open" aria-haspopup="dialog" aria-label="SNHD field guide"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h5q4 0 4 3q0-3 4-3h5v14h-5q-4 0-4 2q0-2-4-2H3ZM12 8v12"/></svg> SNHD<span> guide</span></button><div class="flow-save"><span id="offline-status">'+(offlineReady?'Offline ready':'Preparing offline access…')+'</span><span id="save-status">'+esc(saveMessage)+'</span></div></div>';
+ return '<div class="flow-context"><button type="button" class="flow-encounter" data-action="details"><span>'+esc(run['Run name / number']||'Encounter')+'</span>'+icon('Chevron')+'</button><span class="mode-chip">'+esc(run.Mode||'Adult')+(run['Weight (kg)']?' · '+esc(run['Weight (kg)'])+' kg':'')+(state.end?' · Closed':'')+'</span><button type="button" class="flow-actor" data-action="flow-team" aria-haspopup="dialog">'+icon('Performer')+'<span>'+esc(actor?.name||'Performer')+'</span></button><button type="button" data-action="county-guide" class="cc-open" aria-haspopup="dialog" aria-label="SNHD field guide"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h5q4 0 4 3q0-3 4-3h5v14h-5q-4 0-4 2q0-2-4-2H3ZM12 8v12"/></svg> SNHD<span> guide</span></button><div class="flow-save"><span id="offline-status" data-ready="'+offlineReady+'">'+(offlineReady?'Offline ready':'Preparing offline access…')+'</span><span id="save-status" data-saved="'+(saveMessage==='Saved on this device')+'">'+esc(saveMessage)+'</span></div></div>';
 }
 export function moreHTML(){
  const sections=[

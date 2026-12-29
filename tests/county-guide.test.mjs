@@ -113,16 +113,16 @@ test('PDF reader checks edition, extracts the inclusive range and strips annotat
  assert.equal(excerpt.getPageCount(),2);
  assert.equal(excerpt.getPage(0).node.get(pdf.PDFName.of('Annots')),undefined);
 });
-test('guide entry, route validation and v56 shell include all new local assets',()=>{
+test('guide entry, route validation and v57 shell include all new local assets',()=>{
  assert.equal(typeof openCountyGuide,'function');
  assert.match(compactContextHTML({}),/data-action="county-guide"/);
  assert.equal(touchDockHTML('Timeline').match(/data-tool=/g).length,8);
  assert.ok(app.includes('d.Route===seed._catalog.countyRoute'));
- for(const file of ['county-tools.mjs','county-guide.mjs','county-storage.mjs','county-map.mjs','county-dose.mjs','county-guide.css','county-dose.css','county-map.css','adaptive.css','protocols.json','facilities.json']){
+ for(const file of ['county-tools.mjs','county-guide.mjs','county-storage.mjs','county-map.mjs','county-dose.mjs','county-guide.css','county-dose.css','county-map.css','adaptive.css','workspace-ui.mjs','workspace-ui.css','timeline-polish.css','protocols.json','facilities.json']){
   assert.ok(sw.includes('./'+file)&&app.includes('./'+file),file);
   assert.ok(read(file).length);
  }
- assert.ok(app.includes('resus-shell-v56')&&sw.includes('resus-shell-v56'));
+ assert.ok(app.includes('resus-shell-v57')&&sw.includes('resus-shell-v57'));
  assert.ok(!sw.includes('localStorage')&&!sw.includes('position.coords'));
 });
 function helper(name,context){

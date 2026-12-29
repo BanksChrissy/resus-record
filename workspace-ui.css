@@ -1,0 +1,343 @@
+/* Shared surfaces and control states. Keep tool identity separate from clinical status. */
+:root{
+ --ui-canvas:#f1f5f8;--ui-surface:#fff;--ui-raised:#f7f9fc;--ui-soft:#e5edf3;
+ --ui-text:#142c42;--ui-muted:#50677c;--ui-line:#d5e0e9;--ui-line-strong:#adbfcd;
+ --ui-hover:#e8f1f6;--ui-selected:#d7f3ee;--ui-accent:#086e68;--ui-on-accent:#fff;
+ --ui-link:#056966;--ui-focus:#177bc1;--ui-shadow:#14385c0f;
+ --ws-nav:#fcfdff;--ws-bed:#e5edf3;--ws-control:#f4f7fa;--ws-heading:#152c42;
+ --ws-depth:0 2px 4px #173c5e07,0 1px 1px #173c5e05;
+ --sheet-radius:12px;
+ font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+}
+html[data-theme="dark"]{
+ --ui-canvas:#0b131e;--ui-surface:#131f2e;--ui-raised:#1a293b;--ui-soft:#203145;
+ --ui-text:#edf4fc;--ui-muted:#aabed1;--ui-line:#293c50;--ui-line-strong:#435c73;
+ --ui-hover:#253851;--ui-input:#0e1926;--ui-selected:#133d42;--ui-accent:#62deca;
+ --ui-on-accent:#092724;--ui-link:#80e3d4;--ui-focus:#88ccff;--ui-shadow:#040b1444;
+ --ws-nav:#101c2a;--ws-bed:#142232;--ws-control:#1c2c3d;--ws-heading:#f4f8ff;
+ --ws-depth:0 2px 4px #020a1129;
+ --tool-assessment:#69d9bf;--tool-workup:#8fbfff;--tool-timeline:#b1ccdf;
+ --tool-meds:#cfacff;--tool-treatment:#f5c180;--tool-record:#acbbff;--tool-resus:#ff929a;
+}
+body{font-variant-numeric:tabular-nums}
+button,summary,.sheet-jumps a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button,input,textarea,select{border-radius:8px}
+#app :is(button,a,summary):focus-visible{outline:3px solid var(--ui-focus);outline-offset:-2px}
+#app :is(h1,h2,[id^=sheet-])[tabindex="-1"]:focus{outline:none}
+#app :is(button,a,summary):active:not(:disabled){filter:brightness(.94)}
+@media(prefers-reduced-motion:no-preference){
+ .rail-tool,.flow-context button,.sheet-jumps a,.flow-primary-options button{transition:background-color .12s,color .12s,border-color .12s}
+}
+@media(forced-colors:active){
+ [aria-current],[aria-pressed=true]{outline:2px solid Highlight}
+}
+#app .flow-context{background:var(--ws-nav);border-bottom:1px solid var(--ui-line);gap:6px 9px}
+.flow-context button:is(.flow-encounter,.flow-actor,.cc-open){
+ display:flex;align-items:center;justify-content:center;gap:6px;border-radius:9px;font-weight:650;letter-spacing:-.15px
+}
+#app .flow-context .flow-encounter{padding-inline:7px;background:transparent;text-align:left;justify-content:flex-start;color:var(--ws-heading);font-weight:740}
+.flow-context :is(.flow-encounter,.flow-actor) span{min-width:0;overflow-wrap:anywhere}
+.flow-context :is(.flow-encounter,.flow-actor) svg{flex:none;width:17px;height:17px;color:var(--ui-muted)}
+#app .flow-context .flow-actor{background:var(--ws-control);border-color:var(--ui-line)}
+#app .flow-context .cc-open{background:var(--ui-accent);color:var(--ui-on-accent);padding-inline:13px}
+#app .flow-context .mode-chip{background:var(--ui-soft);border:0;color:var(--ui-text);border-radius:6px;font-weight:650}
+.flow-context .flow-save{gap:3px;line-height:1.3}
+#app .flow-context .flow-save span{font-size:12px;font-weight:500}
+#app #offline-status[data-ready=true]::before,#app #save-status[data-saved=true]::before{
+ display:inline-block;content:"";margin-right:6px;vertical-align:2px;width:6px;height:6px;border-radius:50%;background:var(--ui-success)
+}
+#app #save-status[data-saved=true]::before{border-radius:0;background:none;border:solid var(--ui-success);border-width:0 1.7px 1.7px 0;transform:rotate(45deg);width:4px;height:8px;vertical-align:1px}
+@container encounter (max-width:440px){
+ #app .flow-context{padding:5px 8px 7px;gap:4px 6px}
+ #app .flow-context .flow-encounter{padding-inline:3px}
+ #app .flow-context button.cc-open{padding-inline:7px}
+ #app .flow-context .mode-chip{font-size:11.5px}
+ #app .flow-context .flow-save span{font-size:11px}
+ #app .flow-context .flow-save{gap:1px}
+ .flow-context .flow-actor svg{display:none}
+}
+@container encounter (max-width:310px){
+ .flow-context .flow-encounter svg{width:13px}
+ #app .flow-context .flow-encounter{gap:2px}
+}
+nav.flow-dock.flow-rail.direct-rail{background:var(--ws-nav);border-color:var(--ui-line);box-shadow:none}
+nav.direct-rail button.rail-tool,nav.direct-rail button.rail-theme{
+ font-weight:570;letter-spacing:-.1px;border-radius:11px;line-height:1.2;gap:5px
+}
+nav.direct-rail button.rail-tool.flow-active{
+ background:color-mix(in srgb,var(--tool-accent) 14%,var(--ws-nav));
+ color:var(--tool-accent);border-color:transparent;box-shadow:none;font-weight:720
+}
+nav.direct-rail .rail-tool.flow-active::before{
+ position:absolute;content:"";left:-4px;top:24%;bottom:24%;width:3px;border-radius:0 4px 4px 0;
+ background:var(--tool-accent)
+}
+nav.direct-rail button.rail-theme{border-radius:0;border-top-color:var(--ui-line)}
+nav.direct-rail .rail-icon svg{width:24px;height:24px}
+@media(max-height:550px){nav.direct-rail button.rail-tool,nav.direct-rail button.rail-theme{gap:2px}nav.direct-rail .rail-icon svg{width:20px;height:20px}}
+#app .flow-footer{background:var(--ui-canvas);border-color:var(--ui-line);color:var(--ui-muted)}
+#toast{border-radius:12px;font-size:14px;font-weight:600;line-height:1.4;box-shadow:0 6px 28px #07111d35;pointer-events:none}
+#app .flow-workspace .sheet-heading{align-items:center}
+#app .flow-workspace :is(.sheet-heading,.med-library-header) h1{letter-spacing:-.65px;color:var(--ws-heading);font-weight:740}
+#app .flow-workspace :is(.sheet-heading p,.med-library-header p){color:var(--ui-muted);margin:3px 0 0;font-size:13px;line-height:1.4}
+#app .flow-workspace :is(.sheet-card,.continuous-entry,.cw-panel,.assessment-tool-page,.treatment-worksheet,.med-reference-card,.cw-resus-panel){
+ border-radius:var(--sheet-radius);background:var(--ui-surface);border-color:var(--ui-line);box-shadow:var(--ws-depth)
+}
+#app .flow-workspace :is(.sheet-heading,.med-library-context) button:not(.primary){
+ color:var(--ui-link);background:var(--ui-surface);border:1px solid var(--ui-line);border-radius:9px;font-weight:650
+}
+#app .flow-workspace :is(h2,h3){letter-spacing:-.27px}
+#app .flow-workspace :is(.sheet-heading,.worksheet-header,.continuous-entry-head){background:transparent}
+#app .flow-workspace :is(.sheet-save,.worksheet-save-footer,.ass-save-bar){
+ background:var(--ws-nav);border:1px solid var(--ui-line-strong);box-shadow:0 -4px 18px var(--ui-shadow);border-radius:12px
+}
+#app .flow-workspace :is(.flow-entry-actions,.sheet-save,.diff-record-bar) button.primary:not(:disabled){background:var(--ui-accent);border-color:var(--ui-accent);color:var(--ui-on-accent);border-radius:9px}
+#app .flow-workspace :is(input,textarea,select):focus-visible{outline:2px solid var(--ui-focus);outline-offset:1px}
+#app :is(.sheet-jumps,.assessment-page-tabs.ws-nav){
+ background:var(--ws-bed);border:1px solid var(--ui-line);border-radius:12px;padding:4px;gap:4px;box-shadow:none
+}
+#app .sheet-jumps a,#app .assessment-page-tabs.ws-nav button{
+ min-width:0;background:transparent;color:var(--ui-muted);border:1px solid transparent;
+ border-radius:8px;box-shadow:none;font-weight:620;letter-spacing:-.1px;line-height:1.25;min-height:44px
+}
+#app .sheet-jumps a[aria-current],#app .assessment-page-tabs.ws-nav button[aria-current],#app .ws-chooser.ws-active{
+ background:var(--ui-surface);color:var(--ui-link);box-shadow:var(--ws-depth);border-color:var(--ui-line);font-weight:720
+}
+html[data-theme="dark"] #app :is(.sheet-jumps a,.assessment-page-tabs.ws-nav button)[aria-current],
+html[data-theme="dark"] #app .ws-chooser.ws-active{background:#244051;border-color:#355b6d;color:#a3f3e3}
+@container sheet (max-width:410px){
+ #app .sheet-jumps{gap:2px;padding:3px}
+ #app .sheet-jumps a{padding-inline:1px}
+}
+@container sheet (min-width:600px){
+ #app .sheet-heading:has(+.sheet-jumps)>div{display:flex;align-items:baseline;gap:14px}
+}
+#app .ws-chooser{display:flex;gap:5px;align-items:center;justify-content:center;padding:4px;font-size:13px;font-weight:650;line-height:1.2;position:relative;border:1px solid transparent;min-width:0;min-height:44px;margin:0;border-radius:8px;color:var(--ui-muted)}
+.ws-chooser span{min-width:0;text-align:center;overflow-wrap:break-word}
+.ws-chooser svg{flex:none;width:15px;color:inherit}
+#app .ws-chooser select{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;appearance:none;cursor:pointer;padding:0;min-height:100%;min-width:0}
+#app .ws-chooser:focus-within{outline:2px solid var(--ui-focus);outline-offset:-2px}
+#app .ws-sections{
+ position:fixed;top:var(--safe-top);left:var(--safe-left);right:var(--sheet-rail-space);z-index:28;
+ display:flex;align-items:center;gap:6px;background:var(--ws-nav);border-bottom:1px solid var(--ui-line);
+ padding:4px 8px;box-shadow:0 4px 16px var(--ui-shadow)
+}
+#app .ws-sections .ws-chooser{font-size:15px;justify-content:flex-start;flex:1;color:var(--ui-text)}
+#app .ws-sections button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:44px;padding:6px;background:var(--ws-control);color:var(--ui-link);font-size:13px}
+#app .ws-sections button:last-child{padding-inline:10px}
+@media(max-width:360px){#app .ws-sections button:last-child svg{display:none}#app .ws-sections .ws-chooser{font-size:13px}}
+#app .diff-summary{background:var(--ui-surface);border:1px solid var(--ui-line);border-radius:12px;padding:10px 14px}
+#app .diff-summary button{display:flex;justify-content:center;align-items:center;gap:3px;background:transparent;color:var(--ui-link);border:0;padding:6px;font-weight:650}
+#app .diff-summary[data-empty=true]{display:flex;align-items:center;gap:4px;padding:3px 7px 3px 12px;background:var(--ui-success-bg);color:var(--ui-text);border-color:transparent}
+#app .diff-summary[data-empty=true] p{display:none}
+#app .diff-summary[data-empty=true] strong{font-size:14px;font-weight:600}
+#app .diff-summary:not([data-empty=true]) p{font-size:14px}
+@container sheet (max-width:445px){
+ #app .diff-summary button span{display:none}
+ #app .diff-summary button{font-size:13px;gap:0}
+ #app .diff-summary[data-empty=true] strong{font-size:13px}
+ #app .diff-summary:not([data-empty=true]){gap:3px;padding:6px 10px 10px}
+}
+/* The initial choice is explicitly neutral. Only an entered choice earns a check. */
+#app .flow-primary-row,#app .flow-primary-options,#app .flow-inline-form{background:transparent}
+#app .flow-primary-row{border-color:var(--ui-line);padding:14px 0;gap:10px}
+#app .flow-primary-row>strong{display:flex;align-items:center;gap:9px;font-size:15px;line-height:1.25}
+.survey-initial{
+ display:inline-grid;place-items:center;flex:none;border-radius:8px;width:29px;height:29px;
+ color:var(--tool-workup);background:color-mix(in srgb,var(--tool-workup) 13%,var(--ui-surface));font-size:15px;font-weight:750
+}
+#app .flow-primary-options{gap:7px}
+#app .flow-primary-options button{
+ flex:1 1 145px;box-shadow:none;border:1px solid var(--ui-line);background:var(--ws-control);color:var(--ui-text);font-size:14px;
+ font-weight:570;line-height:1.3;text-align:left;min-height:46px;padding:10px 12px;border-radius:9px;outline:0
+}
+#app .flow-primary-options button:first-child[aria-pressed=true]{color:var(--ui-muted);background:transparent;border:1px dashed var(--ui-line-strong)}
+#app .flow-primary-options button:not(:first-child)[aria-pressed=true]{
+ background:var(--ui-selected);color:var(--ui-link);border:1px solid var(--ui-accent);font-weight:690;box-shadow:inset 0 0 0 .5px var(--ui-accent)
+}
+#app .flow-primary-options button:not(:first-child)[aria-pressed=true]::before{content:"✓ ";font-weight:800}
+#app .continuous-entry-head{gap:6px 12px;justify-content:flex-start;align-items:center}
+#app .continuous-entry-head h2{font-weight:700}
+#app .continuous-entry-head small{color:var(--ui-muted);font-size:12px}
+.ws-progress{font-size:12px;font-weight:650;border-radius:6px;background:var(--ui-soft);color:var(--ui-text);padding:3px 6px}
+.ws-progress[data-full=true]{background:var(--ui-selected);color:var(--ui-link)}
+@container sheet (max-width:590px){
+ #app .flow-primary-row{grid-template-columns:minmax(0,1fr);padding:11px 0;gap:8px}
+ #app .flow-primary-options button{flex:1 1 42%;font-size:13px;min-height:46px;padding:8px 9px}
+ #app .flow-primary-row>strong{font-size:15px}
+ #app .survey-initial{width:25px;height:25px;font-size:13px;border-radius:7px}
+ #app .continuous-entry-head h2{font-size:17px}
+}
+#app .cw-panel-head{background:transparent;margin-bottom:6px}
+#app .cw-panel-head .cw-quiet{background:var(--ws-control);color:var(--ui-link);font-size:13px;border-radius:8px;border:1px solid var(--ui-line)}
+#app #record-overview-content .cw-panel{box-shadow:none;padding:10px 12px;border-radius:10px;margin-bottom:10px}
+#app #record-overview-content .cw-blank{font-size:14px;line-height:1.45;color:var(--ui-muted);border:none;padding:4px 0;margin:0;background:transparent}
+#app .cw-status-line{padding:4px 0 12px;margin-bottom:12px;gap:6px 16px;font-size:13px}
+#app .cw-status-line span{padding:0}
+#app :is(.cw-resus-head,.cw-resus-nav,.treatment-category-jumps){background:var(--ui-surface)}
+#app .treatment-category-jumps{border:0;background:var(--ui-canvas);box-shadow:none}
+#app :is(.treatment-quick-card,.operations-quick-card){border-radius:12px}
+@media(hover:hover){
+ #app .flow-primary-options button:not([aria-pressed=true]):hover,#app .sheet-jumps a:not([aria-current]):hover,#app .flow-context button:not(.cc-open):hover,
+ #app .cw-panel-head .cw-quiet:hover,#app .ws-sections button:hover{background:var(--ui-hover);border-color:var(--ui-line-strong)}
+}
+/* Assessment pages, category selection and search */
+#app .assessment-page-tabs.ws-nav{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;overflow:visible;position:sticky;z-index:18}
+#app .assessment-page-tabs.ws-nav button{padding:6px 2px;font-size:13px;overflow-wrap:normal}
+#app .assessment-page-tabs.ws-nav .ws-short,#app .assessment-page-tabs.ws-nav .ws-scores{display:none}
+@container sheet (min-width:911px){
+ #app .assessment-page-tabs.ws-nav{grid-template-columns:1.6fr .85fr .9fr .9fr .9fr .9fr .9fr .9fr 1.52fr 1fr}
+}
+@container sheet (max-width:910px){
+ #app .assessment-page-tabs.ws-nav{grid-template-columns:1.25fr 1fr 1.3fr}
+ #app .assessment-page-tabs.ws-nav button:not([data-kind=differential],[data-kind=vitals]){display:none}
+ #app .assessment-page-tabs.ws-nav .ws-scores{display:flex}
+}
+@container sheet (max-width:545px){
+ #app .assessment-page-tabs.ws-nav{grid-template-columns:1fr .8fr 1.3fr;margin-bottom:10px}
+ #app .assessment-page-tabs.ws-nav .ws-short{display:inline}
+ #app .assessment-page-tabs.ws-nav [data-kind=differential] span:first-child{display:none}
+ #app .assessment-page-tabs .ws-chooser{font-size:13px;padding:2px;gap:1px}
+}
+#app .ws-search-box{flex:1 1 auto;min-width:0;position:relative}
+#app .ws-search-box>svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--ui-muted);pointer-events:none}
+#app .ws-search-box .ws-search{display:block;min-width:0;margin:0}
+#app .ws-search-box input{margin:0;padding:10px 41px 10px 37px;font-size:16px;font-weight:450;line-height:1.25;appearance:none;min-height:48px;max-width:100%;width:100%;border:1px solid var(--ui-line-strong);border-radius:10px}
+.ws-search-box input::-webkit-search-cancel-button{display:none}
+#app .ws-search-box .ws-clear{position:absolute;top:50%;right:0;transform:translateY(-50%);border:none;background:none;color:var(--ui-muted);display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0}
+#app .diff-intro{margin:0 0 9px;flex-wrap:nowrap;gap:6px}
+#app .diff-intro>span{color:var(--ui-muted);font-size:13px}
+#app .diff-observations,#app .diff-possibilities{border:1px solid var(--ui-line);box-shadow:var(--ws-depth);border-radius:12px}
+#app .diff-workspace-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:12px}
+#app .ws-results{display:none}
+#app .diff-filters.ws-filters{display:grid;grid-template-columns:auto auto minmax(0,1fr);padding:8px 0 6px;gap:5px;overflow:visible}
+#app .ws-filters [data-diff-filter]:nth-child(n+3){display:none}
+#app .ws-filters [data-diff-filter],#app .ws-filters .ws-chooser{padding:6px 10px;border:1px solid var(--ui-line);border-radius:8px;background:var(--ws-control);font-size:13px;box-shadow:none;color:var(--ui-text)}
+#app .ws-filters [aria-pressed=true],#app .ws-filters .ws-active{color:var(--ui-link);background:var(--ui-selected);border-color:var(--ui-accent)}
+#app .diff-state-options button{font-size:13px;padding:6px 3px;border-radius:7px;font-weight:550}
+#app .diff-state-options{gap:4px;grid-template-columns:1fr 1fr 1.14fr .8fr}
+#app .diff-state-options button[aria-pressed=true]{color:var(--ui-link);background:var(--ui-selected);box-shadow:inset 0 0 0 1px var(--ui-accent);border-color:var(--ui-accent);font-weight:700}
+#app .diff-state-options .diff-clear-finding{color:var(--ui-muted);background:transparent;border:0}
+#app .diff-finding-list{border-radius:9px;scrollbar-width:thin}
+#app .diff-results-count{font-size:12px}
+#app .diff-finding{padding:10px}
+#app .diff-observations .diff-instruction{font-size:13px;line-height:1.35}
+@container sheet (max-width:710px){
+ #app .diff-workspace-grid{grid-template-columns:minmax(0,1fr)}
+ #app .diff-observations{position:static}
+ #app .ws-results{display:inline-flex;gap:3px;align-items:center;justify-content:center;background:transparent;border:0;color:var(--ui-link);font-weight:650;padding:5px;min-height:44px;font-size:14px}
+ #app .diff-possibilities .ws-results{margin-bottom:6px}
+ #app .diff-panel-head h2{font-size:18px}
+ #app .diff-intro{margin:-4px 0 3px}
+}
+@container sheet (max-width:340px){
+ #app .diff-finding{padding:10px 7px}
+ #app .diff-state-options button{font-size:12px;padding-inline:1px}
+ #app .ws-filters [data-diff-filter],#app .ws-filters .ws-chooser{padding:4px 7px;font-size:12px}
+ #app .diff-finding-name strong{font-size:14px}
+}
+@container sheet (max-width:285px){
+ #app .diff-state-options{grid-template-columns:1fr 1fr}
+ #app .diff-filters.ws-filters{grid-template-columns:1fr 1.5fr}
+ #app .ws-filters .ws-chooser{grid-column:1/-1}
+}
+#app .med-library-header{align-items:center;gap:8px}
+#app .med-library-context{gap:6px}
+#app .med-weight-setup{border:1px solid var(--ui-line);border-radius:12px}
+#app .medication-library .med-weight-setup summary{display:flex;align-items:center;gap:9px;padding-block:9px;list-style:none}
+#app .med-weight-setup summary::-webkit-details-marker{display:none}
+#app .med-weight-setup summary::before{content:"";width:7px;height:7px;flex:none;border:solid var(--tool-meds);border-width:0 2px 2px 0;transform:rotate(-45deg);margin:0 4px}
+#app .med-weight-setup[open] summary::before{transform:rotate(45deg)}
+#app .medication-library .med-card-tools{align-items:center;gap:8px;margin-bottom:12px}
+#app .medication-library .med-card-tools .ws-search-box{flex:1 1 178px;max-width:100%}
+#app .medication-library .med-card-tools .med-library-result-count{padding:0;margin:0}
+#app .medication-library .med-reference-card{border:1px solid var(--ui-line);padding:10px 12px;gap:8px}
+#app .med-reference-card .med-card-heading{align-items:center}
+#app .med-reference-card .med-card-heading h3{font-size:16px;line-height:1.32;font-weight:690}
+#app .med-reference-card .med-pin{color:var(--ui-muted);min-height:44px;background:transparent;border:0;font-size:13px;padding:4px 6px}
+#app .med-reference-card .med-pin[aria-pressed=true]{color:var(--tool-meds);background:var(--ui-soft)}
+#app .medication-library .med-card-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#app .med-card-actions button{min-height:46px;padding:7px 4px;font-size:13px;font-weight:660;white-space:normal;border-radius:8px}
+#app .med-card-actions button[data-action=county-dose]{background:color-mix(in srgb,var(--tool-meds) 12%,var(--ui-surface));color:var(--tool-meds);border:1px solid color-mix(in srgb,var(--tool-meds) 34%,var(--ui-surface))}
+#app .med-card-actions button.med-card-add:not(:disabled){background:var(--ui-accent);border-color:var(--ui-accent);color:var(--ui-on-accent)}
+#app .med-reference-card .weight-pending{font-size:13px;color:var(--ui-warning);background:var(--ui-warning-bg);line-height:1.4;padding:8px;border-radius:8px}
+#app .med-card-reference summary{min-height:44px;padding:11px 0;font-size:13px}
+@container sheet (max-width:490px){
+ #app .med-library-context button{font-size:13px;min-height:44px;padding:6px 10px}
+ #app .medication-library .med-library-header{gap:5px}
+ #app .med-weight-setup{padding-inline:10px}
+ #app .medication-library .med-library-result-count{font-size:12px}
+ #app .medication-library .weight-preview>.med-catalog{grid-template-columns:minmax(0,1fr)}
+}
+/* Keep action rows compact when the form changes to a single column. */
+#app .sheet-save.record-editor-footer{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+ gap:6px 10px;padding:7px 9px;min-height:0;height:auto
+}
+#app .sheet-save.record-editor-footer .record-save-state{min-width:0;text-align:left}
+#app .record-editor-footer .secondary-actions{gap:6px;margin:0}
+#app .record-editor-footer button{min-height:46px;line-height:1.3;font-size:14px;padding:7px 12px}
+@container sheet (max-width:500px){
+ #app .sheet-save.record-editor-footer:has(.secondary-actions button+button){grid-template-columns:1fr}
+ #app .sheet-save.record-editor-footer .secondary-actions{width:auto;display:flex;flex-wrap:nowrap}
+ #app .sheet-save.record-editor-footer button{flex:1 1 auto;padding-inline:8px}
+ #app .sheet-save.record-editor-footer .record-save-state{font-size:12px}
+}
+#app :is(.treatment-category-jumps,.operations-category-jumps){
+ position:static;display:grid;grid-template-columns:repeat(auto-fit,minmax(106px,1fr));gap:4px;
+ overflow:visible;margin:0 0 12px;background:var(--ws-bed);border:1px solid var(--ui-line);border-radius:12px;padding:4px
+}
+#app :is(.treatment-category-jumps,.operations-category-jumps) a{
+ grid-column:auto;min-width:0;min-height:44px;justify-content:center;text-align:center;
+ line-height:1.25;font-size:13px;font-weight:620;white-space:normal;
+ background:transparent;border:1px solid transparent;border-radius:8px;color:var(--ui-muted);padding:5px 4px
+}
+#app :is(.treatment-category-jumps,.operations-category-jumps) a[aria-current]{
+ background:var(--ui-surface);color:var(--ui-link);box-shadow:var(--ws-depth);border-color:var(--ui-line)
+}
+@container sheet (max-width:670px){
+ #app .treatment-category-jumps{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #app .operations-category-jumps{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #app .operations-category-jumps a:first-child{grid-column:1/-1}
+ #app .treatment-category-jumps a,#app .operations-category-jumps a{font-size:12px;padding-inline:2px;letter-spacing:-.1px}
+}
+@container sheet (max-width:265px){
+ #app .treatment-category-jumps{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+#app .treatment-hub>.sheet-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:8px}
+#app .treatment-hub>.sheet-heading button{min-height:44px;font-size:13px;padding:6px 10px}
+#app .treatment-hub>.sheet-heading p{line-height:1.45}
+#app .med-card-actions button:only-child{grid-column:1/-1}
+#app .flow-primary-options button:focus-visible{outline:2px solid var(--ui-focus);outline-offset:1px}
+#app .medication-library .med-library-result-count{white-space:nowrap}
+#app .medication-library #patient-weight-basis{border-width:1px;box-shadow:none}
+#app .flow-workspace select:not(.ws-chooser select,[multiple],[size]),#county-guide select:not([multiple],[size]){
+ appearance:none;-webkit-appearance:none;
+ background-color:var(--ui-input,var(--ui-surface));background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 20 20' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m5 8 5 5 5-5' fill='none' stroke='%23768c9e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+ background-repeat:no-repeat;background-size:18px;background-position:right 8px center;padding-right:30px;color:var(--ui-text)
+}
+#app .flow-workspace .ws-chooser select{font-size:16px}
+#app .flow-workspace .diff-possibilities summary,#app #sheet-export summary{list-style:none}
+#app :is(.diff-possibilities,#sheet-export) summary::-webkit-details-marker{display:none}
+#app :is(.diff-possibilities,#sheet-export) summary::before{
+ content:"";display:inline-block;width:7px;height:7px;margin:0 10px 1px 2px;flex:none;
+ border:solid var(--ui-muted);border-width:0 2px 2px 0;transform:rotate(-45deg)
+}
+#app :is(.diff-possibilities,#sheet-export) details[open]>summary::before{transform:rotate(45deg);margin-bottom:4px}
+@media(forced-colors:active){
+ #app .flow-workspace select:not(.ws-chooser select,[multiple],[size]),#county-guide select:not([multiple],[size]){appearance:auto;background-image:none}
+}
+
+
+/* Single offset for worksheet anchors. html already reserves space above the section. */
+#app :is(.treatment-category,.operations-category,.treatment-active-list,.operations-active-list,[id^=sheet-]){scroll-margin-top:0}
+html:has(#app .ws-sections){scroll-padding-top:calc(65px + var(--safe-top))}
+#app .continuous-entry-head .entry-draft{font-weight:620;color:var(--ui-warning)}
+#app .continuous-entry-head [data-entry-status=recorded]{font-weight:620;color:var(--ui-success)}
+#app .flow-workspace :is(.assessment-tool-page,.med-card-reference) summary{list-style:none}
+#app .assessment-tool-page summary::-webkit-details-marker{display:none}
+#app .assessment-tool-page summary::before{
+ content:"";display:inline-block;flex:none;width:7px;height:7px;margin:0 10px 1px 2px;
+ border:solid var(--ui-muted);border-width:0 2px 2px 0;transform:rotate(-45deg)
+}
+#app .assessment-tool-page details[open]>summary::before{transform:rotate(45deg);margin-bottom:4px}

@@ -2,7 +2,13 @@
 
 Tablet-first clinical encounter assessment, reasoning, management, reassessment and documentation. The original resuscitation controls are retained as a dedicated workspace, not the default. The app remains static and local-first, with an autosaved active encounter, recoverable local archives, editable JSON backups, and client-generated PDFs. Clinical data stays out of the service-worker cache.
 
-## Phone layout · v56
+## Workstation interface · v57
+
+The empty Timeline opens six charting shortcuts. Starting from a shortcut opens a worksheet without logging an event. On small screens, Assessment keeps Findings and Vitals visible and groups scores, reassessment and trends under **All tools**. Medications keeps search and open references in place during weight edits. A pending weight change is labeled with the weight still in use.
+
+Scroll down in Workup, Record, Procedures or Operations to reveal the section picker. The arrow returns to the top, and **SNHD** opens the county guide. When the viewport changes width, the app tries to keep the field or section you were reading in view. Survey progress counts entries in the current form. A draft only becomes a recorded assessment when you submit it.
+
+## Phone layout
 
 Workup and Record shortcuts adapt to the space available beside the right rail. On narrow screens, **Assess**, **Procs** and **Ops** open Assessment, Procedures and Operations. The SNHD guide, weight and save status stay in the encounter header. Folding or resizing the screen does not reload the worksheet.
 

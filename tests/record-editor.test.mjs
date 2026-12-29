@@ -35,14 +35,55 @@ test('handoff wording formats source names and observations without exposing row
  const value=context.api.field({label:'Attempts',value:[{id:'private-row-id',Result:'Observed response'},{id:'empty-row'}]});
  assert.match(value,/Observed response/);assert.doesNotMatch(value,/private-row-id|empty-row|id:/);
 });
-test('section highlighting accounts for the sticky navigation and section scroll margin',()=>{
+function mountSectionHighlighting(context){
  const source=readFileSync(new URL('../app.mjs',import.meta.url),'utf8'),start=source.indexOf('function wireSectionHighlighting('),end=source.indexOf('function updateReadyHTML(',start);
+ runInNewContext(source.slice(start,end)+'\nwireSectionHighlighting();',context);
+}
+test('section highlighting accounts for the sticky navigation and section scroll margin',()=>{
  const sections=[{id:'sheet-vitals',top:-2000},{id:'sheet-vital-trends',top:95}],links=sections.map(section=>({dataset:{sheetSection:section.id},attrs:{},setAttribute(k,v){this.attrs[k]=v;},removeAttribute(k){delete this.attrs[k];},addEventListener(){}}));
  let observe;
- const context={document:{querySelectorAll:()=>links,getElementById:id=>{const section=sections.find(item=>item.id===id);return {...section,getBoundingClientRect:()=>({top:section.top,bottom:section.top+400})};}},$:()=>({getBoundingClientRect:()=>({bottom:63})}),IntersectionObserver:class{constructor(callback){observe=callback;}observe(){}},sectionObserver:null,railSection:'',setTimeout,api:null};
- runInNewContext(source.slice(start,end)+'\napi=wireSectionHighlighting;',context);context.api();
+ const context={document:{querySelectorAll:()=>links,getElementById:id=>{const section=sections.find(item=>item.id===id);return {...section,getBoundingClientRect:()=>({top:section.top,bottom:section.top+400})};}},$:()=>({getBoundingClientRect:()=>({bottom:63})}),IntersectionObserver:class{constructor(callback){observe=callback;}observe(){}},sectionObserver:null,railSection:'',setTimeout};
+ mountSectionHighlighting(context);
  assert.equal(links[1].attrs['aria-current'],'location');assert.equal(links[0].attrs['aria-current'],undefined);
  sections[0].top=90;sections[1].top=700;observe();assert.equal(links[0].attrs['aria-current'],'location');
+});
+test('Record follows the nearest visible section even when Handoff precedes Disposition in the menu',()=>{
+ const tops={'sheet-overview':-1400,'sheet-disposition':-300,'sheet-handoff-summary':95,'sheet-pending':610};
+ const links=['sheet-overview','sheet-handoff-summary','sheet-disposition','sheet-pending'].map(id=>({
+  id,dataset:{},attrs:{href:'#'+id},getAttribute(k){return this.attrs[k];},hasAttribute(k){return k in this.attrs;},
+  setAttribute(k,v){this.attrs[k]=v;},removeAttribute(k){delete this.attrs[k];},addEventListener(){},
+  focus(){assert.fail('Scrolling the record must leave focus on the current field');}
+ }));
+ const strip={getBoundingClientRect:()=>({bottom:70}),syncSection(id){this.current=id;}};
+ const listeners=new Map(),frames=new Map();
+ let nextFrame=0;
+ const context={
+  document:{querySelectorAll:()=>links,getElementById:id=>({id,getBoundingClientRect:()=>({top:tops[id]})})},
+  $:()=>strip,IntersectionObserver:class{observe(){}disconnect(){}},sectionObserver:null,railSection:'',
+  window:{addEventListener:(name,fn)=>listeners.set(name,fn),removeEventListener:(name,fn)=>{if(listeners.get(name)===fn)listeners.delete(name);}},
+  requestAnimationFrame(fn){frames.set(++nextFrame,fn);return nextFrame;},cancelAnimationFrame:id=>frames.delete(id)
+ };
+ function assertCurrent(id){
+  assert.deepEqual(links.filter(link=>link.attrs['aria-current']==='location').map(link=>link.id),[id]);
+  assert.equal(context.railSection,id);
+  assert.equal(strip.current,id);
+ }
+ mountSectionHighlighting(context);
+ assertCurrent('sheet-handoff-summary');
+ // Scroll back into Disposition without waiting for an intersection threshold to change.
+ tops['sheet-disposition']=85;
+ tops['sheet-handoff-summary']=480;
+ listeners.get('scroll')();
+ listeners.get('resize')();
+ assert.equal(frames.size,1);
+ const [frame,update]=frames.entries().next().value;
+ frames.delete(frame);
+ update();
+ assertCurrent('sheet-disposition');
+ listeners.get('scroll')();
+ context.sectionObserver.disconnect();
+ assert.equal(frames.size,0);
+ assert.equal(listeners.size,0);
 });
 test('link choices stay bounded while retaining selected and older searchable records',()=>{
  const records=Array.from({length:150},(_,i)=>({id:'m'+i,type:'Medication',t:i,data:{Drug:i===2?'Rare source':'Drug '+i,Status:'Ordered'}}));
