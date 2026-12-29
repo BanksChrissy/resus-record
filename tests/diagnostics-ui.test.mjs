@@ -286,10 +286,12 @@ test('one-tap present, absent, uncertain and not-assessed states persist without
 test('touch observation changes retain control identity and direct recording requires explicit observed findings',()=>{
  const app=mount({view:'assessment'});
  try{
+  assert.ok(app.host.querySelector('[data-progress="empty"]'));
   app.host.querySelector('[data-ass-gate="lower"]').emit('click');
   const pick=app.host.querySelector('[data-ass-pick="Bilateral crackles:present"]');
   app.host.querySelector('[data-ass-save]').emit('click');assert.equal(app.state.quickRecordCalls.length,0);
   pick.emit('click');
+  assert.ok(app.host.querySelector('[data-progress="draft"]'));
   assert.equal(app.host.querySelector('[data-ass-pick="Bilateral crackles:present"]'),pick);
   assert.equal(app.state.quickRecordCalls.length,0);
   app.host.querySelector('[data-ass-chapter="026"]').emit('click');
@@ -300,6 +302,8 @@ test('touch observation changes retain control identity and direct recording req
   assert.equal(app.state.quickRecordCalls[0]['Supporting findings'],'Bilateral crackles');
   assert.equal(app.state.quickRecordCalls[0]['Assessment status'],'Not assessed');
   assert.equal(app.state.ui.assessment.recordedAt,123456);
+  assert.ok(app.host.querySelector('[data-progress="recorded"]'));
+  assert.ok(app.host.querySelector('[data-ass-repeat]'));
   app.host.querySelector('[data-ass-save]').emit('click');
   assert.equal(app.state.quickRecordCalls.length,1);
  }finally{app.cleanup();}

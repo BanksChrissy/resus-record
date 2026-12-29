@@ -1,0 +1,227 @@
+/* Focused exam shares the worksheet's pane, theme and minimum target size. */
+#sheet-exam .diagnostics{color:var(--ui-text)}
+#sheet-exam .diag-tabs{
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+ margin:0 0 14px;padding:4px;gap:4px;
+ border:1px solid var(--ui-line);border-radius:12px;background:var(--ws-bed)
+}
+#sheet-exam .diag-tabs button{
+ min-height:44px;padding:6px 4px;margin:0;border:1px solid transparent;border-radius:8px;
+ font-size:14px;font-weight:620;line-height:1.25;letter-spacing:-.1px;
+ background:transparent;color:var(--ui-muted);white-space:normal;overflow-wrap:normal;box-shadow:none
+}
+#sheet-exam .diag-tabs button[aria-pressed=true]{
+ color:var(--ui-link);background:var(--ui-selected);border-color:var(--ui-accent);font-weight:720
+}
+#sheet-exam .diag-reference-note{
+ color:var(--ui-muted);margin:14px 0 0;padding:10px 0 0;background:transparent;
+ border-top:1px solid var(--ui-line);font-size:12px;line-height:1.45
+}
+#sheet-exam .diag-reference-note>span{font-size:11.5px;margin-top:5px}
+#sheet-exam .integrated-assessment{color:var(--ui-text);font-size:14px;line-height:1.45}
+#sheet-exam .ass-touch-layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px}
+#sheet-exam :is(.ass-entry-head,.ass-findings-title,.ass-card-heading,.ass-reader-head){
+ display:flex;align-items:center;justify-content:space-between;gap:5px 10px;
+ margin:0 0 9px;background:transparent
+}
+#sheet-exam :is(.ass-entry-head,.ass-findings-title){flex-wrap:wrap}
+#sheet-exam :is(.ass-entry-head,.ass-findings-title,.ass-reference-head) h3{
+ margin:0;color:var(--ws-heading);font-size:16px;font-weight:690;line-height:1.35;letter-spacing:-.18px
+}
+#sheet-exam :is(.ass-entry-head,.ass-findings-title) small{
+ color:var(--ui-muted);font-size:12px;line-height:1.4;text-align:left
+}
+#sheet-exam .ass-findings-title{margin-top:17px}
+#sheet-exam .ass-clinical-pane:has(.ass-empty) .ass-findings-title small{display:none}
+#sheet-exam .ass-quick-branches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#sheet-exam .integrated-assessment button{
+ margin:0;min-height:44px;border:1px solid var(--ui-line);border-radius:8px;
+ background:var(--ws-control);color:var(--ui-text);box-shadow:none;
+ font-size:13px;font-weight:610;line-height:1.28;padding:7px 9px
+}
+#sheet-exam .ass-quick-branches button{
+ font-size:14px;line-height:1.24;min-height:50px;overflow-wrap:normal;padding:7px 5px
+}
+#sheet-exam .integrated-assessment button[aria-pressed=true]{
+ color:var(--ui-link);border-color:var(--ui-accent);background:var(--ui-selected);
+ font-weight:690;box-shadow:inset 0 0 0 .5px var(--ui-accent)
+}
+#sheet-exam .integrated-assessment button:focus-visible,
+#sheet-exam .integrated-assessment summary:focus-visible,
+#sheet-exam .diag-tabs button:focus-visible{
+ outline:2px solid var(--ui-focus);outline-offset:-2px
+}
+#sheet-exam .integrated-assessment details{
+ border:1px solid var(--ui-line);background:var(--ws-control);border-radius:9px;
+ margin:8px 0 0;padding:0;min-width:0
+}
+#sheet-exam .integrated-assessment summary{
+ display:flex;align-items:center;gap:9px;min-height:44px;list-style:none;
+ color:var(--ui-link);background:transparent;border:0;border-radius:9px;
+ padding:9px 11px;line-height:1.38;font-weight:640;font-size:13px;cursor:pointer;overflow-wrap:break-word
+}
+#sheet-exam .integrated-assessment summary::-webkit-details-marker{display:none}
+#sheet-exam .integrated-assessment summary::before{
+ content:"";flex:none;width:7px;height:7px;
+ border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg)
+}
+#sheet-exam .integrated-assessment details[open]>summary::before{transform:rotate(45deg);margin-bottom:4px}
+#sheet-exam .ass-group-grid{display:grid;gap:6px;margin:0;padding:0 7px 7px}
+#sheet-exam .ass-group-grid .ass-group{margin:0;background:var(--ui-surface)}
+#sheet-exam .ass-group-grid .ass-group>summary{color:var(--ui-text)}
+#sheet-exam .ass-gates{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:6px;padding:0 7px 7px;background:transparent}
+#sheet-exam .ass-gates button{text-align:left;font-size:13px;padding:8px}
+#sheet-exam .ass-empty{
+ margin-bottom:10px;padding:12px 13px;background:var(--ui-input);color:var(--ui-muted);
+ border:1px dashed var(--ui-line-strong);border-radius:9px;line-height:1.48;font-size:13px
+}
+#sheet-exam .ass-findings{
+ border:1px solid var(--ui-line);border-radius:10px;background:var(--ui-input);
+ padding:10px 12px 3px;margin:0 0 10px;scroll-margin-top:6px
+}
+#sheet-exam .ass-card-heading{margin-bottom:5px}
+#sheet-exam .ass-card-heading h4{font-size:15px;color:var(--ws-heading);line-height:1.4}
+#sheet-exam .ass-card-heading button{font-size:12px;color:var(--ui-muted);padding:6px 9px}
+#sheet-exam .ass-findings .ass-guidance{
+ color:var(--ui-muted);background:transparent;
+ font-size:13px;line-height:1.45;margin:6px 0 10px
+}
+#sheet-exam .ass-finding{
+ display:grid;gap:7px;grid-template-columns:minmax(0,1fr) minmax(275px,1.4fr);
+ padding:10px 0;border-top:1px solid var(--ui-line);background:transparent;
+ scroll-margin-block:10px 100px
+}
+#sheet-exam .ass-finding-name{margin:0;font-size:14px;line-height:1.4;font-weight:600;color:var(--ui-text)}
+#sheet-exam .ass-state-buttons{display:grid;gap:4px;grid-template-columns:44px repeat(3,minmax(0,1fr))}
+#sheet-exam .ass-state-buttons button{
+ padding:6px 1px;font-size:13px;min-height:44px;white-space:normal;overflow-wrap:normal;font-weight:560
+}
+#sheet-exam .ass-state-buttons button[data-ass-value=""]{font-size:17px}
+#sheet-exam .ass-state-buttons button[data-ass-value=""][aria-pressed=true]{
+ background:transparent;border:1px dashed var(--ui-line-strong);color:var(--ui-muted);box-shadow:none
+}
+#sheet-exam .ass-state-buttons button[data-ass-value=uncertain][aria-pressed=true]{
+ color:var(--ui-warning);border-color:var(--ui-warning);background:var(--ui-warning-bg);box-shadow:inset 0 0 0 .5px currentColor
+}
+#sheet-exam .ass-compact-status{display:none}
+
+/* Only pin a compact action row once a presentation has been selected. */
+#sheet-exam [data-ass-save-bar]{position:static;margin-top:10px}
+@media (min-height:540px){
+ #sheet-exam .ass-clinical-pane:has(.ass-findings) [data-ass-save-bar]{
+  position:sticky;bottom:calc(5px + var(--safe-bottom));z-index:8
+ }
+}
+#app #sheet-exam .ass-save-bar{
+ display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+ margin:0;gap:6px 8px;padding:8px;box-shadow:none;border-radius:10px;
+ border:1px solid var(--ui-line);background:var(--ws-nav)
+}
+#app #sheet-exam .ass-save-bar[data-progress=draft]{border-color:var(--ui-line-strong)}
+#sheet-exam .ass-save-bar strong{font-size:13px;line-height:1.36;color:var(--ui-muted);font-weight:610}
+#sheet-exam .ass-save-bar[data-progress=draft] strong{color:var(--ui-warning)}
+#sheet-exam .ass-save-bar[data-progress=recorded] strong{color:var(--ui-success)}
+#sheet-exam .ass-save-actions{
+ display:flex;margin:0;gap:6px;align-items:center;justify-content:flex-end;
+ background:transparent;flex-wrap:wrap;flex:1 1 auto
+}
+#sheet-exam .ass-save-actions button{padding:6px 9px;line-height:1.25;overflow-wrap:normal}
+#sheet-exam .ass-save-actions button:disabled{
+ background:var(--ui-disabled);color:var(--ui-disabled-text);border-color:var(--ui-line);opacity:1
+}
+#sheet-exam .ass-save-bar[data-progress=recorded] [data-ass-save]{display:none}
+#sheet-exam .ass-save-actions button.primary:enabled{
+ background:var(--ui-accent);color:var(--ui-on-accent);border-color:var(--ui-accent);font-weight:710
+}
+#sheet-exam .ass-save-actions .ass-save-more{margin:0;flex:none;background:transparent;border:0;padding:0}
+#sheet-exam .ass-save-more>summary{
+ justify-content:center;padding:7px 10px;background:var(--ws-control);color:var(--ui-text);
+ border:1px solid var(--ui-line);border-radius:8px
+}
+#sheet-exam .ass-save-more>summary::before{display:none}
+#sheet-exam .ass-save-actions .ass-save-more[open]{flex:1 0 100%}
+#sheet-exam .ass-save-more[open]>summary{border-color:var(--ui-accent);background:var(--ui-selected);color:var(--ui-link)}
+#sheet-exam .ass-save-more:not([open]) .ass-extra-actions{display:none}
+#sheet-exam .ass-extra-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:6px}
+#sheet-exam .ass-extra-actions button{padding:6px 4px}
+#sheet-exam .ass-save-more[open]>summary::after{
+ content:"";width:7px;height:7px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(-45deg);margin-top:4px
+}
+#sheet-exam [data-ass-reset]{color:var(--ui-danger)}
+#sheet-exam [data-ass-reference-toggle]{gap:4px}
+#sheet-exam .ref-short{display:none}
+#sheet-exam .ass-reference-pane{
+ display:block;position:sticky;top:calc(var(--safe-top) + 64px);width:auto;
+ max-height:calc(100dvh - 80px - var(--safe-top) - var(--safe-bottom));
+ padding:0 11px 11px;overflow:auto;border-radius:10px;background:var(--ui-surface);border:1px solid var(--ui-line)
+}
+#sheet-exam .ass-reference-head{
+ position:sticky;top:0;z-index:2;background:var(--ui-surface);border-bottom:1px solid var(--ui-line);
+ margin:0 0 10px;padding:9px 0
+}
+#sheet-exam .ass-reference-head [data-ass-reference-close],#sheet-exam [data-ass-reference-toggle]{display:none}
+#sheet-exam .ass-reference-pane .ass-warning{
+ color:var(--ui-warning);background:var(--ui-warning-bg);border:0;border-left:3px solid currentColor;
+ margin:0 0 10px;padding:9px 10px;border-radius:6px;font-size:12px;line-height:1.45
+}
+#sheet-exam .ass-reference-pane :where(.diag-small,p){color:var(--ui-muted);font-size:13px}
+#sheet-exam .ass-reference-pane :is(.ass-library,.ass-source,.ass-alternatives,.ass-page)[open]{padding:0 10px 10px}
+#sheet-exam .ass-reference-pane details[open]>summary{padding-inline:2px}
+#sheet-exam .ass-reference-pane .ass-ref{padding:0;border:0;background:transparent}
+#sheet-exam .ass-ref button{background:var(--ui-input);color:var(--ui-text);text-align:left}
+#sheet-exam .ass-reference-pane .ass-ref button small{color:var(--ui-link);font-size:13px}
+#sheet-exam .ass-reader{padding:10px;background:var(--ui-input);border-color:var(--ui-line)}
+#sheet-exam .ass-reference-pane :is(.ass-reader-head strong,h4){color:var(--ws-heading)}
+#sheet-exam .ass-reference-pane :is(.ass-related,.ass-reader-head){background:transparent}
+#sheet-exam .ass-reference-pane :is(input:not([type=checkbox]),pre){
+ max-width:100%;background:var(--ui-input);color:var(--ui-text);border:1px solid var(--ui-line);border-radius:8px;padding:8px
+}
+#sheet-exam .ass-reference-pane pre{font-family:inherit;font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+#sheet-exam .ass-reference-pane label{font-size:13px;color:var(--ui-text)}
+#sheet-exam .ass-reference-pane input[type=checkbox]{
+ vertical-align:middle;width:20px;height:20px;min-height:20px;accent-color:var(--ui-accent);background:transparent
+}
+@container sheet (max-width:870px){
+ #sheet-exam .ass-touch-layout{display:block}
+ #sheet-exam .ass-reference-pane{
+  display:none;position:fixed;inset:var(--safe-top) var(--sheet-rail-space) var(--safe-bottom) auto;
+  width:min(490px,calc(var(--usable-width) - var(--sheet-rail-width)));max-height:none;z-index:40;
+  padding:0 12px 14px;border-radius:0;box-shadow:-10px 0 26px var(--ui-shadow)
+ }
+ #sheet-exam .ass-reference-pane[data-reference-open=true]{display:block}
+ #sheet-exam .ass-reference-head [data-ass-reference-close],#sheet-exam [data-ass-reference-toggle]{display:inline-flex;align-items:center;justify-content:center}
+}
+@container sheet (max-width:525px) or ((min-width:871px) and (max-width:990px)){
+ #sheet-exam .ass-finding{grid-template-columns:1fr}
+ #sheet-exam .ass-group-grid{grid-template-columns:1fr}
+}
+@container sheet (max-width:480px){
+ #sheet-exam .diag-tabs{gap:3px;padding:3px;grid-template-columns:.8fr 1.27fr 1.17fr .76fr}
+ #sheet-exam .diag-tabs button{padding:3px 1px;font-size:12.5px}
+ #sheet-exam .ass-entry-head,#sheet-exam .ass-findings-title{display:block}
+ #sheet-exam .ass-entry-head small,#sheet-exam .ass-findings-title small{display:block;margin-top:3px}
+ #sheet-exam .ass-quick-branches button{font-size:13px;padding:6px 3px}
+ #sheet-exam .ass-findings{padding:8px 8px 1px}
+ #sheet-exam .ass-state-buttons button{font-size:12px;letter-spacing:-.15px}
+ #sheet-exam .ass-save-actions{display:grid;grid-template-columns:auto 1fr auto;gap:5px;width:100%}
+ #sheet-exam .ass-save-actions button,#sheet-exam .ass-save-more>summary{font-size:12px;padding:6px 7px}
+ #sheet-exam .ass-save-actions .ass-save-more[open]{grid-column:1/-1}
+ #sheet-exam .ass-save-actions:has(.ass-save-more[open]){grid-template-columns:auto 1fr}
+
+ #sheet-exam .ref-short{display:inline}
+ #sheet-exam .ref-full{display:none}
+}
+@container sheet (max-width:282px){
+ #sheet-exam .diag-tabs,#sheet-exam .ass-state-buttons,#sheet-exam .ass-quick-branches{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #sheet-exam .ass-save-actions{grid-template-columns:1fr 1fr}
+ #sheet-exam .ass-save-actions :is([data-ass-save],[data-ass-repeat]){grid-row:1;grid-column:1/-1}
+}
+@media(hover:hover){
+ #sheet-exam :is(.diag-tabs button,.integrated-assessment button,.integrated-assessment summary):not(:disabled):hover{
+  background-color:var(--ui-hover);border-color:var(--ui-line-strong)
+ }
+}
+@media(forced-colors:active){
+ #sheet-exam button[aria-pressed=true]{outline:2px solid Highlight}
+}
+
