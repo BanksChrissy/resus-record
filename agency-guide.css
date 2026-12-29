@@ -1,0 +1,80 @@
+/* All surfaces inherit the selected workstation theme. */
+#app button.agency-open,#dialog button.agency-open{
+ display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:10px;
+ width:100%;min-width:0;min-height:48px;text-align:left;line-height:1.35;white-space:normal;
+ border:1px solid var(--ui-line);border-radius:11px;padding:10px 12px;margin:10px 0;
+ background:var(--ws-control);color:var(--ui-link);box-shadow:none
+}
+:is(#app,#dialog) button.agency-open[data-agency-open=library]{
+ border-color:var(--ui-accent);background:var(--ui-selected);margin:14px 0
+}
+:is(#app,#dialog) button.agency-open:is([data-agency-open=practice],[data-agency-open=export]){color:var(--ui-warning);background:var(--ui-warning-bg)}
+:is(#app,#dialog) button.agency-open strong{display:block;color:inherit;font-size:14px;font-weight:690;letter-spacing:0}
+:is(#app,#dialog) button.agency-open small{display:block;color:var(--ui-text);font-weight:490;font-size:12.5px;margin-top:3px;line-height:1.4}
+:is(#app,#dialog) .agency-open .ag-arrow{font-weight:500;font-size:23px}
+#app [data-agency-concern]:empty{display:none}
+#app [data-agency-concern] .agency-urgent{margin:6px 0 0;background:var(--ui-warning-bg);color:var(--ui-warning);border:1px solid currentColor;border-radius:9px;padding:10px 12px;font-size:14px;font-weight:610;line-height:1.45}
+html:has(#agency-guide[open]){overflow:hidden}
+#agency-guide{
+ position:fixed;inset:var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+ padding:0;margin:auto;transform:none;max-width:var(--usable-width);width:min(720px,var(--usable-width));
+ max-height:var(--usable-height);height:min(840px,var(--usable-height));border:1px solid var(--ui-line-strong);
+ border-radius:16px;background:var(--ui-canvas);color:var(--ui-text);overflow:hidden;
+ font-size:14px;line-height:1.48;text-align:left
+}
+#agency-guide[open]{display:flex;flex-direction:column}
+#agency-guide::backdrop{background:#06131fc2}
+#agency-guide :is(button,input,summary){min-width:0;min-height:44px;font:inherit;line-height:1.35}
+#agency-guide button{
+ border:1px solid var(--ui-line);border-radius:9px;padding:8px 11px;
+ color:var(--ui-text);background:var(--ws-control);font-weight:630;white-space:normal;box-shadow:none
+}
+#agency-guide :is(button,summary,a,input):focus-visible,:is(#app,#dialog) button.agency-open:focus-visible{outline:2px solid var(--ui-focus);outline-offset:-2px}
+#agency-guide .ag-head{
+ padding:10px 14px;display:flex;align-items:center;justify-content:space-between;
+ background:var(--ws-nav);border-bottom:1px solid var(--ui-line);gap:8px;flex-wrap:wrap
+}
+#agency-guide .ag-head div{flex:1}
+#agency-guide .ag-head small{display:block;color:var(--ui-muted);font-size:12px}
+#agency-guide .ag-head h1{margin:0;font-size:18px;font-weight:710;color:var(--ws-heading);line-height:1.25;letter-spacing:-.25px}
+#agency-guide button[data-ag-back]{color:var(--ui-link);font-size:13px;white-space:nowrap}
+#agency-guide .ag-body{
+ min-height:0;overflow-y:auto;overscroll-behavior:contain;flex:1;
+ padding:14px clamp(12px,2.2vw,22px) 28px;scroll-padding:12px
+}
+#agency-guide .ag-notice{padding:10px 12px;background:var(--ui-warning-bg);color:var(--ui-warning);font-size:13px;font-weight:590;border-radius:9px}
+#agency-guide .ag-notice span{display:block;color:var(--ui-text);margin-top:5px;font-weight:510}
+#agency-guide .ag-search{padding-top:12px}
+#agency-guide input{width:100%;border:1px solid var(--ui-line-strong);border-radius:10px;font-size:16px;padding:9px 12px;background:var(--ui-input);color:var(--ui-text)}
+#agency-guide input::placeholder{color:var(--ui-muted);opacity:1}
+#agency-guide h2{margin:0 0 14px;font-size:21px;line-height:1.3;color:var(--ws-heading);outline:none;letter-spacing:-.35px}
+#agency-guide .ag-group{margin:18px 0}
+#agency-guide .ag-group h3{margin:0 0 7px;font-size:13px;letter-spacing:.25px;color:var(--ui-muted);font-weight:650}
+#agency-guide .ag-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,248px),1fr));gap:6px}
+#agency-guide .ag-grid button{display:flex;align-items:center;justify-content:space-between;gap:6px;text-align:left;min-height:48px;background:var(--ui-surface)}
+#agency-guide .ag-grid button span{font-size:20px;color:var(--ui-link)}
+#agency-guide .ag-source,#agency-guide .ag-sources{
+ margin:0 0 12px;padding:13px 15px;background:var(--ui-surface);
+ border:1px solid var(--ui-line);border-radius:12px
+}
+#agency-guide .ag-source h3{font-size:15px;line-height:1.35;color:var(--ui-link);margin:0}
+#agency-guide .ag-source h3 span{font-weight:560;font-size:13px}
+#agency-guide .ag-source small{font-size:12.5px;color:var(--ui-muted);font-weight:520}
+#agency-guide .ag-source ul{padding-left:18px;margin:10px 0 2px;line-height:1.5}
+#agency-guide .ag-source li{margin:6px 0}
+#agency-guide .ag-source li::marker{color:var(--ui-link)}
+#agency-guide p.ag-verify{font-size:13px;font-weight:640;color:var(--ui-warning);background:var(--ui-warning-bg);padding:7px 9px;border-radius:7px;margin:9px 0 0}
+#agency-guide p.ag-fine{font-size:13px;color:var(--ui-muted);margin:14px 0}
+#agency-guide .ag-sources{padding:0 12px}
+#agency-guide summary{padding:11px 0;font-weight:650;color:var(--ui-link);cursor:pointer}
+#agency-guide a{color:var(--ui-link);display:inline-flex;align-items:center;min-height:44px;font-weight:610;line-height:1.35;text-decoration:underline;text-underline-offset:3px}
+#agency-guide .ag-source:has(a){padding-bottom:4px}
+@media(max-width:580px),(max-height:720px){
+ #agency-guide{border-radius:0}
+ #agency-guide .ag-head{padding:7px 10px}
+ #agency-guide .ag-head h1{font-size:16px}
+ #agency-guide .ag-head button{padding:6px 9px}
+}
+@media(hover:hover){
+ #agency-guide button:hover,#app button.agency-open:hover{border-color:var(--ui-accent);background-color:var(--ui-hover)}
+}

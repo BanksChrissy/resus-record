@@ -341,3 +341,12 @@ html:has(#app .ws-sections){scroll-padding-top:calc(65px + var(--safe-top))}
  border:solid var(--ui-muted);border-width:0 2px 2px 0;transform:rotate(-45deg)
 }
 #app .assessment-tool-page details[open]>summary::before{transform:rotate(45deg);margin-bottom:4px}
+/* A generic phone footer stacks vertically. Keep the worksheet save state
+   from taking 180px of vertical space above the action. */
+#app .flow-workspace .worksheet-save-footer{flex-direction:row}
+#app .flow-workspace .worksheet-save-footer .worksheet-save-state{flex:1 1 96px;min-width:0;margin:0}
+#app .flow-workspace .worksheet-save-footer .worksheet-action-buttons{max-width:100%}
+#app .flow-workspace .worksheet-save-footer button{max-width:100%}
+#app .treatment-worksheet[data-tool=operations] .worksheet-choice-group button{
+ flex:1 1 auto;max-width:100%;white-space:normal;word-break:normal;overflow-wrap:normal
+}

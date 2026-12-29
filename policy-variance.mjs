@@ -72,17 +72,17 @@ export const policySheetDefinitions={
   quickFields:['Medication / product','Waste status','Witness presence','Volume comparison result','Brief factual account / concern'],
   sections:[
    section('waste','Waste / concern',[
-    text('Medication / product'),select('Waste status',['Pending','Completed','Stopped because of concern','No remainder to waste','Not completed','Unknown']),
-    select('Witness presence',['In person / face-to-face','Not in person','Unknown']),
-    select('Volume comparison result',['Both parties agree','Discrepancy identified','Not compared','Unknown']),
+    text('Medication / product'),select('Waste status',['Pending','Completed','Stopped because of concern','No remainder to waste','Not completed','Unknown'],{agencyNotice:'stopped'}),
+    select('Witness presence',['In person / face-to-face','Not in person','Unknown'],{agencyNotice:'presence'}),
+    select('Volume comparison result',['Both parties agree','Discrepancy identified','Not compared','Unknown'],{agencyNotice:'comparison'}),
     area('Brief factual account / concern'),text('Vial / inventory reference'),text('Administering provider'),
     text('Policy version / reference'),select('Current policy verification',['Verified against current agency source','Verification pending','Unable to verify'])
    ]),
    section('reconciliation','Witness & quantities',[
-    text('Witness name'),select('Witness role',['AMR / MWA Paramedic','AMR / MWA Critical Care Paramedic','AMR / MWA EMS RN','Receiving hospital RN','On-duty operations supervisor','Other / requires verification']),
+    text('Witness name'),select('Witness role',['AMR / MWA Paramedic','AMR / MWA Critical Care Paramedic','AMR / MWA EMS RN','Receiving hospital RN','On-duty operations supervisor','Other / requires verification'],{agencyNotice:'role'}),
     select('Vial presented to witness',check),select('Remainder drawn or syringe volume compared in person',check),
     number('Available vial volume (mL)'),number('Administered volume (mL)'),number('Remaining / waste volume (mL)'),
-    number('Other accounted volume (mL)',{hint:'Enter 0 if none; a blank is not assumed to be zero.'}),area('Other volume / reconciliation explanation'),
+    number('Other accounted volume (mL)',{agencyNotice:'volumes',hint:'Enter 0 if none. A blank stays unknown.'}),area('Other volume / reconciliation explanation'),
     select('Approved medication disposal container',['Used','Unavailable','Not used','Unknown']),
     time('Actual waste time'),text('Waste location / disposal device'),time('Transfer of care time'),time('Facility clear time'),
     area('Timing / transaction exceptions')
@@ -251,15 +251,39 @@ export function controlledVolumeCheck(data={}){
  return {difference,differenceText,balanced:result===0n,unit:'mL'};
 }
 
+// Local to the triggering control. Never change a record, verify a role or send a report.
+export function agencyNoticeHTML(key,data={}){
+ let message='';
+ if(key==='role'){
+  switch(data['Witness role']){
+   case 'On-duty operations supervisor':
+   case 'Other / requires verification':
+    message='A title alone cannot establish eligibility. Check both credentials for leftover unit-dose waste under SNHD \u00a7 1200.500 and the two-employee rule in GMR p. 10.';
+    break;
+   case 'Receiving hospital RN':
+    message='An RN credential alone does not establish GMR employee participation. Verify two employees and both signatures under GMR p. 10, plus SNHD \u00a7 1200.500.';
+    break;
+  }
+ }
+ if(key==='presence'&&data['Witness presence']==='Not in person')message='The undated local copy (p. 3) describes in-person witnessing. Check current policy. This entry cannot witness waste.';
+ const volume=key==='volumes'?controlledVolumeCheck(data):null;
+ const stopped=key==='stopped'&&data['Waste status']==='Stopped because of concern';
+ const discrepancy=key==='comparison'&&data['Volume comparison result']==='Discrepancy identified';
+ if(stopped||discrepancy||(volume&&!volume.balanced)){
+  const prefix=volume?'Entered volumes differ by '+esc(volume.differenceText)+' mL. Check the figures. ':'';
+  message=prefix+'Report count or record discrepancies to the on-duty supervisor immediately (GMR p. 10). This app sends nothing.';
+ }
+ return message?'<p class="agency-urgent">'+message+'</p>':'';
+}
 export function policyReviewHTML(kind,data={}){
  if(!policySheetTypes.includes(kind))return '';
  const gaps=policyDocumentationGaps(kind,data),volume=kind===CONTROLLED_RECONCILIATION?controlledVolumeCheck(data):null;
- return `<section class="policy-review" aria-label="Documentation follow-up"><strong>Documentation follow-up</strong><p>${gaps.length?`${gaps.length} item${gaps.length===1?'':'s'} to review. Entries can be saved while information is pending.`:'No contextual gaps detected. This is a documentation check, not authorization or submission.'}</p>${gaps.length?`<ul>${gaps.map(item=>`<li>${esc(item)}</li>`).join('')}</ul>`:''}${volume?`<p class="policy-volume-check">Entered volume arithmetic: ${volume.balanced?'balances':'difference '+esc(volume.differenceText)+' mL'}. This does not confirm witnessed reconciliation.</p>`:''}</section>`;
+ return `<section class="policy-review" aria-label="Documentation follow-up"><strong>Documentation follow-up</strong><p>${gaps.length?`${gaps.length} item${gaps.length===1?'':'s'} to review. Entries can be saved while information is pending.`:'No contextual gaps detected. Current policy, credentials and official reporting remain unverified. This is a documentation check, not authorization or submission.'}</p>${gaps.length?`<ul>${gaps.map(item=>`<li>${esc(item)}</li>`).join('')}</ul>`:''}${volume?`<p class="policy-volume-check">Entered volume arithmetic: ${volume.balanced?'balances':'difference '+esc(volume.differenceText)+' mL'}. This does not confirm witnessed reconciliation.</p>`:''}</section>`;
 }
 
 export function policyGuidanceHTML(kind){
  if(kind===POLICY_VARIANCE)return `<details class="policy-source-guide"><summary>Policy pathway &amp; sources</summary><p>Document the circumstances, actual direction and care, and follow-up. Saving this sheet grants no exception and does not expand scope.</p><p>The SNHD July 1, 2026 foreword (p. 5) describes rare physician-directed extraordinary care to maintain life: physician and provider agreement that the situation is not covered elsewhere and the order serves the patient, plus provider capability. It calls for immediate provider and physician OEMSTS notification, care-record availability immediately after the call, and QI review. Orders that cannot be carried out also require the reason, time, physician notification, OEMSTS notification and record review.</p><p>Agency source reviewed: MedicWest Clinical Policy and Procedure Manual, effective April 6, 2015; PDF pp. 13–14, 20–23, 37–38, 44–48, 55. Its dated criteria are not automated here. Confirm the agency version that applies.</p><a href="${POLICY_SOURCE_LINKS.protocols}" target="_blank" rel="noopener noreferrer">SNHD foreword · online</a><a href="${POLICY_SOURCE_LINKS.current}" target="_blank" rel="noopener noreferrer">Current protocol index · online</a><a href="${POLICY_SOURCE_LINKS.deviation}" target="_blank" rel="noopener noreferrer">Official deviation form · online</a><p>Record follow-up in the approved agency systems. This app does not contact a physician or submit a report.</p></details>`;
- if(kind===CONTROLLED_RECONCILIATION)return `<details class="policy-source-guide"><summary>Waste / discrepancy policy &amp; sources</summary><p>Record a transaction that occurred in person. A typed witness name does not provide a signature or digital witnessing.</p><p>The supplied AMR / MedicWest controlled-substance policy, pp. 1–4, requires the ePCR and approved tracking system. Waste is witnessed face-to-face, with the vial and volumes compared, after care transfer and before clearing the facility. Use an approved medication disposal container. The witness signs the ePCR and is named in the tracking system.</p><p>A discrepancy calls for immediate on-duty Operations Supervisor notification; the supervisor contacts the Clinical Manager or designee. Concerns receive coordinated clinical and operations review and Medical Director, Clinical Manager and Operations Manager notification.</p><p>No effective date is visible in the supplied policy. Record the verified agency version. This worksheet does not replace the official ePCR, signature, tracking system or incident report.</p></details>`;
+ if(kind===CONTROLLED_RECONCILIATION)return `<details class="policy-source-guide"><summary>Waste / discrepancy policy &amp; sources</summary><p>Record a transaction that occurred in person. A typed witness name does not provide a signature or digital witnessing.</p><p>The undated AMR / MedicWest copy, pp. 1–4, describes face-to-face comparison of the vial and volumes between handoff and facility clearance, an approved disposal device, an ePCR witness signature and a tracking entry. Verify the current procedure. A job title alone cannot establish witness eligibility. Check SNHD § 1200.500 and the GMR Code, p. 10, in Agency review.</p><p>The GMR Code calls for immediate notification of the on-duty supervisor for count or record discrepancies. Verify the current local escalation chain and joint clinical and operations review process.</p><p>No effective date is visible in the supplied policy. Record the verified agency version. This worksheet does not replace the official ePCR, signature, tracking system or incident report.</p></details>`;
  return '';
 }
 
